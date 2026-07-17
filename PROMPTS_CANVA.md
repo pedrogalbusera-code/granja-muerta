@@ -183,7 +183,21 @@ CIERRE COMÚN de cada prompt: "...single imposing full-body creature centered an
 
 **5. `armas_vicios.png`** — prompt en la sección "HOJAS DE ARMAS" de este archivo (punto 7).
 
-Después de esto: vestimenta (9 hojas, prompts a pedir a Claude) → items argentinos (fotos de Lau) → arte de la casa (diseño a pedir a Claude).
+Después de esto: vestimenta (9 hojas, ABAJO) → items argentinos (fotos de Lau) → arte de la casa (diseño a pedir a Claude).
+
+## HOJAS DE VESTIMENTA (9 hojas de 6 piezas — guardar como `referencias/vestimenta_<letra>.png`)
+
+INICIO COMÚN de cada prompt: "Same asset sheet format and exact same style: six CLOTHING items displayed flat like game equipment icons, clearly separated in two rows on plain light cream background: ..." CIERRE COMÚN: "...worn and used, thick black ink outlines, hard cel shading, subtle pixelated touch, retro game item icon style, muted earthy palette with warm golden highlights, no text, no labels."
+
+**vestimenta_a** (Granjero + Policía): 1) straw farmer hat, 2) blue denim overalls, 3) green rubber boots, 4) navy police peaked cap, 5) navy bulletproof police vest, 6) navy uniform trousers.
+**vestimenta_b** (Científico + Hijo): 1) thick bottle-bottom goggles, 2) stained white lab coat, 3) yellow rubber gloves, 4) backwards red baseball cap, 5) torn old t-shirt, 6) worn-out sneakers.
+**vestimenta_c** (Mujer + Vaca): 1) flowered headscarf, 2) flour-dusted kitchen apron, 3) espadrille shoes, 4) brass cowbell on leather collar, 5) patched cow blanket, 6) set of four horseshoes.
+**vestimenta_d** (Vagabundo + Militar): 1) holey knitted beanie, 2) patched oversized coat, 3) two mismatched old shoes, 4) combat helmet, 5) tactical vest with pouches, 6) leather combat boots.
+**vestimenta_e** (Hippie + Abuelo): 1) colorful woven headband, 2) patterned poncho, 3) leather sandals, 4) old beret, 5) thick wool cardigan vest, 6) comfortable checkered slippers.
+**vestimenta_f** (Carnicero + Bruja): 1) blood-stained white apron, 2) chainmail butcher glove, 3) white rubber boots, 4) dark headwrap with red ribbons, 5) shawl with bone charms and amulets, 6) dark layered skirts.
+**vestimenta_g** (Turro + Basurero): 1) flat-brim cap, 2) sporty track jacket, 3) track pants with stripes, 4) municipal worker cap, 5) orange work jumpsuit, 6) thick work gloves.
+**vestimenta_h** (Gaucho + Futbolista): 1) black gaucho beret, 2) traditional gaucho poncho with stripes, 3) bombacha de campo loose field trousers, 4) sky blue and white striped football jersey, 5) black football shorts, 6) football boots with studs.
+**vestimenta_i** (Colectivero + genéricas): 1) bus driver cap with badge, 2) light blue short-sleeve shirt, 3) grey work trousers, 4) plain wool cap, 5) plain white t-shirt, 6) plain canvas sneakers.
 
 ## PLANTILLA CARTA DE TIENDA (naipe español — producir cuando toque la UI de tienda)
 

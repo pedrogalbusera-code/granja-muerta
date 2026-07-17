@@ -433,6 +433,53 @@ def _lab_global_cut(crop_rgb, tol, erode_px):
     return tight_crop(np.dstack([sub, alpha]))
 
 
+def _sheet_cream(sheet_rgb):
+    """Color del fondo crema medido en una franja de los 4 bordes de la hoja."""
+    b = np.concatenate([sheet_rgb[0:8].reshape(-1, 3), sheet_rgb[-8:].reshape(-1, 3),
+                        sheet_rgb[:, 0:8].reshape(-1, 3), sheet_rgb[:, -8:].reshape(-1, 3)])
+    return np.median(b, axis=0).astype(np.float32)
+
+
+def _remove_bg_pockets(rgba, cream, color_tol=38.0, lum_min=175.0, max_size=900, std_tol=30.0):
+    """Fase 15-A2 punto 1: elimina los BOLSILLOS de fondo ENCERRADOS que la técnica
+    principal deja opacos (crema entre las aspas del molino). Como el fondo exterior
+    ya está transparente, un bolsillo interior es todo crema opaco que quede.
+
+    Criterio del prompt: quitar solo regiones cuyo color sea ESTADÍSTICAMENTE
+    INDISTINGUIBLE del crema del fondo. Análisis POR COMPONENTE (los bolsillos son
+    chicos y rodeados de estructura oscura, así que ventanas locales no sirven):
+      - BRILLANTE (`lum_min`) y del COLOR EXACTO del crema (`color_tol`): la sombra
+        gris dentro del enrejado es más oscura/distinta -> NO se toca (se distingue
+        del fondo); un glare es más brillante/azulado -> también se distingue.
+      - CHICA (`max_size`): la lana de la vaca / una puerta grande de la casa son
+        regiones grandes -> se conservan (protección por tamaño).
+      - la vaca además queda protegida por color (su lana tostada es más cálida que
+        el crema); un glare, por brillo/tono.
+    """
+    rgb = rgba[:, :, :3].astype(np.float32)
+    al = rgba[:, :, 3]
+    lum = rgb.mean(axis=2)
+    cand = (al > 128) & (lum > lum_min)
+    lab, n = ndimage.label(cand)
+    kill = np.zeros(cand.shape, bool)
+    for i in range(1, n + 1):
+        m = lab == i
+        sz = int(m.sum())
+        if sz < 10 or sz > max_size:
+            continue
+        px = rgb[m]
+        if np.sqrt(((px.mean(axis=0) - cream) ** 2).sum()) >= color_tol:
+            continue     # no es el crema del fondo (vaca tostada, detalle claro distinto)
+        if float(px.std(axis=0).mean()) >= std_tol:
+            continue     # tiene textura -> no es fondo plano
+        kill |= m
+    if not kill.any():
+        return rgba, 0
+    out = rgba.copy()
+    out[:, :, 3] = np.where(kill, 0, al)
+    return out, int(kill.sum())
+
+
 def build_map():
     """Regenera SOLO las piezas del mapa (Fase 15). No toca personajes/enemigos/íconos."""
     os.makedirs(OUT, exist_ok=True)
@@ -443,6 +490,7 @@ def build_map():
             print(f"[SKIP] no existe {sheet}")
             continue
         rgb = np.asarray(Image.open(path).convert("RGB"))
+        cream = _sheet_cream(rgb)
         H, W, _ = rgb.shape
         tech = cfg.get("technique", "rembg")
         for name, x0, y0, x1, y1 in regions_for(cfg, W, H):
@@ -451,9 +499,12 @@ def build_map():
                 piece = _lab_global_cut(sub, cfg.get("lab_tol", 12.0), cfg.get("erode_px", 1))
             else:
                 piece = _rembg_cut(sub)
+            # Punto 1: sacar bolsillos de crema encerrados (molino, etc.).
+            piece, npk = _remove_bg_pockets(piece, cream)
             fname = f"{cfg['prefix']}_{name}.png"
             Image.fromarray(piece, "RGBA").save(os.path.join(OUT, fname))
-            print(f"[OK/{tech:10s}] {fname:32s} {piece.shape[1]}x{piece.shape[0]}")
+            extra = f"  (bolsillos -{npk}px)" if npk else ""
+            print(f"[OK/{tech:10s}] {fname:32s} {piece.shape[1]}x{piece.shape[0]}{extra}")
             made.append(fname)
 
     # Piso: copia directa (full-bleed, sin fondo).
