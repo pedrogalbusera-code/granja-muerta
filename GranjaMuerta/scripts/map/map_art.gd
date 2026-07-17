@@ -11,6 +11,7 @@ const DIR := "res://assets/sprites/mapa/"
 const PLAY := Vector2(960, 540)
 const FENCE := Vector2(990, 570)     # la cerca, apenas afuera del área jugable
 const FLOOR_TILE := 720.0            # tamaño en px de cada baldosa de piso
+const FLOOR_OVERLAP := 2.0           # los tiles se pisan 2px -> sin junta visible (Fase 15-A2)
 const FLOOR_HALF := Vector2(1900, 1220)   # medio-rectángulo cubierto de piso
 
 # Piso (Fase 13): más claro y cálido que antes (era muddy) pero bajo en contraste
@@ -74,32 +75,28 @@ func _build_floor() -> void:
 	var t := _tex("piso")
 	if t == null:
 		return
-	# 3 variantes recortadas de zonas distintas de piso.png (AtlasTexture, sin
-	# archivos nuevos). Con flip + rotación 90° por tile rompen la repetición.
-	var src := float(minf(t.get_width(), t.get_height()))
-	var reg := src * 0.56
-	var offs := [Vector2(0, 0), Vector2(src - reg, 0), Vector2((src - reg) * 0.5, src - reg)]
-	var variants: Array = []
-	for o in offs:
-		var at := AtlasTexture.new()
-		at.atlas = t
-		at.region = Rect2(o, Vector2(reg, reg))
-		variants.append(at)
-	var sc: float = FLOOR_TILE / reg
+	# Fase 15-A2 punto 2 — SIN JUNTAS: las líneas finas del centro eran las juntas
+	# entre tiles. Con variantes/rotaciones distintas por tile (Fase 13) el borde de
+	# un tile NO continuaba el del vecino -> discontinuidad visible en cada junta.
+	# Fix: tileado MIRROR por paridad — flip_h por paridad de columna, flip_v por
+	# paridad de fila. Así el borde derecho de un tile es EXACTAMENTE el borde derecho
+	# del vecino espejado -> píxeles idénticos en la junta -> costura cero. El motivo
+	# 2x2 del espejo + la riqueza de la textura + el velo alcanzan para la variedad.
+	# Overlap chico cubre cualquier gap sub-pixel por redondeo de float.
+	var reg: float = float(minf(t.get_width(), t.get_height()))
+	var sc: float = (FLOOR_TILE + FLOOR_OVERLAP) / reg
 	var cols := int(FLOOR_HALF.x / FLOOR_TILE) + 1
 	var rows := int(FLOOR_HALF.y / FLOOR_TILE) + 1
 	for cx in range(-cols, cols + 1):
 		for cy in range(-rows, rows + 1):
-			var h := hash(Vector2i(cx, cy))
 			var s := Sprite2D.new()
-			s.texture = variants[h % 3]
+			s.texture = t
 			s.position = Vector2(cx * FLOOR_TILE, cy * FLOOR_TILE)
 			s.scale = Vector2(sc, sc)
 			s.z_index = -30
 			s.modulate = FLOOR_MODULATE
-			s.flip_h = (h >> 2) & 1
-			s.flip_v = (h >> 3) & 1
-			s.rotation = float((h >> 4) % 4) * PI / 2.0
+			s.flip_h = (cx & 1) == 0     # espejo por paridad -> juntas idénticas
+			s.flip_v = (cy & 1) == 0
 			add_child(s)
 	# Velo dorado: levanta los oscuros (des-embarra) y unifica; z sobre el piso.
 	var veil := Polygon2D.new()
