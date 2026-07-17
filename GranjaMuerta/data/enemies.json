@@ -1,0 +1,41 @@
+[
+  { "id": "caminante", "name": "Caminante", "behavior": "walker", "from_diff": 1,
+    "max_hp": 22, "speed": 52, "contact_damage": 8, "xp_value": 1, "gold_value": 1, "size": 13, "color": "#6aa84f" },
+
+  { "id": "corredor", "name": "Corredor", "behavior": "runner", "from_diff": 1, "group": 4,
+    "max_hp": 12, "speed": 112, "contact_damage": 6, "xp_value": 1, "gold_value": 1, "size": 10, "color": "#b0954a" },
+
+  { "id": "gordo", "name": "Gordo", "behavior": "fat", "from_diff": 1, "weight": 0.5,
+    "max_hp": 72, "speed": 34, "contact_damage": 16, "xp_value": 3, "gold_value": 2, "size": 20, "color": "#3d6b34" },
+
+  { "id": "gallina", "name": "Gallina zombie", "behavior": "chicken", "from_diff": 2, "group": 8,
+    "max_hp": 5, "speed": 142, "contact_damage": 3, "xp_value": 1, "gold_value": 1, "size": 7, "color": "#e0d060" },
+
+  { "id": "escupidor", "name": "Escupidor", "behavior": "spitter", "from_diff": 2, "weight": 0.6,
+    "max_hp": 20, "speed": 40, "contact_damage": 5, "xp_value": 2, "gold_value": 1, "size": 13, "color": "#9060b0",
+    "spit_range": 300, "spit_cooldown": 2.2, "projectile_damage": 8, "projectile_speed": 300 },
+
+  { "id": "perro", "name": "Perro del vecino", "behavior": "dog", "from_diff": 2, "weight": 0.7,
+    "max_hp": 18, "speed": 96, "contact_damage": 9, "xp_value": 2, "gold_value": 1, "size": 11, "color": "#8a5a3a" },
+
+  { "id": "hinchado", "name": "Hinchado", "behavior": "bloated", "from_diff": 3, "weight": 0.5,
+    "max_hp": 32, "speed": 44, "contact_damage": 8, "xp_value": 2, "gold_value": 2, "size": 15, "color": "#7ca030",
+    "toxic_radius": 72, "toxic_dps": 10, "toxic_duration": 2.0 },
+
+  { "id": "chancho_blindado", "name": "Chancho blindado", "behavior": "armored", "from_diff": 3, "weight": 0.4,
+    "max_hp": 55, "speed": 58, "contact_damage": 14, "xp_value": 3, "gold_value": 2, "size": 16, "color": "#8a8a92",
+    "projectile_resist": 0.5, "charge_speed": 220, "charge_range": 320, "charge_cooldown": 3.0 },
+
+  { "id": "enterrador", "name": "Enterrador", "behavior": "burrower", "from_diff": 4, "weight": 0.4,
+    "max_hp": 25, "speed": 62, "contact_damage": 12, "xp_value": 2, "gold_value": 2, "size": 13, "color": "#5a4a3a" },
+
+  { "id": "cuervo", "name": "Cuervo carroñero", "behavior": "crow", "from_diff": 4, "weight": 0.4,
+    "max_hp": 14, "speed": 124, "contact_damage": 5, "xp_value": 1, "gold_value": 1, "size": 10, "color": "#2a2a30" },
+
+  { "id": "llorona", "name": "Llorona", "behavior": "wailer", "from_diff": 5, "weight": 0.3,
+    "max_hp": 40, "speed": 46, "contact_damage": 0, "xp_value": 3, "gold_value": 2, "size": 14, "color": "#c8c0d0",
+    "scream_interval": 8.0, "scream_radius": 250, "scream_haste": 1.4, "scream_duration": 4.0 },
+
+  { "id": "colectivo", "name": "Colectivo fantasma", "behavior": "ghost_bus", "from_diff": 6, "weight": 0.15,
+    "max_hp": 220, "speed": 420, "contact_damage": 30, "xp_value": 6, "gold_value": 5, "size": 30, "color": "#6a7a8a" }
+]

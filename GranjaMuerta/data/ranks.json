@@ -1,0 +1,16 @@
+{
+  "_comment": "RANGOS (tiers de arma). multipliers escala la potencia (daño/dot/cura). La rueda decide qué rango ofrece la tienda: una campana cuyo centro sube con el NIVEL y la SUERTE.",
+
+  "names": ["Tierra", "Cobre", "Plata", "Oro", "Esmeralda", "Rubí"],
+  "colors": ["#8a5a2b", "#d17b2a", "#9aa0aa", "#e8c020", "#30c060", "#e03030"],
+  "multipliers": [0.7, 1.0, 1.35, 1.8, 2.4, 3.2],
+  "price_mult": [0.6, 1.0, 1.6, 2.5, 3.8, 5.5],
+
+  "wheel": {
+    "_comment": "center = clamp((level-1 + luck*luck_to_level) * center_per_level, 0, 5). Campana gaussiana de sigma sobre los 6 rangos. unlock_level bloquea rangos altos al principio.",
+    "center_per_level": 0.18,
+    "luck_to_level": 0.15,
+    "sigma": 1.15,
+    "unlock_level": [1, 1, 3, 6, 10, 15]
+  }
+}

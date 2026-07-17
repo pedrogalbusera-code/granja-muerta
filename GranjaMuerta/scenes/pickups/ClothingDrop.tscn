@@ -1,0 +1,17 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/pickups/clothing_drop.gd" id="1_cd"]
+
+[node name="ClothingDrop" type="Area2D"]
+z_index = 15
+monitoring = false
+monitorable = false
+script = ExtResource("1_cd")
+
+[node name="Body" type="Polygon2D" parent="."]
+color = Color(0.8, 0.8, 0.8, 1)
+polygon = PackedVector2Array(-12, -12, 12, -12, 12, 12, -12, 12)
+
+[node name="Gem" type="Polygon2D" parent="."]
+color = Color(0.15, 0.15, 0.18, 1)
+polygon = PackedVector2Array(0, -6, 6, 0, 0, 6, -6, 0)

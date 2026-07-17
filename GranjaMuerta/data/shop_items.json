@@ -1,0 +1,24 @@
+[
+  { "id": "s_hp",     "name": "Vitaminas",    "rarity": "common", "price": 12, "weight": 10, "stats": { "max_hp": 8 } },
+  { "id": "s_dmg",    "name": "Guantes",      "rarity": "common", "price": 14, "weight": 10, "stats": { "damage_percent": 5 } },
+  { "id": "s_spd",    "name": "Zapatillas",   "rarity": "common", "price": 13, "weight": 9,  "stats": { "move_speed": 4 } },
+  { "id": "s_atk",    "name": "Aceite",       "rarity": "common", "price": 14, "weight": 9,  "stats": { "attack_speed": 5 } },
+  { "id": "s_rng",    "name": "Mira",         "rarity": "common", "price": 11, "weight": 8,  "stats": { "ranged_damage": 3 }, "categories": ["PRECISO"] },
+  { "id": "s_armor",  "name": "Chapa",        "rarity": "common", "price": 12, "weight": 8,  "stats": { "armor": 3 }, "categories": ["MILITAR"] },
+  { "id": "s_regen",  "name": "Vendas",       "rarity": "common", "price": 13, "weight": 7,  "stats": { "health_regen": 0.5 } },
+  { "id": "s_junk",   "name": "Comida chatarra","rarity": "common","price": 10, "weight": 7,  "stats": { "max_hp": 12, "illness": 0.5 }, "categories": ["CHATARRA", "VICIOS"] },
+
+  { "id": "s_crit",   "name": "Lupa",         "rarity": "rare",   "price": 26, "weight": 8,  "stats": { "crit_chance": 5 }, "categories": ["PRECISO"] },
+  { "id": "s_bigdmg", "name": "Pólvora",      "rarity": "rare",   "price": 30, "weight": 8,  "stats": { "damage_percent": 10, "move_speed": -3 }, "categories": ["PESADO"] },
+  { "id": "s_hpbig",  "name": "Botiquín",     "rarity": "rare",   "price": 28, "weight": 8,  "stats": { "max_hp": 18 } },
+  { "id": "s_luck",   "name": "Trébol",       "rarity": "rare",   "price": 27, "weight": 6,  "stats": { "luck": 10 }, "categories": ["FORTUNA"] },
+  { "id": "s_dodge",  "name": "Capa",         "rarity": "rare",   "price": 25, "weight": 6,  "stats": { "dodge": 6 } },
+  { "id": "s_beer",   "name": "Cerveza",      "rarity": "rare",   "price": 24, "weight": 6,  "stats": { "damage_percent": 8, "life_steal": 4, "illness": 1 }, "categories": ["VICIOS"] },
+  { "id": "s_belt",   "name": "Cinturón",     "rarity": "rare",   "price": 26, "weight": 6,  "stats": { "knockback": 25, "damage_percent": 4 }, "categories": ["PESADO"] },
+  { "id": "s_badge",  "name": "Placa policial","rarity": "rare",  "price": 27, "weight": 5,  "stats": { "crit_chance": 4, "armor": 3 }, "categories": ["LEY"] },
+
+  { "id": "s_epicdmg","name": "Munición HP",  "rarity": "epic",   "price": 52, "weight": 6,  "stats": { "damage_percent": 18, "ranged_damage": 5 }, "categories": ["MILITAR"] },
+  { "id": "s_epiccrit","name": "Ojo del halcón","rarity": "epic", "price": 55, "weight": 5,  "stats": { "crit_chance": 8, "crit_damage": 25 }, "categories": ["PRECISO"] },
+  { "id": "s_epicfast","name": "Turbo",       "rarity": "epic",   "price": 50, "weight": 5,  "stats": { "attack_speed": 14, "move_speed": 6 } },
+  { "id": "s_epictank","name": "Armadura pesada","rarity": "epic","price": 54, "weight": 4,  "stats": { "max_hp": 25, "armor": 6, "move_speed": -4 }, "categories": ["MILITAR", "PESADO"] }
+]

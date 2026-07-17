@@ -1,0 +1,406 @@
+{
+  "_doc": [
+    "Manifest de recorte de arte (Fase 11). Fuente: hojas de referencias/.",
+    "'pieces' = ids en el ORDEN DEL DETECTOR (tools/segment.py: filas arriba->abajo,",
+    "dentro de cada fila izq->der), NO el orden del prompt de PROMPTS_CANVA.md: varias",
+    "hojas salieron con layout libre o con VARIANTES/EXTRAS que el prompt no pedía.",
+    "Cada mapeo fue VERIFICADO mirando el overlay numerado de cada hoja.",
+    "'-' = pieza detectada que se descarta (variante duplicada, item repetido de otra hoja, resto suelto).",
+    "'regions' = piezas que el detector no separa/une bien; caja explícita en fracciones [x0,y0,x1,y1].",
+    "   mode 'largest' = componente más grande de la caja; 'all' = todo el contenido de la caja.",
+    "'holes' (por hoja) = ids con hueco REAL de fondo (rueda, carrito, esposas, silbato, ancla). El resto usa flood-fill seguro que NO toca claros legítimos (glare de la lupa, papel, galleta)."
+  ],
+  "enemigos": {
+    "zombies basicos.jpg": {
+      "dilate": 5,
+      "pieces": [
+        "caminante",
+        "corredor",
+        "gordo",
+        "gallina",
+        "escupidor",
+        "perro"
+      ]
+    },
+    "enemigos avanzados.jpg": {
+      "dilate": 2,
+      "_nota": "dilate BAJO a propósito: con 5 se le pegaba a la Llorona la sombra ovalada del piso (la hoja la trae dibujada). Con 2 la sombra queda como componente suelta y se descarta por área — la Llorona flota y el juego ya le pone su propia sombra.",
+      "pieces": [
+        "hinchado",
+        "chancho_blindado",
+        "enterrador",
+        "cuervo",
+        "llorona",
+        "colectivo"
+      ]
+    }
+  },
+  "armas": {
+    "_nota_hojas_fase10": [
+      "Las 6 hojas de la Fase 10 se re-recortan acá con el pipeline por máscara:",
+      "el recorte viejo era por CAJAS fraccionarias y arrastraba pedazos del arma",
+      "vecina (se veían restos sueltos en barrett, mariposa, minas, p90, sierra).",
+      "Orden verificado mirando el overlay de cada hoja (coincide con el prompt)."
+    ],
+    "armas de fuego antiguas.jpeg": {
+      "dilate": 5,
+      "pieces": [
+        "m1_garand",
+        "kar98k",
+        "mosin",
+        "stg44",
+        "ppsh",
+        "mg42"
+      ]
+    },
+    "armas de fuego nuevas.jpeg": {
+      "dilate": 5,
+      "pieces": [
+        "m4a1",
+        "barrett",
+        "benelli",
+        "sig_p320",
+        "p90",
+        "ak12"
+      ]
+    },
+    "MELEE ANTIGUAS.png": {
+      "dilate": 5,
+      "pieces": [
+        "espada_larga",
+        "maza_cadena",
+        "alabarda",
+        "hacha_vikinga",
+        "hacha_arrojadiza",
+        "lanza_nordica"
+      ]
+    },
+    "HERRAMIENTAS.jpg": {
+      "dilate": 5,
+      "_nota": "1 = martillo: no hay arma martillo en weapons.json -> se descarta.",
+      "pieces": [
+        "-",
+        "llave_inglesa",
+        "sierra_electrica",
+        "destornillador"
+      ]
+    },
+    "armas explosivos.jpeg": {
+      "dilate": 5,
+      "pieces": [
+        "granada_f1",
+        "c4",
+        "minas",
+        "garrafa",
+        "rpg",
+        "dinamita"
+      ]
+    },
+    "CUCHILLOS.jpg": {
+      "dilate": 5,
+      "_nota": "5 = facón -> cuchillo_turro. 6 boleadoras y 7 rebenque no existen como armas -> se descartan.",
+      "pieces": [
+        "karambit",
+        "mariposa",
+        "bayoneta_m9",
+        "daga_dorada",
+        "cuchillo_turro",
+        "-",
+        "-"
+      ]
+    },
+    "armas granja.png": {
+      "dilate": 5,
+      "_nota": "Layout libre (herramientas en diagonal), NO el orden 1..7 del prompt.",
+      "pieces": [
+        "machete",
+        "pala",
+        "horquilla",
+        "guadana",
+        "hoz",
+        "rastrillo",
+        "escoba"
+      ]
+    },
+    "armas vicio.png": {
+      "dilate": 5,
+      "pieces": [
+        "jeringa",
+        "cuchara_quemada",
+        "mechero",
+        "molotov",
+        "bong",
+        "petaca"
+      ]
+    },
+    "armas ciencia.jpeg": {
+      "dilate": 5,
+      "pieces": [
+        "aspiradora",
+        "orbe_cura",
+        "espada_laser",
+        "tesla",
+        "rayo_reductor",
+        "microondas"
+      ]
+    }
+  },
+  "artefactos": {
+    "items granja A.jpeg": {
+      "dilate": 5,
+      "_nota": "4 y 5 son variantes de semillas: se usa la 4 (bolsa limpia); la 5 (con glow) se descarta.",
+      "pieces": [
+        "espantapajaros",
+        "perro_ovejero",
+        "gallina_ponedora",
+        "semillas_magicas",
+        "-",
+        "abono_premium",
+        "regadera"
+      ]
+    },
+    "items granja B.jpeg": {
+      "dilate": 5,
+      "_nota": "1 y 4 son variantes de tractor: se usa la 4 (3/4 más detallado).",
+      "pieces": [
+        "-",
+        "fardo_heno",
+        "molino",
+        "tractor",
+        "cerca_alambre"
+      ]
+    },
+    "items vicios A.jpeg": {
+      "dilate": 5,
+      "pieces": [
+        "porro",
+        "revista",
+        "cigarrillo",
+        "comida_chatarra",
+        "vino_caja",
+        "energizante"
+      ]
+    },
+    "items vicios B.jpg": {
+      "dilate": 5,
+      "_nota": "Hoja con variantes y extras: 1/2 = dos tazas (se usa 1), 3/5 = dos ceniceros (se usa 3), 4 = hamburguesa repetida de vicios A. 6 = frasco con tapa de tela -> licor_casero (CONFIRMADO por Lau en Fase 12).",
+      "pieces": [
+        "cafe_triple",
+        "-",
+        "ceniciento",
+        "-",
+        "-",
+        "licor_casero"
+      ]
+    },
+    "items ley A.jpg": {
+      "dilate": 5,
+      "pieces": [
+        "placa_policia",
+        "esposas",
+        "silbato",
+        "caja_donas",
+        "multas"
+      ],
+      "holes": [
+        "esposas",
+        "silbato"
+      ]
+    },
+    "items ley B.jpg": {
+      "dilate": 5,
+      "_nota": "La sirena y la radio se TOCAN (el resplandor de la sirena llega a la antena): no hay dilatación que las separe -> cajas explícitas.",
+      "pieces": [
+        "chaleco_kevlar",
+        "reglamento",
+        "linterna_tactica",
+        "-"
+      ],
+      "regions": [
+        {
+          "id": "sirena_patrulla",
+          "box": [
+            0.0,
+            0.63,
+            0.6,
+            1.0
+          ],
+          "mode": "largest"
+        },
+        {
+          "id": "radio_comisaria",
+          "box": [
+            0.585,
+            0.6,
+            1.0,
+            1.0
+          ],
+          "mode": "largest"
+        }
+      ]
+    },
+    "items militar A.jpg": {
+      "dilate": 5,
+      "pieces": [
+        "mira_tactica",
+        "municion_perforante",
+        "raciones",
+        "torreta",
+        "alambre_puas"
+      ]
+    },
+    "items militar B.jpg": {
+      "dilate": 5,
+      "pieces": [
+        "casco_combate",
+        "granada_humo",
+        "bengala",
+        "medalla_valor",
+        "manual_instruccion"
+      ]
+    },
+    "items antiguos A.jpg": {
+      "dilate": 5,
+      "_nota": "Orden del detector: la brújula queda antes que el reloj (centros verticales).",
+      "pieces": [
+        "foto_abuelo",
+        "brujula",
+        "reloj_bolsillo",
+        "polvora_negra",
+        "bayoneta_oxidada"
+      ]
+    },
+    "items antiguos B.jpg": {
+      "dilate": 5,
+      "_nota": "2 = pluma suelta al lado del diario (la pluma del contador tiene su propio arte en preciso B) -> se descarta.",
+      "pieces": [
+        "diario_guerra",
+        "-",
+        "gramofono",
+        "canon_bronce",
+        "medallon",
+        "mapa_tesoro"
+      ]
+    },
+    "items ciencia A.jpg": {
+      "dilate": 5,
+      "_nota": "El microchip duplicado pegado al dron que avisaba la Fase 10 YA NO ESTÁ en esta hoja (Lau la regeneró): hay un solo chip limpio abajo-izquierda.",
+      "pieces": [
+        "bateria_auto",
+        "iman_industrial",
+        "suero",
+        "microchip",
+        "drone_apoyo"
+      ]
+    },
+    "items ciencia B.jpg": {
+      "dilate": 5,
+      "pieces": [
+        "bobina_tesla",
+        "mutageno",
+        "campo_fuerza",
+        "gafas_lab",
+        "cerebro_frasco"
+      ]
+    },
+    "items pesado A.jpg": {
+      "dilate": 5,
+      "pieces": [
+        "cinturon_levantador",
+        "yunque",
+        "proteina",
+        "cadena_gruesa",
+        "botas_plomo"
+      ]
+    },
+    "items pesado B.jpg": {
+      "dilate": 5,
+      "pieces": [
+        "piedra_afilar",
+        "guantes_demolicion",
+        "placa_acero",
+        "bola_demolicion",
+        "ancla"
+      ],
+      "holes": [
+        "ancla"
+      ]
+    },
+    "items preciso A.jpg": {
+      "dilate": 5,
+      "pieces": [
+        "mira_laser",
+        "lupa",
+        "cronometro",
+        "guantes_tirador",
+        "bipode"
+      ]
+    },
+    "items preciso B.jpg": {
+      "dilate": 5,
+      "pieces": [
+        "silenciador",
+        "diana_practica",
+        "monoculo",
+        "pluma_contador"
+      ]
+    },
+    "items chatarra A.jpg": {
+      "dilate": 5,
+      "pieces": [
+        "iman_heladera",
+        "cinta_adhesiva",
+        "paraguas_roto",
+        "monopatin",
+        "televisor"
+      ]
+    },
+    "items chatarra B.jpg": {
+      "dilate": 5,
+      "pieces": [
+        "lata_atun",
+        "radio_vieja",
+        "neumatico",
+        "destapacanerias",
+        "carrito"
+      ],
+      "holes": [
+        "neumatico",
+        "carrito"
+      ]
+    },
+    "items fortuna A.jpg": {
+      "dilate": 5,
+      "pieces": [
+        "trebol",
+        "pata_conejo",
+        "dados_cargados",
+        "herradura",
+        "espejo_roto"
+      ]
+    },
+    "items fortuna B.jpg": {
+      "dilate": 5,
+      "_nota": "2 y 3 son las DOS MITADES de la misma galleta partida -> una sola región que toma todo.",
+      "pieces": [
+        "gato_negro",
+        "-",
+        "-",
+        "cuponera",
+        "moneda_destino"
+      ],
+      "regions": [
+        {
+          "id": "galleta_fortuna",
+          "box": [
+            0.49,
+            0.06,
+            1.0,
+            0.45
+          ],
+          "mode": "all"
+        }
+      ]
+    }
+  }
+}

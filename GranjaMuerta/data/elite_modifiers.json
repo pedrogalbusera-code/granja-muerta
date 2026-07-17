@@ -1,0 +1,9 @@
+[
+  { "id": "furioso",    "name": "Furioso",    "color": "#e04040", "speed_mult": 1.5, "damage_mult": 1.5 },
+  { "id": "blindado",   "name": "Blindado",   "color": "#9098a0", "proj_resist": 0.5 },
+  { "id": "toxico",     "name": "Tóxico",     "color": "#60b040", "trail": true, "trail_dps": 8, "trail_radius": 55, "trail_duration": 2.0, "trail_interval": 0.4 },
+  { "id": "magnetico",  "name": "Magnético",  "color": "#4090e0", "magnet": true, "magnet_radius": 130 },
+  { "id": "fertil",     "name": "Fértil",     "color": "#c08040", "spawn_on_death": 4, "spawn_id": "caminante" },
+  { "id": "maldito",    "name": "Maldito",    "color": "#9040c0", "heal_elite_on_death": 0.5 },
+  { "id": "sanguijuela","name": "Sanguijuela","color": "#a02020", "lifesteal_on_hit": 0.5 }
+]

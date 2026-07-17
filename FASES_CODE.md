@@ -1,0 +1,448 @@
+# FASES DE CODE — ESTADO Y PROMPTS PENDIENTES
+
+## Estado (15/07/2026)
+
+- Fases 1-8 (incl. 5.5): COMPLETAS. Arnés en verde (ENEMYTEST/WEAPONTEST/BOSSTEST OK, AUTOTEST VICTORY oleada 20). Ver "REPORTE FASE 8" abajo.
+- Fase 9 (integración arte del mapa): COMPLETA (15/07). Arnés en verde + capturas en `capturas_fase9/`. Ver "REPORTE FASE 9" abajo.
+- Fase 10 (2do playtesting + íconos de armas): COMPLETA (15/07). Arnés en verde (incl. GM_SAVETEST nuevo) + capturas en `capturas_fase10/`. Ver "REPORTE FASE 10" abajo.
+- Fase 11 (integración del arte restante): COMPLETA (15/07). Arnés en verde + capturas en `capturas_fase11/`. Ver "REPORTE FASE 11" abajo.
+- Fase 12 (3er playtesting: rarezas, color de cartas, items faltantes, halos): COMPLETA (16/07). Arnés en verde + capturas en `capturas_fase12/`. Ver "REPORTE FASE 12" abajo.
+- Fase 13 (coherencia visual de la arena, 100% estética): COMPLETA (16/07). Arnés en verde + antes/después en `capturas_fase13/`. Ver "REPORTE FASE 13" abajo.
+- Fase 15 (quitar el fondo crema de los sprites del MAPA, definitivo): COMPLETA (17/07). Solo el mapa. Arnés en verde + `capturas_fase15/`. Ver "REPORTE FASE 15" abajo. ESPERANDO APROBACIÓN DE LAU para seguir con personajes/enemigos/íconos.
+
+## REPORTE FASE 15 (fondo crema fuera de los sprites del mapa — técnica nueva)
+
+**Restore point**: el proyecto NO es repo git → backup a filesystem en `JUEGO/_backup_pre_fase15/` (los 16 PNG del mapa + `prepare_assets.py` de antes). Para restaurar: copiar de vuelta.
+
+**Técnica ganadora = rembg** (removedor con IA, u2net local; `pip install rembg`). Ganó la evaluación 13/15 de un saque, con bordes limpios y —lo importante— resuelve los huecos ENCERRADOS que NINGUNA técnica de conectividad alcanza: el enrejado del molino quedó ver-a-través perfecto, cosa que el flood-fill y los umbrales de color nunca lograron. Distinguió los animales BLANCOS (chiva, oveja, vaca) del fondo crema sin comerse la lana ni dejar halo — imposible con umbral de color.
+
+**Por qué rembg y no lo demás** (probado y descartado, no asumido):
+- Flood-fill desde bordes en LAB: FALLA en la cerca (el crema entre travesaños está encerrado, no toca el borde) Y en el molino (enrejado encerrado). Peor que rembg.
+- Umbrales de color caseros: ya habían fallado 3 veces (comen claros legítimos / dejan parches) — no se insistió.
+
+**La única excepción = la CERCA** (poste, tramo, roto, esquinero) → `global_lab`: rembg le deja opaco el crema ENCERRADO entre travesaños (hace saliency, no conectividad). Como la cerca es 100% madera (sin claros legítimos), quitar TODO el crema por distancia en espacio LAB es seguro y correcto — mata el hueco encerrado que rembg y el flood-fill no alcanzan. Verificado: los pastitos de la base (amarillo/oliva) se conservan.
+
+**Pipeline** (`tools/prepare_assets.py`): campo `technique` por hoja en `SHEETS` (`rembg` | `global_lab`). Funciones `_rembg_cut()` (sesión u2net persistente) y `_lab_global_cut()` (LAB deltaE + feather + decontaminación vía `_finish`). `build_map()` regenera SOLO el mapa; flag nuevo `python tools/prepare_assets.py --map`. NO tocó personajes/enemigos/íconos (siguen igual).
+
+**Dependencia nueva**: `rembg` (+ onnxruntime, scikit-image, pymatting; bajó numpy 2.5→2.4, sin efectos). El modelo u2net (~176MB) se cachea en `~/.u2net/`. Solo se necesita para REGENERAR arte, no para correr el juego.
+
+**Criterio de aceptación**: `capturas_fase15/contact_sheet_mapa.png` — las 15 piezas del mapa sobre `#2a2a2a` a 2x con nombre de archivo. TODAS limpias, cero crema. Sin piezas dudosas (nada quedó para arreglo manual).
+
+**Verificación in-game**: `arena_dif1_mediodia.png` y `arena_dif6_noche.png` (borde este: se ven cerca + molino + chiva + espantapájaros) + zooms `zoom_cerca/molino/animal(.png)` y `zoom_cerca_noche/molino_noche.png`. La prueba estricta (dif 6: cualquier crema BRILLARÍA sobre el fondo oscuro): sin halo. Arnés: SAVETEST/ENEMYTEST/WEAPONTEST/BOSSTEST OK.
+
+**Modo de captura nuevo**: `GM_PX`/`GM_PY` reposicionan al jugador para encuadrar bordes/decoración.
+
+**NO se avanzó más allá del mapa** — personajes, enemigos e íconos de items quedan para después de la aprobación de Lau (mirando la hoja de contactos).
+
+## REPORTE FASE 13 (coherencia visual de la arena — sin arte nuevo)
+
+Todo se resolvió con los assets que YA estaban + código. Infra compartida nueva: `scripts/fx/fx.gd` (sombra), `scripts/fx/actor_gfx.gd` (silueta), `scripts/fx/drop_gfx.gd` (drops), `scripts/map/yard_decor.gd` (decoración). Único asset generado: `assets/fx/shadow.png` (una elipse difusa por código — primitiva de render, no "arte").
+
+**1. Jugador — silueta de granjero en código** (`actor_gfx.gd`, en `Player.tscn` como nodo `Gfx`): cuerpo redondeado + ala de sombrero dibujados con `draw_colored_polygon`. Técnica de contorno: se dibujan las primitivas DILATADAS y oscuras primero (se fusionan en un contorno de tinta) y el relleno encima (sin líneas internas). Color por personaje (campo `color` nuevo en `characters.json`, 13 colores). Bamboleo procedural (el cuadrado no se animaba) + sombra de contacto. `body.color` (flash) → `_gfx.set_flash()`.
+
+**2. Drops — formas en código** (`drop_gfx.gd`): moneda dorada (aro oscuro + oro + rim + glint), rombo XP **VERDE** (era azul) con contorno, y un corazón LISTO por si suman drops de vida (no se spawnea: sería contenido). Sombra chica + hover/pulse barato (sin redraw por frame — hay muchos gems). Solo existen XP y GOLD como drops; no agregué el de vida (mecánica nueva).
+
+**3. Piso — des-embarrado** (`map_art.gd` `_build_floor`): (a) modulate más claro/cálido (era muddy `0.62` → `0.86,0.78,0.60`) + **velo dorado** semitransparente encima que levanta los oscuros y baja el contraste; (b) rompí el tiling: 3 variantes `AtlasTexture` de zonas distintas de `piso.png` (sin archivos nuevos) + flip + rotación 90° por tile con hash de la celda; (c) el resultado es dorado, bajo contraste, no compite con enemigos/drops.
+
+**4. Sombras de contacto** (`Fx.add_shadow`): elipse difusa compartida, escalada por entidad, bajo jugador, enemigos, jefes, estructuras y drops. Ancla los recortes al piso y mata el look pegatina. Los enemigos son POOLED → la sombra se crea una vez y se re-escala por activación (no se duplica).
+
+**5. Arena no vacía**: la CERCA SÍ se dibuja — estaba fuera del viewport (cámara muestra ~1200px de mundo desde el centro; la cerca está a ±990, se ve al acercarse a los bordes; las capturas de centro la perdían). Verificado con `GM_NORTH` (se ve la cerca + el maizal al norte). Además `yard_decor.gd`: matas de pasto y piedritas dibujadas en código, esparcidas por el patio (sutiles, bajo contraste, sin colisión, no bloquean el movimiento).
+
+**6. Contorno unificador**: los enemigos ya tenían el shader de contorno (Fase 11) — se subió `ART_OUTLINE 1.0→1.5` para legibilidad nocturna. El jugador y los drops tienen contorno de tinta propio (dibujado). Los jefes pasaron de cuadrado plano a cuerpo REDONDO con anillo de contorno oscuro (matchea la colisión y unifica con los zombies). Verificado en dif 6.
+
+**7. Halo en movimiento — verificado, sin cambios**: importación ya correcta — `fix_alpha_border=true` en TODOS los sprites del mundo (sangra el color del borde, neutraliza el fringe del filtro lineal) y el upscale del SubViewport de pixelado es NEAREST (`texture_filter=1`). Los sprites internos quedan en lineal a propósito (el look "pintado con toque pixelado leve" de la Fase 9; nearest los volvería pixel-art puro). Zoom sobre enemigos EN MOVIMIENTO en dif 6: sin halo. `premult_alpha` queda en OFF: activarlo exigiría reescribir el blend del shader de contorno (`actor_art.gdshader`) y `fix_alpha_border` ya resuelve el fringe.
+
+**Arnés**: SAVETEST/ENEMYTEST/WEAPONTEST/BOSSTEST OK + **AUTOTEST VICTORY oleada 20** (kills 3737, nivel 14), 0 errores de script — la estética no tocó el gameplay.
+
+**Capturas** (`capturas_fase13/`): `ANTES_dif1/6.png` y `DESPUES_dif1/6.png`. El antes: cuadrado azul, rombos planos, piso muddy sobre-tileado, sin sombras, vacío. El después: granjero con sombra, monedas/gemas con relieve y sombra, piso dorado con pasto y piedritas, enemigos y jefes anclados y con contorno.
+
+**Deuda Fase 13**: los jefes/estructuras siguen siendo placeholders (redondeados + contorno, pero sin sprite propio — su arte no existe aún, como personajes/vestimenta). La silueta del jugador es la misma para los 13 personajes (cambia el color); cuando lleguen las hojas de personajes, se reemplaza por sprite. El corazón de vida está dibujado pero no se usa (no hay drop de vida).
+- HALLAZGO Fase 9: el shader de pixelación HD-2D, la iluminación por dificultad y el pipeline de assets que la "Fase 6" daba por hechos NO estaban en el código — se construyeron en la Fase 9.
+- HALLAZGO Fase 11: el "bamboleo procedural" de los ENEMIGOS que la Fase 6 (punto 8) daba por hecho tampoco existía — los zombies se deslizaban sin animación. Se hizo en la Fase 11 (el del jugador/animales sigue sin verificarse).
+- HALLAZGO Fase 12: la categoría MODERNO que 5 armas usaban NO existía en categories.json (SINERGIAS.md agrupa las armas modernas en MILITAR) — era un tag muerto sin sinergia. Y la curva de rarezas NO escalaba con la ronda, solo con Suerte.
+
+## REPORTE FASE 12 (correcciones del 3er playtesting)
+
+**1. Items que no aparecen — chequeo de integridad nuevo** (`GameData.integrity_check()`, corre con `GM_INTEGRITY=1`): por cada arma/artefacto/item de datos verifica que sea ALCANZABLE en algún pool, tenga descripción propia, ícono (si corresponde), rareza válida y categorías existentes. Halló y arreglé: **la categoría `MODERNO` no existe** — la usaban m4a1, fusil_asalto, sig_p320, ak12, p90 como 2do tag muerto (sin escalón, sin sinergia). SINERGIAS.md pone las armas modernas en MILITAR, así que `MODERNO → MILITAR` (dedup) en weapons.json y ARMAS.md. Ahora sig_p320/p90 ganan MILITAR real; m4a1/ak12/fusil ya lo tenían. Otros hallazgos (no bugs): `horquilla` sale en tienda además de ser arma inicial del Granjero (intencional, es genérica); 27 sin ícono = los art gaps conocidos (10 armas de personaje + 17 items argentinos).
+
+**2. "Todo azul" — era CONTRASTE, no lógica** (`shop.gd`): el color de rango/rareza SÍ se aplicaba, pero los tonos tierra (marrón Tierra, gris Plata/Común, dorado Oro/Legendario) se perdían en el papel crema del naipe; solo el azul (Raro) y el rojo (Rubí) resaltaban. Fixes: (a) `_card_color()` baja el brillo y sube la saturación preservando el matiz, con los neutros a gris oscuro legible — reemplaza al viejo `_ink_of`; (b) filete más grueso (4px); (c) **emblema de esquina para TODO**: número de rango en las armas, pip de rareza en artefactos/items (● común/raro/épico, ★ legendario), del color de la rareza. Ahora se distinguen los 6 rangos y las 4 rarezas de un vistazo (captura `tienda_rarezas.png`).
+
+**3. Curva de rarezas — reescrita y en datos** (`run_config.json` → `rarity_curve`): antes dependía SOLO de la Suerte (leg 2%+luck, epic 5%+luck, rare 25%+luck) sin mirar la ronda → legendarios en ronda 7. Ahora escala con la RONDA: `chance% = max(0, prog - wave_start) * wave_slope + base + luck*luck_mult` (prog 0..1 de ronda 1 a total_waves). Curva nueva (artefactos, por roll):
+  - Ronda 7 base: **legendario 0%**, épico 1.6%, raro 15%, común 83%.
+  - Ronda 7 build de Suerte (40): legendario 2.4%, épico 6.4% (los adelanta, como pide el diseño).
+  - Legendario recién ~ronda 12 (0.3%), sube a 2.2% (r15) → 5.4% (r20).
+  - **Máx 1 legendario OFRECIDO por run**: ya estaba (`GameState.legendary_offered`, reset en `reset_run()`) y quedó verificado — leg=0 una vez que apareció uno. Los items de stats no tienen tier legendario.
+
+**4. Tooltip de tienda simplificado** (`shop.gd` `_category_lines`): fuera la línea de Fusión (se entiende jugando) y fuera el detalle de escalón/nivel; ahora por categoría: "Suma MILITAR (escalones 2/4/6)". Corto y claro.
+
+**5. Feedback de compra** (`shop.gd` `_flash_categories`): al comprar, la(s) categoría(s) que subieron parpadean en VERDE en la barra + un "+1" flotante sube sobre ellas, sin necesidad de hover. La barra procesa en pausa (`process_mode=ALWAYS`), así que el tween corre.
+
+**6. Popup de pickup de élite/jefe mejorado** (`hud.gd` + `clothing_drop.gd` + `boss_relic_drop.gd`): el popup ahora muestra foto (si el item tiene arte) + nombre + qué suma (stats + categorías). La reliquia de jefe usa el mismo popup rico (antes solo un mensaje central; se quitó la duplicación). La vestimenta sigue sin arte → sin foto, pero muestra stats/categorías.
+
+**7. Halos blancos — alpha matting** (`tools/prepare_assets.py`): el halo era el BLEND item↔crema de los 2-3px del borde del JPG; erosionar se comía el sprite. Solución (la que pedía el prompt): DECONTAMINACIÓN de color — `_decontaminate()` extiende el color INTERIOR sobre 3 anillos del borde (edge-extend iterativo), así el borde nunca muestra el tinte crema. Alpha duro (estilo pixelado) pero limpio. Verificado con zoom sobre fondo oscuro (la Llorona pálida, peor caso, sin fringe en dif 6 noche).
+  - **BUG de holes arreglado de paso**: el modo `holes` de la Fase 11 estaba SIEMPRE activo y punzaba claros legítimos (el glare de la lupa quedó como agujero de 1099px). No se puede distinguir un glare de un hueco de fondo por color (son el mismo crema). Solución: holes ahora es OPT-IN por item en el manifest (`"holes": [...]`). Solo lo usan los 5 con hueco REAL: neumático, carrito, esposas, silbato, ancla. El resto usa flood-fill seguro → el glare de la lupa (y todo claro interno) se conserva.
+  - Se regeneraron TODOS los assets (mapa, enemigos, íconos) con el pipeline nuevo.
+
+**Arnés**: SAVETEST/ENEMYTEST/WEAPONTEST/BOSSTEST OK + **AUTOTEST VICTORY oleada 20** (kills 3776, nivel 14) — dif 1 sigue ganable tras el rebalanceo de rarezas y el fix de MODERNO. `GM_INTEGRITY` limpio (solo el horquilla intencional + art gaps).
+
+**Capturas** (`capturas_fase12/`): `tienda_rarezas.png` (6 rangos/4 rarezas + tooltip simple), `arena_dif6_noche.png` (sprites sin halo de noche), `sprites_sin_halo_holes.png` (lupa con glare intacto + rueda/esposas/silbato/ancla con hueco limpio).
+
+**Modos de captura nuevos**: `GM_SHOPMIX` (tienda forzada con rangos/rarezas; +`GM_SHOPBUY` para el flash de compra), `GM_PICKUP` (popup de pickup), `GM_INTEGRITY`(+`GM_INTEGRITY_QUIT`).
+
+**Deuda Fase 12**: sigue sin arte lo mismo que en Fase 11 (vestimenta 0/57, jefes 0/7, personajes 0/13, 17 items argentinos, 10 armas de personaje, cerveza sin subir). El feather de alpha se descartó a propósito (riesgo con features finas); si se ve dentado en zoom, es el estilo pixelado buscado.
+
+## REPORTE FASE 11 (integración del arte restante)
+
+**Cómo se recortó (lo importante)**: las hojas NO respetan el orden de `PROMPTS_CANVA.md`. Varias salieron con layout libre (`armas granja`: las herramientas en diagonal), con VARIANTES (2 tazas y 2 ceniceros en "items vicios B", 2 tractores en "granja B", 2 bolsas de semillas en "granja A") y con EXTRAS (la hamburguesa de vicios A repetida en vicios B). Mapear por posición habría metido el ícono equivocado en media docena de items. Por eso:
+- `tools/segment.py`: detecta las piezas como componentes conexas y dibuja un overlay NUMERADO por hoja (`capturas_fase11/debug_segmentacion/*_seg.png`). Cada hoja se verificó MIRANDO ese overlay contra su lista del prompt.
+- `data/art_manifest.json`: mapeo VERIFICADO pieza→id **en orden del detector** (no del prompt), con `"-"` para variantes/extras descartados y `regions` para lo que el detector no separa. Cada decisión rara está comentada en el propio manifest.
+- `tools/prepare_assets.py` → `extract_from_manifest()`: recorta con la MÁSCARA de cada componente, no con la caja. En las hojas diagonales las cajas se pisan (la hoz cae dentro de la caja de la horquilla) y un recorte por caja arrastra al vecino.
+- Fondo: modo `holes` nuevo — el flood-fill desde los bordes no alcanza los huecos ENCERRADOS (el agujero del neumático, la rejilla del carrito, los aros de las esposas, el enrejado del molino) y quedaban tapados de crema; el modo `global` sí los mata pero se come los claros LEGÍTIMOS (glaseado de las donas, papel del mapa del tesoro, los dados, la cara del reloj). El criterio nuevo mata un hueco solo si es casi exactamente el crema del fondo Y es PLANO (sin textura). Verificado en `contact_artefacto.png`: los huecos limpios y los claros legítimos intactos.
+- Verificación final a ojo: `tools/contact_sheet.py` arma una lámina de TODOS los recortes sobre un damero (`contact_artefacto/arma/enemigo.png`).
+
+**Casos concretos** (todos anotados en el manifest):
+- "items ciencia A": el microchip duplicado pegado al dron **ya no está** — Lau regeneró la hoja, hay un solo chip limpio. El aviso de la Fase 10 quedó viejo.
+- "items ley B": la sirena y la radio SE TOCAN (el resplandor de la sirena llega a la antena) — no hay dilatación que las separe, van por `regions` a medida.
+- "items fortuna B": la galleta de la fortuna está PARTIDA en dos mitades (2 componentes) → una región `mode:"all"` las une.
+- "enemigos avanzados": la Llorona traía dibujada una sombra ovalada del piso; con `dilate:5` se le pegaba al sprite. Va con `dilate:2` para que la sombra quede suelta y se descarte (flota, y el juego le pone su propia sombra).
+- **A CONFIRMAR por Lau**: el frasco con tapa de tela de "items vicios B" lo mapeé a `licor_casero`, pero podría ser `dulce_leche`. Es UNA línea del manifest si está mal.
+
+**Armas de la Fase 10 re-recortadas**: el recorte viejo por cajas arrastraba pedazos del arma vecina (se veían restos sueltos en barrett, mariposa, minas, p90, sierra_electrica). Las 6 hojas viejas se pasaron al manifest y ahora TODO (armas, artefactos, enemigos) sale del mismo pipeline por máscara. Se borró `data/weapon_icons_manifest.json` (lo reemplaza `art_manifest.json`) y el camino viejo `extract_weapons()`.
+
+**Enemigos in-game** (`enemy.gd` + `Enemy.tscn` + `assets/shaders/actor_art.gdshader`): sprite real escalado a la caja de colisión (`ART_OVERSIZE 2.1` — el hitbox NO cambió, así que el balance queda igual), con contorno oscuro para la legibilidad (dif 5-6 verificado en captura). Todo lo que antes se hacía con `body.color` (tierra al emerger, color de élite, flash blanco al golpe) pasa por `_set_tint`/`_set_flash`, que le escriben al Polygon2D o al shader según haya arte o no — sin arte el juego sigue igual que antes. El élite tiñe apenas (`ELITE_TINT 0.45`), si no tapaba el dibujo.
+- **BUG evitado**: el ShaderMaterial es sub-recurso de la escena → los 200 enemigos del pool COMPARTÍAN un material y el flash de uno blanqueaba a toda la horda. `resource_local_to_scene = true` + test que lo comprueba.
+- **Bamboleo procedural** (no existía, ver HALLAZGO): rotación + squash & stretch + inclinación + espejado según hacia dónde camina, medido del desplazamiento REAL del frame (sirve para todos los comportamientos sin tocar ninguno). Knobs: consts `BOB_*`/`LEAN_ANGLE` en `enemy.gd`. El Colectivo fantasma no bambolea (es un bondi), solo se espeja.
+
+**Íconos en la UI**: `GameData.artifact_icon/enemy_sprite/item_icon/collection_icon` con fallback a null y CACHE (incluso de los fallos). Carta de tienda (la rama de artefactos nunca seteaba el ícono), ficha de colección (armas + artefactos + enemigos; la vestimenta sigue con "?") y panel Tab con miniaturas `[img]` al lado de cada nombre (la vestimenta muestra un ▢ gris para no desalinear la fila).
+
+**Carta de tienda → naipe** (`shop.gd`): fondo con el papel de Lau (`assets/ui/carta_naipe.png`, recorte de "boceto de carta para la tienda 1.jpg" al aspecto final 176x260 ≈ el naipe español real), filete del color del rango, ícono del item de figura central y el NÚMERO DE RANGO en las esquinas (arriba-izq y abajo-der invertido) pintado del color del rango, dentro de los recuadros impresos del papel. Los artefactos/items no llevan número (tienen rareza, no rango). Texto pasado a TINTA oscura (`_ink_of` oscurece los colores claros: el gris "Común"/"Plata" desaparecía sobre el crema). Sin animación de entrada (sigue anotada para el polish final).
+
+**Arnés**: SAVETEST OK (persistencia + recuperación de corrupción), ENEMYTEST OK, WEAPONTEST OK, BOSSTEST OK, **AUTOTEST VICTORY oleada 20** (kills 3876, nivel 14) — dif 1 sigue ganable, sin cambios de balance en esta fase.
+
+**Capturas** (`capturas_fase11/`): `arena_zombies_dif1.png`, `arena_zombies_dif6_noche.png` (legibilidad de noche), `tienda_naipe.png`, `ficha_codice_enemigo.png`, `tab_miniaturas.png`, + `debug_segmentacion/` (overlays por hoja y contact sheets).
+
+**Modos de captura nuevos**: `GM_BUILD` (panel Tab con build cargado) y `GM_CODEX` (+`GM_CODEX_ALL` para descubrir todo, `GM_CODEX_SCROLL` para la sección).
+
+**QUÉ QUEDÓ SIN ARTE** (exacto — sale de `python tools/art_report.py`):
+- **Enemigos 12/12** ✅ · **Artefactos 97/114** · **Armas 51/61** · **Vestimenta 0/57** · **Jefes 0/7** · **Personajes 0/13**
+- **Artefactos (17)** = los items argentinos que esperan las fotos de Lau: `asado_domingo, mate, termo, choripan, parrilla, cerveza, rape_abuelo, fernet, alfajor, dulce_leche, facturas, sube, sifon, quiniela, baraja_truco, noquis, amuleto_gauchito`. OJO: `PROMPTS_CANVA.md` dice que **la cerveza ya tiene ícono hecho en Canva** pero nunca se subió al repo — es el más fácil de cerrar. (`licor_casero` SÍ quedó con arte, ver "a confirmar" arriba.)
+- **Armas (10)**: `pistola_reglamentaria, gomera, pistola_laser, sarten, cuernos, botella_rota, fusil_asalto, bongo, escopeta_abuelo, cuchilla_carnicero`. Son casi todas armas de PERSONAJE (no salen en tienda) + 4 sueltas. Falta una hoja: pistola reglamentaria, fusil de asalto, escopeta recortada, cuchilla de carnicero, sartén, gomera, botella rota, bongó, cuernos, pistola láser de laboratorio.
+- **Vestimenta (57)**: ninguna hoja generada todavía (13 conjuntos de personaje + drops + genéricas).
+- **Jefes (7)**: `chancho, capataz, vaca_gigante, espantapajaros_vivo, novia_silo, cosechadora, patron` — siguen con placeholder in-game.
+- **Personajes (13)**: los 13 jugables + sus lugares en la casa.
+- Sobrantes de las hojas SIN item en el juego (no son deuda): boleadoras, rebenque, martillo, y las variantes descartadas.
+- BUG CRÍTICO Fase 10 arreglado: el save se perdía por escritura no-atómica (ver REPORTE FASE 10).
+- PENDIENTE DE CALIBRAR JUGANDO (Lau): `boss_hp_mult` (objetivo 45-60s el jefe de r8), feel del spawn continuo, `xp_mult`/`gold_mult`.
+- NOTA: el "+1 Peligro" del Velo de la Novia quedó como flavor — la stat Peligro de `ESTADISTICAS.md` no está implementada. Decidir a futuro: implementarla (con eventos/apuestas que la usen) o cambiarle el costo al Velo.
+- Después de la 9: Fase 10 polish final (mesa de truco animada, música, hojas de personajes/íconos cuando se generen, build para compartir).
+
+## REPORTE FASE 10 (2do playtesting + íconos de armas)
+
+**BUG del save (raíz + fix)**: `save_game()` truncaba el archivo sin atomicidad ni backup; una escritura interrumpida (cierre/crash a mitad del guardado de fin de ronda) dejaba el JSON vacío → el siguiente `load_game()` caía a `default_data()` y el próximo guardado pisaba todo. Fix en `SaveManager.gd`: escritura ATÓMICA (`.tmp` → verify → rename), backup `.bak`, recuperación desde `.bak` si el principal está corrupto, y guardado al cerrar la ventana (`NOTIFICATION_WM_CLOSE_REQUEST`). Test nuevo `GM_SAVETEST` (persistencia + recuperación de corrupción) en el arnés.
+
+**Cámara/mapa**: mapa vuelto al tamaño pre-Fase9 (consts ARENA restauradas ×1.25). Cámara ahora SIGUE al jugador con suavizado (`Camera2D` de vuelta en el Player, `position_smoothing`); zoom por `arena._fit_camera` para mostrar `VISIBLE_WIDTH≈1200` de mundo (compensa `pixel_shrink`). Casa al NORTE, fuera de vista desde el centro y MÁS grande (scale 0.62); banda de trigo/maíz alto al norte; animales ESTÁTICOS. Piso ahora TILEADO (map_art `_build_floor`). Obstáculos del patio: siguen fuera (MAPA.md).
+
+**Recorte sin bordes blancos** (`prepare_assets.py`): umbral de crema más agresivo (flood tol 42), erosión 2px del borde y despill (edge-extend del color interior). Regenerados los 16 assets del mapa. 
+
+**Íconos de armas** (`prepare_assets.py` `extract_weapons` + `data/weapon_icons_manifest.json`): 6 hojas en `referencias/` recortadas por grilla/cajas (mapeo VERIFICADO mirando cada imagen) → 32 `assets/iconos/arma_<id>.png` (antiguas, modernas, explosivos, cuchillos, herramientas, melee antiguas). `GameData.weapon_icon(id)` con fallback; se muestran en las cartas de tienda y fichas de colección. Faltan hojas: granja, ciencia, vicios → placeholder.
+
+**Balance 2do pase** (`run_config.json`): `spawn_rate_mult 1.35` (+35% densidad), `enemy_damage_mult 1.15`, `boss_damage_mult 1.25`, `boss_speed_mult 1.15`, `xp_mult 0.55→0.5` y `gold_mult 0.6→0.54` (-10%). Run automática: **VICTORY oleada 20** → dif 1 sigue ganable (con build fuerte; el feel real lo valida Lau).
+
+**Tienda — tooltips de verdad + tipo + Enfermedad**: los tooltips nativos de Control NO andaban en la tienda porque el árbol está PAUSADO (su timer de delay no avanza). Reemplazados por un PANEL DE DETALLE que se llena al hover (event-driven, funciona en pausa): muestra rasgo del arma, tipo, stats, y categorías con detalle de escalones. La barra de categorías bajo la tienda también actualiza el detalle al hover. El "· Cobre" de la carta ahora es TIPO + Daño (el rango lo da el color/borde). Marca de ENFERMEDAD: ☠ en verde enfermizo en la carta + línea verde en el detalle.
+
+**Feedback**: números VERDES "+N" de curación sobre el jugador (`player_healed`, mismo tope que los rojos). Mini-popup "¡Agarraste: X!" con ícono al levantar un drop de élite (`pickup_notice` → HUD).
+
+**Capturas**: `capturas_fase10/` (arena cámara-sigue, arena norte con casa/trigo, tienda con detalle). Arnés: SAVETEST/ENEMYTEST/WEAPONTEST/BOSSTEST OK + AUTOTEST VICTORY.
+
+**Deuda Fase 10**: íconos de vestimenta/artefactos/enemigos y hojas de armas faltantes (granja/ciencia/vicios) siguen placeholder; el mapeo facón→cuchillo_turro y martillo/boleadoras/rebenque sin arma se saltearon.
+→ **CERRADA en la Fase 11** salvo la vestimenta: artefactos (97/114), enemigos (12/12) y las hojas granja/ciencia/vicios ya están integrados. Los recortes de armas de esta fase se REHICIERON en la 11 (los viejos arrastraban pedazos del arma vecina).
+
+## REPORTE FASE 9 (integración del arte del mapa)
+
+**Pipeline** (`tools/prepare_assets.py`, requiere Pillow+numpy+scipy): recorta cada hoja de `referencias/` (grilla o cajas a medida en `SHEETS`), quita el fondo crema (flood-fill desde bordes por defecto —protege zonas claras internas como la lana de oveja—; modo `global` para la cerca, que no tiene claros legítimos y así limpia los huecos entre travesaños), crop al contenido y guarda PNGs RGBA en `assets/sprites/mapa/` con convención `tipo_nombre.png`. 16 piezas (piso, 4 valla, 4 animales, 6 fondo, casa). REUSO para personajes/íconos: agregar entrada nueva a `SHEETS`.
+
+**Integración** (`scripts/map/map_art.gd`, nodo `MapArt` en `Arena.tscn`, todo procedural): piso cubriente modulado bajo (`FLOOR_MODULATE 0.62`) para legibilidad; cerca perimetral con tramos sanos + rotos (~1 de 5) + esquineros, lados verticales rotados 90°; decoración fuera de la cerca (árbol/arbusto/maíz/silo/molino/espantapájaros); animales (vaca/oveja/chiva/gallina) con bamboleo + huida barata si hay horda cerca (no hay animales en dif≥4, "noche eterna"); casa al horizonte (arriba-izq) con humo de chimenea (CPUParticles2D) y resplandor cálido en ventanas.
+
+**Cámara**: fija centrada (`Camera2D` en Arena, no sigue al jugador) con zoom-out para ver TODO el patio de un vistazo (MAPA.md). El zoom se calcula en `arena._fit_camera` como `BASE_ZOOM(0.56)/pixel_shrink`. Se quitó la Camera2D del Player. Se quitaron los obstáculos del patio (MAPA.md pedía patio limpio).
+
+**Shader HD-2D** (`Main.tscn`: `World` SubViewportContainer → SubViewport → Arena): el mundo se renderiza a resolución interna reducida con filtro nearest y se escala; la UI queda fuera, siempre nítida. Knob `pixel_shrink` en `run_config.json` (1 = sin pixelar/crisp, 2 = por defecto, "toque pixelado" HD-2D). Se aplica en `main._ready`.
+
+**Iluminación por dificultad** (`arena.gd` const `LIGHTING` + `CanvasModulate` "Lighting" en Arena): mediodía(1) → media tarde(2) → atardecer dorado(3) → crepúsculo azul(4) → anochecer(5) → noche pura(6). Solo tiñe la capa del mundo; la UI no. Verificado en capturas dif1/3/6.
+
+**Capturas**: `capturas_fase9/arena_dif1_mediodia.png`, `_dif3_atardecer.png`, `_dif6_noche.png`. Harness de captura: `GM_SHOT=<path> GM_DIFF=<n>` bootea la arena, deja spawnear la horda, tira drops y guarda un PNG (en ventana, no headless).
+
+**Pendiente/deuda Fase 9**: aspas del molino estáticas (rotarlas necesita el rotor como sprite aparte); en dif6 los drops/fuego no "brillan" sobre la oscuridad (falta un sistema de Light2D/aditivo para los resplandores); `pixel_shrink` no es ajustable en vivo desde Opciones todavía (se lee al bootear); personajes/enemigos/íconos siguen placeholder (sus hojas no se generaron aún).
+
+## REPORTE FASE 8 (valores nuevos y dónde ajustarlos)
+
+Todos los knobs de balance viven en `data/run_config.json` salvo donde se indique.
+
+**Balance global**
+- `weapon_damage_mult: 0.8` (armas -20%) → aplicado en `weapon.gd` `_roll_damage`.
+- `enemy_hp_mult: 1.2` (enemigos +20%) → `enemy.gd` `activate`.
+- `boss_hp_mult: 5.0` (jefes ×5 sobre su `hp` base de `bosses.json`) → `boss.gd` `setup`. El Chancho pasa de 700 a 3500 HP (dif 1); un élite a ronda 8 ronda los ~340 HP → el jefe es ~10× un élite. **Este es EL knob para calibrar el "45-60s": subir/bajar `boss_hp_mult`.**
+- `boss_wave_duration: 75` → la ronda de jefe dura 75s (hay que darle tiempo a matarlo).
+
+**Enfermedad** (`player.gd` `_illness_tick`): `illness_drain_per_point: 0.25`, `illness_drain_cap: 4.0`, `illness_soft_points: 3`, `illness_floor_frac: 0.10`. Con ≤3 puntos no baja del 10% del HP máx. El Vagabundo invierte la misma escala (cura).
+
+**Spawn continuo** (`wave_manager.gd`): `_to_spawn=999999` (nunca se agota). Consts `TAPER_SECONDS=7.0` y `TAPER_INTERVAL_MULT=4.0` (los últimos 7s el intervalo se estira ×1→×4). Ronda maldita: intervalo ×0.5.
+- Compensación por más enemigos: `xp_mult: 0.55`, `gold_mult: 0.6` → `arena.gd` `_on_enemy_died` con acarreo fraccional (para no perder los valores chicos de 1).
+
+**Vender/combinar**: `weapon_sell_frac: 0.5` (vender recupera 50% del precio del rango) → `player.gd` `sell_weapon_at`. Fusión MANUAL (se sacó la auto-fusión de armas).
+
+**Mapa -20%**: consts de arena escaladas ×0.8 — `wave_manager ARENA(736,400)`, `player ARENA_HALF(768,432)`, `boss/structure ARENA(752,416)`, y `Arena.tscn` (Ground/Fence/escenografía).
+
+**Pool de level-ups** (`data/level_upgrades.json`) — completo, con peso:
+| id | nombre | efecto | peso |
+|---|---|---|---|
+| dmg | Adrenalina | +4% daño | 10 |
+| atkspd | Manos rápidas | +5% vel. ataque | 10 |
+| hp | Vitalidad | +6 HP máx | 10 |
+| speed | Piernas ágiles | +3% velocidad | 9 |
+| ranged | Puntería | +3 daño a distancia | 8 |
+| crit | Ojo agudo | +3% crítico (chance) | 7 |
+| regen | Descanso | +0.4 regen | 7 |
+| armor | Piel dura | +3 armadura | 7 |
+| **critdmg** | **Golpe brutal** | **+5 daño crítico (era +12)** | 6 |
+| magnet | Imán | +10% imán | 6 |
+| xp | Aprendizaje | +6% XP | 6 |
+| range | Largo alcance | +6% rango | 6 |
+| dodge | Reflejos | +4% esquiva | 6 |
+| luck | Trébol | +6% suerte | 5 |
+| harvest | Buena cosecha | +2 cosecha | 5 |
+| lifesteal | Sanguijuela | +4% robo de vida | 4 |
+Las únicas de crítico son `crit` (+3% chance) y `critdmg` (+5, nerfeado de 12). Ninguna >+5%.
+
+**Drops (respuesta a la pregunta del punto 10)**: son ROLLS SEPARADOS E INDEPENDIENTES, no un roll conjunto:
+- XP: determinístico (cada enemigo suelta su `xp_value` como gema), escalado por `xp_mult` con acarreo fraccional en `arena.gd`.
+- Oro: determinístico (`gold_value` → moneda), escalado por `gold_mult` (global) + mults de ronda/evento/apuesta en `wave_manager._mods`.
+- Vestimenta: roll PROBABILÍSTICO, solo al morir un ÉLITE (`arena._on_elite_died`): `ELITE_DROP_BASE 0.30 + luck*0.006 + bonus meta + Silbato 0.5`.
+- Reliquia de jefe: drop GARANTIZADO al matar al jefe, única por run (`data/boss_relics.json`).
+
+**Reliquias de jefe** (`data/boss_relics.json`, 7): Jamón (Chancho), Silbato (Capataz), Cencerro Colosal (Vaca), Sombrero (Espantapájaros), Velo (Novia), Bujía (Cosechadora), Reloj (Patrón). Efectos vía stats + `player_flags` (élites marcados/+loot, cuervos no roban, velo 1HP/ronda, +slot y reroll gratis) + `grant_structure`.
+
+**Descripciones/colección** (`data/descriptions.json`, 251 items) con humor rural. Tooltips por hover en tienda, panel de build (Tab) y fichas de colección.
+
+## PROMPT FASE 7 (listo para copiar y mandar — EN SESIÓN NUEVA de Code)
+
+---
+
+SESIÓN NUEVA — contexto: venís de completar las Fases 1-6 de este proyecto en sesiones anteriores. TODO lo que necesitás está descargado en archivos, nada depende de conversaciones viejas: los documentos de diseño (.md) están en la raíz de esta carpeta, el proyecto Godot completo en `GranjaMuerta/`, las imágenes de referencia de arte en `referencias/`, y el estado de fases en `FASES_CODE.md`. Antes de arrancar: leé `FASES_CODE.md` y explorá la estructura del proyecto para reconstruir contexto.
+
+Fase 7 — CONTENIDO COMPLETO: hasta ahora cada sistema tiene muestras; ahora se carga todo lo diseñado. Es la fase más larga de datos — andá por bloques, corré el arnés tras cada bloque, cero errores. Los docs son la fuente de verdad: `PERSONAJES.md`, `ARMAS.md`, `ARTEFACTOS.md`, `VESTIMENTA.md`, `ENEMIGOS.md`, `CASA.md`, `SINERGIAS.md`.
+
+1. **Menú de ESC (pausa)**: pausa real del juego con 5 botones — Continuar, Opciones (el menú existente), Reiniciar run, Volver al menú (la casa), Cerrar el juego. Reiniciar, Volver al menú y Cerrar piden CONFIRMACIÓN ("¿Seguro? Vas a perder el progreso de esta run") antes de ejecutar. ESC de nuevo = continuar. Verificá que la pausa congela todo (spawns, timers, proyectiles, eventos) y que al reanudar no hay saltos.
+2. **Los 13 personajes** con pasiva, arma inicial, conjunto propio, categorías afines/enemiga y desafío de desbloqueo real (contadores persistentes). Casos especiales a cuidar: Vaca (embestida, cencerros), Vagabundo (Enfermedad invertida, curación normal anulada), Hippie (armas de fuego bloqueadas, Vicios sin Enfermedad), Hijo (+2% daño por personaje desbloqueado), Turro (item gratis por tienda, precios +10%).
+3. **Las 65 armas** de `ARMAS.md` con sus rasgos (el sistema de hooks ya existe — esto es mayormente datos + algún hook nuevo). Armas de personaje excluidas del pool de tienda.
+4. **Los 114 artefactos** de `ARTEFACTOS.md` con rarezas, incluidas las 17 estructuras [E] y los items "cruce". Máx. 1 legendario por run en tienda.
+5. **Vestimenta completa**: los 13 conjuntos de personaje + 5 de drop + piezas genéricas de relleno, con rangos y fusión. Drops de élite según Suerte.
+6. **La casa completa**: los 9 sectores con todas sus mejoras y costos (curva creciente), respec al 80%, tope de poder meta ~+35%, personajes visibles en sus lugares al desbloquearse (placeholder), desbloqueos por sector (Mujer→Cocina, Abuelo→Biblioteca, Bruja→Altarcito, Turro→Sótano). El Sótano con las 4 Apuestas apilables.
+7. **Bosses restantes**: El Capataz (r8), El Espantapájaros Viviente y La Novia del Silo (r14), El Patrón (r20) — pools rotativos completos.
+8. **Eventos restantes**: Apagón y El camión de las gaseosas volcó.
+9. **Sacar el modo sandbox del save**: desbloqueos reales desde cero (solo Granjero, dif 1). Agregá un flag de dev (variable de entorno) para desbloquear todo en pruebas.
+10. Al terminar: arnés completo + una run real desde save nuevo (Granjero, dif 1, ganarla) y reporte con: qué quedó fuera, qué hooks nuevos hiciste, y una lista de los 10 valores que más miedo te dan para el balance.
+
+---
+
+## PROMPT FASE 6 (listo para copiar y mandar — actualizado 14/07 con bug de input, mapa chico sin obstáculos y animación procedural)
+
+---
+
+Fase 5.5 recibida. Fase 6 — pero ANTES, un bug crítico y un rework del mapa. Misma regla de calidad: un sistema a la vez, cero errores de consola, el arnés de tests completo debe pasar al final.
+
+0. **BUG CRÍTICO PRIMERO — el jugador se mueve solo y no responde al control.** Lo más probable: quedó activo por defecto algún autopilot/modo sandbox del arnés de tests, o algo (¿el vacuum de gemas? ¿un tween?) está pisando la velocidad del jugador. Encontrá la causa raíz (no lo tapes), arreglalo, y asegurate de que los modos de test SOLO se activen por variable de entorno, nunca en ejecución normal. Verificá el control manual (teclado y, si está mapeado, joystick) antes de seguir con nada.
+
+0.5. **Rework del mapa (decisión de diseño nueva — actualizá tu lectura de `MAPA.md`):**
+   - **La arena entra casi entera en UNA pantalla**, con sus bordes visibles: la cerca alrededor del patio, el campo con animales y vegetación fuera, y la casa al costado con su humo. Cámara casi fija (seguimiento suave mínimo). Estilo Brotato: toda la batalla legible de un vistazo.
+   - **Eliminá TODOS los obstáculos del patio** (tractor, fardos, pozo): el interior de la arena queda limpio para el kiting. Esos elementos pasan a ser decoración fuera de la cerca.
+   - Reajustá spawns, anillo de exclusión y posiciones de boss al tamaño nuevo. Corré el arnés completo después del cambio (la densidad de horda en arena chica cambia todo — reportá si alguna ronda se vuelve imposible físicamente por espacio).
+
+1. **Shader global de pixelación (look HD-2D)**: renderizá el juego a resolución interna reducida vía SubViewport con filtrado nearest (o shader pixelate equivalente). Parámetro de tamaño de píxel EN DATOS y ajustable en vivo desde opciones, para calibrarlo contra nuestras referencias (arte pintado con toque pixelado leve, NO pixel art puro). La UI (tienda, HUD, menús) queda FUERA del shader: nítida siempre.
+2. **Pipeline de assets**: carpeta `assets/iconos/` con convención `tipo_nombre.png` (ej.: `arma_horquilla.png`, `artefacto_mate.png`). Los Resources/JSON de items ganan campo `icon`; si el archivo no existe, fallback automático al placeholder sin errores. Ídem sprites (`assets/sprites/`). Objetivo: enchufar arte nuevo sin tocar código.
+3. **UI de tienda — cartas de NAIPE ESPAÑOL**: leé la sección "LA TIENDA = LA MESA DE TRUCO" de `ESTILO.md`. Cada slot es un naipe: papel crema desgastado, marco negro fino, ícono del item como figura central, chips de categoría, precio, y el RANGO como número de esquina (1-6, arriba-izquierda y abajo-derecha invertido) PINTADO del color de su rango: 1 marrón tierra, 2 naranja cobre, 3 gris plata, 4 amarillo oro, 5 verde esmeralda, 6 rojo rubí (borde con filete sutil del mismo color). Estructura con placeholder gráfico por ahora. La animación de entrada a la tienda (mesa, reparto de cartas, mercader que se ríe, sonidos de bolsas y cadenas) queda ANOTADA para el polish final — NO la hagas ahora. El panel de build (Tab) usa las mismas cartas en chico.
+4. **Iluminación/hora por dificultad** (deuda de Fase 5): tabla de `MAPA.md` — mediodía (dif 1) a noche pura (dif 6), con CanvasModulate/overlay por dificultad. En dif 5-6 visibilidad reducida real (oscuridad + luz alrededor del jugador y fuentes: drops, fuego, láser, ventanas de la casa).
+5. **Game feel pass**: hit-stop breve (2-3 frames) en críticos y kills de élite, screen shake sutil escalado al daño (con tope), flash leve al level-up, números de daño con pop, partículas de sangre mejoradas con manchas persistentes (tope por performance, fade de las viejas).
+6. **Audio placeholder**: sonidos CC0 para golpe, crítico, muerte de zombie, spawn de la tierra, compra, reroll, level-up, daño al jugador, inicio/fin de ronda. Bus de audio con volúmenes en opciones. Música para después.
+7. **Menú de opciones**: volumen (master/SFX), tamaño de píxel del shader, toggle "menos sangre", pantalla completa.
+
+8. **Animación procedural v1** (decisión: plan A de `ESTILO.md`, estilo Brotato — nada de frames dibujados): jugador y enemigos con bamboleo al caminar (rotación leve + squash & stretch) e inclinación hacia la dirección de movimiento; armas melee con arco visible al atacar; sacudida al recibir daño; muerte de enemigo = 2-3 pedazos del sprite volando con física simple + sangre (con pooling y tope). Parámetros (amplitud, velocidad del bamboleo) en datos para calibrar el feel.
+
+Al terminar: captura o video corto de la tienda con naipes y del combate con shader + iluminación de dif 3 (atardecer), y qué valor de píxel quedó por defecto.
+
+---
+
+## PROMPT FASE 8 (balance + UX del primer playtesting de Lau — mandar en sesión nueva cuando la 7 esté aprobada)
+
+---
+
+SESIÓN NUEVA — leé `FASES_CODE.md` y explorá el proyecto para reconstruir contexto. Fase 8 — BALANCE Y UX, basada en el primer playtesting real. Regla de calidad de siempre: un punto a la vez, arnés completo al final.
+
+1. **Balance global** (en datos): daño de TODAS las armas -20%, HP de TODOS los enemigos +20%. Bosses: MUCHA más vida — que un jugador nivel 8 con build decente tarde 45-60 segundos en matar al Chancho, no 6. Que se sienta la diferencia entre jefe y élite.
+2. **Mapa más chico**: el jugador llegó a ronda 5 sin recibir un golpe. Achicá el patio ~20% (mantené todo en pantalla). Si sigue fácil después de probar, lo vemos con velocidad de spawn, no de zombies.
+3. **La ronda de jefe NO termina al matarlo**: termina por TIEMPO, como todas. El jefe muerto dropea su ITEM DE JEFE — están diseñados en `ENEMIGOS.md` (sección "ITEMS DE JEFE"): 7 items únicos, calidad especial "Reliquia de jefe", drop garantizado, único por run.
+4. **Tooltips en la tienda y el panel de build** (hover del mouse, sin click): sobre cada CATEGORÍA de un item (GRANJA, FORTUNA, etc.): 1 renglón (máx 2) diciendo qué bonus da, con nivel previo → nivel actual (flecha) y cuántos escalones faltan (ej.: "GRANJA 2/4 → +5% Cosecha ▸ próximo bonus con 4 items"). Sobre ARMAS y VESTIMENTA: lo mismo con el rango (Cobre → Plata) y cuántas fusiones más se pueden hacer con lo que hay en juego.
+5. **Vender y fusionar manualmente**: panel debajo de la tienda con tus armas: botón VENDER (recuperás % del precio según rango) y COMBINAR (2 iguales del mismo rango → 1 del rango siguiente, elegís vos cuándo). Que cambiar de build a mitad de run sea viable.
+6. **Estructuras [E] repartidas por el mapa**: al comprarlas/al inicio de ronda aparecen distribuidas por TODO el patio (no apiladas), con animación de aparición (surgen de la tierra con polvo, como los zombies pero amistoso).
+7. **Enfermedad — nueva escala** (mató al jugador demasiado rápido): en vez de 1 HP/seg por punto, cada punto drena 0.25 HP/seg con TOPE de 4 HP/seg total (valores en datos). Además: la Enfermedad no puede bajarte del 10% de tu HP máx por sí sola durante los primeros 3 puntos acumulados — que sea una presión creciente, no una ejecución. El Vagabundo invierte la escala nueva igual que antes.
+8. **Porro**: cambiar a calidad RARO (azul).
+9. **Colección con fichas**: cada arma, artefacto, vestimenta y enemigo tiene descripción de máx. 3 renglones + espacio reservado para su imagen (placeholder hasta que llegue el arte). La descripción SOLO aparece al pasar el mouse por encima (hover, sin click). Para el texto: usá el perfil/efecto de los .md como base y dale una vuelta de humor rural argentino, tono socarrón del juego. Ejemplos del tono: Escoba → "Barre zombies. Técnicamente los golpea, pero el efecto es el mismo. El arma menos respetada de la granja."; Caminante → "El clásico. Lento, tonto y siempre acompañado. Nadie sabe de qué murió la primera vez."; Mate → "Cura, despierta y da razones para seguir. La bombilla no se comparte ni en el apocalipsis." — TODO item sin descripción: INVENTALE una siguiendo ese tono. Ninguno queda vacío.
+10. **Spawn continuo — los zombies NUNCA se agotan**: hoy la ronda se queda sin enemigos antes del timer. La horda spawnea sin parar toda la ronda; SOLO en los últimos 7 segundos la frecuencia baja gradualmente (para no terminar con multitud viva). Como habrá más enemigos por ronda, compensá bajando la ganancia de XP y oro por enemigo (valores en datos). PREGUNTA a responder en tu reporte: ¿cómo estás resolviendo las probabilidades de drop — un roll conjunto por enemigo o rolls separados para XP/oro/vestimenta? Explicalo y decí dónde se ajusta cada una.
+11. **Level-ups — auditoría y nerf**: el daño crítico de las mejoras de nivel está muy alto. Reportá el pool COMPLETO de mejoras de level-up: cada opción, su valor exacto y su peso de aparición. Nerfeá las de daño crítico (que ninguna opción individual supere ~+5%) y dejá todo el pool en datos balanceables.
+12. **Daño recibido visible**: número flotante ROJO sobre el jugador por cada golpe recibido Y por cada tick de Enfermedad/veneno, mostrando cuánto te sacó. Con tope de números simultáneos para legibilidad.
+13. **Tooltips en TODO el panel de build (Tab)**: hover sobre CUALQUIER cosa muestra su descripción — cada estadística (qué hace, ej. "Cosecha: oro pasivo al final de cada ronda"), cada arma, artefacto, pieza de vestimenta y categoría. Nada sin explicar.
+14. **Claridad del sistema de categorías en la UI** (confundió al jugador tanto en el panel Tab como en la barra bajo la tienda — "Granja 6 MAX", "Antiguo 3 →4"): esa info está bien PERO no se explica sola. Arreglo en dos partes: (a) tooltip al hover sobre cada categoría de la barra: "ANTIGUO: 3 items equipados. Con 4 activás: +X% daño crítico" — el bonus CONCRETO del próximo escalón; (b) cuando comprar el item que estás mirando activaría un escalón, resaltá la categoría en la barra (brillo/animación sutil) — que la tienda te muestre la jugada. Además, primera vez que se activa un escalón en una run: mini-popup de 2 seg "¡GRANJA nivel 2! +5% Cosecha" para enseñar el sistema jugando.
+15. Al terminar: arnés completo + reportá los valores nuevos de balance y dónde ajustarlos, el pool de level-ups (punto 11) y el funcionamiento de drops (punto 10).
+
+---
+
+## PROMPT FASE 9 (integración del arte del mapa — mandar en sesión nueva)
+
+---
+
+SESIÓN NUEVA — leé `FASES_CODE.md` y explorá el proyecto para reconstruir contexto. Fase 9 — INTEGRACIÓN DEL ARTE DEL MAPA. En `referencias/` están las imágenes fuente generadas con IA: `piso.png` (textura de pasto tileable), `valla.png` (hoja con poste, tramo, tramo roto y esquinero), `animales.png` (vaca, oveja, gallina, chiva), `cosas del fondo.png` (árbol, arbusto, maíz, molino, silo, espantapájaros) y `CASA.jpeg` (la casa del horizonte). Personajes, enemigos e íconos SIGUEN placeholder — sus hojas aún no se generaron.
+
+1. **Pipeline de preparación de assets**: script reutilizable en el repo (ej. `tools/prepare_assets.py`) que: recorte cada hoja en piezas individuales, elimine el fondo crema (rembg o chroma por color con tolerancia), haga crop al bounding box y guarde PNGs transparentes en `assets/sprites/mapa/` con la convención de nombres del pipeline de Fase 6. Documentalo — se va a reusar con las hojas de personajes e íconos que vienen.
+2. **Integración del patio**: piso tileable en la arena (si se notan costuras, rotación/offset aleatorio por tile o blending); cerca perimetral armada con los segmentos (mezclá tramos sanos, rotos y esquineros para que se vea orgánica); decoración FUERA de la cerca: árboles, maíz, arbustos, silo, espantapájaros, molino (aspas rotando lento); animales pastando con bamboleo sutil (la huida ante hordas de `MAPA.md` si es barata, si no anotala); la CASA a un costado del horizonte con ventanas iluminadas y humo de chimenea (partículas).
+3. **Legibilidad ante todo**: el arte no puede romper la lectura del combate. El piso va en bajo contraste (si compite con enemigos/drops, bajale saturación con un modulate). Los placeholders de enemigos deben leerse perfecto encima. Reportá cualquier cosa que compita visualmente.
+4. **Calibración del shader HD-2D**: con arte real puesto, ajustá el tamaño de píxel hasta lograr "pintado con toque pixelado leve" (referencia oficial en `ESTILO.md`). Que quede el valor por defecto calibrado.
+5. **Iluminación sobre arte real**: verificá los tintes por dificultad (mediodía → noche pura) sobre las texturas nuevas; ajustá si algún tinte rompe la paleta.
+6. Al terminar: arnés completo verde + CAPTURAS de la arena en dif 1 (mediodía), dif 3 (atardecer) y dif 6 (noche) con el arte integrado.
+
+---
+
+## PROMPT FASE 10 (segundo playtesting + integración de íconos — mandar en sesión nueva)
+
+---
+
+SESIÓN NUEVA — leé `FASES_CODE.md` y explorá el proyecto. Fase 10 — corrección del segundo playtesting + integración de íconos de armas. Un punto a la vez, arnés al final.
+
+0. **BUG CRÍTICO — EL GUARDADO SE PIERDE ENTRE SESIONES**: el jugador desbloqueó un personaje e hizo compras en la casa; al volver al día siguiente no había nada. Encontrá la causa raíz (¿se guarda en user://? ¿el flag de dev pisa el save? ¿versión de formato?), arreglala, y agregá al arnés un test de persistencia: guardar → cerrar → reabrir → verificar que todo está.
+
+1. **Rework de cámara y mapa** (releé `MAPA.md`, actualizado): volvé el mapa al tamaño PRE-Fase 9 (revertí el -20%). CÁMARA QUE SIGUE AL PERSONAJE con suavizado — ya no estática. La casa queda al norte fuera de vista (caminás hacia arriba para verla) y agrandala: se ve muy chica, tiene que imponer. Agregá campos de trigo altos tapando parte del fondo. Los animales del fondo ESTÁTICOS (sin moverse). Reajustá spawns/exclusión al tamaño nuevo.
+2. **Recortes de sprites con bordes blancos** — se ven feos: mejorá el pipeline de recorte (`tools/prepare_assets.py`): umbral de alpha más agresivo + erosión de 1-2px del borde + despill del halo claro. Regenerá TODOS los assets del mapa con el pipeline corregido y compará.
+3. **Integración COMPLETA del arte de items, armas y enemigos** (la parte grande de esta fase — en `referencias/` está casi todo):
+   - **Hojas disponibles**: armas ("armas de fuego antiguas", "armas de fuego nuevas", "MELEE ANTIGUAS" = medievales+vikingas, "CUCHILLOS" = cuchillos+criollas, "HERRAMIENTAS", "armas explosivos", "armas ciencia" — pueden faltar armas granja y armas vicios: placeholder sin errores), **20 hojas de artefactos** ("items <categoria> A/B" — granja, vicios, ley, militar, antiguos, ciencia, pesado, preciso, chatarra, fortuna) y **2 de enemigos** ("zombies basicos", "enemigos avanzados").
+   - **El orden de cada hoja está en `PROMPTS_CANVA.md`** (secciones "HOJAS DE ARMAS" y "HOJAS DE ARTEFACTOS": cada prompt lista los items numerados en el orden en que aparecen en la imagen, filas de izquierda a derecha). Armá un MANIFEST JSON por hoja (archivo → grilla → id de arma/artefacto/enemigo) y el pipeline recorta cada pieza (fondo crema fuera, sin bordes blancos) a `assets/iconos/arma_<id>.png`, `assets/iconos/artefacto_<id>.png`, `assets/sprites/enemigo_<id>.png`. VERIFICÁ los mapeos MIRANDO cada imagen contra su lista — algunas hojas pueden tener variaciones (ej.: un chip duplicado en items ciencia A: usá el chip limpio de abajo-izquierda e ignorá el duplicado pegado al dron).
+   - **Cada imagen se usa en TRES lugares**: (a) la COLECCIÓN/códice — versión grande y detallada en la ficha de cada item/arma/enemigo (el espacio ya está reservado de Fase 8); (b) la TIENDA — el ícono como figura central de la carta naipe (hay un boceto de referencia de Lau: "boceto de carta para la tienda 1.jpg"); (c) el PANEL TAB en partida — cada arma, artefacto y pieza de vestimenta de tu build muestra su foto en miniatura junto al nombre.
+   - **Enemigos**: el recorte de cada zombie reemplaza su placeholder in-game (escalado a su tamaño + shader, con el bamboleo procedural existente) Y va a su ficha del códice. Los items argentinos y la vestimenta siguen sin arte: placeholder.
+4. **Balance — segundo pase** (todo en datos): spawn de enemigos +35%, drops -10% adicional, daño de enemigos +15%, daño de JEFES +25%, velocidad de jefes +15%. Contexto: el jugador llegó a ronda 18 sin sentirse en peligro nunca. Después de aplicar, corré la run automática y reportá si la dif 1 sigue siendo ganable.
+5. **Tooltips de tienda — completos de verdad**: al hover sobre una carta de arma/item debe verse TODO: qué hace el arma (su rasgo), su tipo (melee/distancia/estructura), sus stats, y sus categorías con el detalle de escalones (cuántos tenés, qué da cada escalón, cuánto falta). La barra de categorías bajo la tienda TAMBIÉN con tooltip por categoría (esto se pidió en Fase 8 punto 14 y no está andando en la tienda — verificá por qué).
+6. **Reemplazo del "-Cobre" a la derecha de las armas**: en vez del nombre del rango, mostrá tipo de arma (melee/distancia) + sus atributos principales, chico pero legible. El rango ya se comunica con el color/número de esquina del naipe.
+7. **Marcar la ENFERMEDAD**: todo item que dé Enfermedad lleva un indicador visual inconfundible en su carta (ícono de calavera/biohazard chico + el stat en verde enfermizo en el tooltip). Que nadie compre Enfermedad sin saberlo.
+8. **Feedback de curación**: números flotantes VERDES con "+" sobre el jugador por cada tick de curación (regeneración, robo de vida, comidas), igual que los rojos de daño. Mismo tope de simultáneos.
+9. **Feedback de pickup de élite**: al agarrar un drop de élite (pieza de vestimenta, etc.) tiene que decirte QUÉ agarraste (mini-popup con nombre e ícono, 2 seg) — hoy solo se ve el efecto y no se entiende.
+10. Al terminar: arnés completo (incluido el test de persistencia nuevo) + reporte de balance con la run automática + captura de la tienda con tooltips completos y de la arena con la cámara siguiendo al jugador.
+
+---
+
+## PROMPT FASE 11 (integración del arte restante — mandar en sesión nueva)
+
+---
+
+SESIÓN NUEVA — leé `FASES_CODE.md` y explorá el proyecto. Fase 11 — INTEGRACIÓN DEL ARTE RESTANTE: después de tu Fase 10, Lau subió MUCHO más arte a `referencias/`. Un punto a la vez, arnés al final (incluido GM_SAVETEST).
+
+1. **Re-escaneá `referencias/`** — ahora están: **20 hojas de artefactos** ("items <categoria> A.jpg/B.jpg" para granja, vicios, ley, militar, antiguos, ciencia, pesado, preciso, chatarra, fortuna), **2 hojas de enemigos** ("zombies basicos.jpg", "enemigos avanzados.jpg"), y de armas: "armas ciencia.jpeg" ya está (¿y quizás granja/vicios — verificá). El ORDEN de cada hoja está en `PROMPTS_CANVA.md` (secciones "HOJAS DE ARMAS" y "HOJAS DE ARTEFACTOS": items numerados, filas de izquierda a derecha).
+2. **Artefactos**: manifest por hoja → recorte → `assets/iconos/artefacto_<id>.png`. VERIFICÁ los mapeos MIRANDO cada imagen contra su lista del prompt. Caso conocido: en "items ciencia A" hay un microchip duplicado pegado al dron — usá el chip limpio de abajo-izquierda e ignorá el duplicado. Los íconos van a: carta de tienda, ficha de colección, y panel Tab.
+3. **Enemigos**: recorte de los 12 zombies → `assets/sprites/enemigo_<id>.png`. Mapeo hoja básicos: 1 caminante, 2 corredor, 3 gordo, 4 gallina, 5 escupidor, 6 perro. Hoja avanzados: 1 hinchado, 2 chancho blindado, 3 enterrador, 4 cuervo, 5 llorona, 6 colectivo fantasma. Reemplazan sus placeholders IN-GAME (escalados a su tamaño de colisión + shader + bamboleo procedural existente) y van a su ficha del códice. Cuidá la legibilidad: si algún zombie se confunde con el fondo, ajustale contraste/outline.
+4. **Panel Tab con fotos**: cada arma, artefacto y pieza de vestimenta del build muestra su miniatura junto al nombre (la vestimenta sigue placeholder — no tiene arte aún).
+5. **Carta de tienda — acercala al naipe**: hay una referencia de Lau en `referencias/` ("boceto de carta para la tienda 1.jpg") + la foto de naipes reales ("9k.png") + la sección "LA TIENDA = LA MESA DE TRUCO" de `ESTILO.md`. Ajustá el marco, las esquinas con el número de rango y el papel crema al estilo naipe (sin la animación de entrada — sigue anotada para el final).
+6. Al terminar: arnés completo + reporte de qué quedó SIN arte (lista exacta) + capturas de: la arena con zombies reales, la tienda naipe con íconos, una ficha del códice de enemigo, y el Tab con miniaturas.
+
+---
+
+## PROMPT FASE 12 (tercer playtesting: bugs de arte/tienda + rarezas — mandar en sesión nueva)
+
+---
+
+SESIÓN NUEVA — leé `FASES_CODE.md` y explorá el proyecto. Fase 12 — correcciones del tercer playtesting. Un punto a la vez, arnés completo al final.
+
+0. **Confirmación pendiente de Fase 11**: el frasco con tapa de tela de "items vicios B" queda mapeado a `licor_casero` (confirmado por Lau).
+1. **HAY ITEMS QUE NO APARECEN**: el jugador reporta items faltantes (en tienda/colección). Diagnosticá: ¿ids del manifest que no matchean con los datos? ¿íconos que fallan al cargar? ¿items sin rareza válida que el pool filtra? Hacé un chequeo automático al arrancar en modo dev: por cada item/arma de datos, verificar que existe en pools, tiene descripción y (si corresponde) ícono — log de faltantes. Arreglá lo que encuentres y reportá la lista.
+2. **LAS CARTAS NO CAMBIAN DE COLOR — solo se ve azul**: bug de rareza/rango. Regla de diseño: los ARTEFACTOS colorean por RAREZA (común gris/blanco, raro azul, épico violeta, legendario dorado) y las ARMAS/VESTIMENTA por RANGO (Tierra marrón → Rubí rojo) en el número de esquina + filete. Revisá por qué todo sale azul y verificá con capturas de una tienda con mezcla de rarezas.
+3. **RAREZAS ROTAS — legendarios abundantes en ronda 7 nivel 7**: audit completo de la curva de rarezas: (a) reportá la fórmula actual (pesos por rareza vs nivel/suerte); (b) recordá la regla de diseño: MÁXIMO 1 LEGENDARIO POR RUN en tienda — verificá que esté implementada y funcionando; (c) rebalanceá: a ronda 7 con suerte base, ver un épico debería ser raro y un legendario casi imposible; los legendarios son para rondas 15+ o builds de Suerte dedicadas. Valores en datos, reportá la curva nueva.
+4. **Tooltip de tienda — simplificar**: SACÁ la parte de fusión del tooltip (se entiende sola jugando). En su lugar, la categoría en simple: "Suma PRECISO (escalones 2/4/6)" por cada categoría del item. Corto y claro.
+5. **Feedback de compra**: al comprar un item, SIN necesidad de hover, tiene que verse qué categoría subió — la categoría en la barra se ilumina en VERDE con una animación breve (+1 flotante sobre ella). Que comprar se sienta.
+6. **Pickup del suelo (élite/jefe) — mejorado**: el popup ahora muestra la FOTO del item + nombre + qué stats/categorías te suma. Breve pero completo.
+7. **FONDOS BLANCOS EN SPRITES — todavía se ven rotos**: pasada definitiva al pipeline de recorte. Si el umbral+erosión no alcanza, implementá alpha matting real (decontaminación de color en el borde: los píxeles de borde toman el color del interior, no del fondo crema) y regenerá TODOS los assets (mapa, enemigos, íconos). Verificá con zoom en capturas sobre fondo oscuro (dif 6, noche) que no quede halo.
+8. Si Lau subió `cerveza.png` u hojas nuevas a `referencias/`: integralas con el pipeline (una entrada de manifest cada una).
+9. Al terminar: arnés + reporte de: items faltantes arreglados (lista), curva de rarezas nueva, y capturas de tienda con rarezas variadas + zoom de sprites sin halo en la noche.
+
+---
+
+## PROMPT FASE 13 (EMERGENCIA DE COHERENCIA VISUAL de la arena — mandar en sesión nueva)
+
+---
+
+SESIÓN NUEVA — leé `FASES_CODE.md`. Fase 13 — COHERENCIA VISUAL DE LA ARENA. Contexto: la tienda quedó excelente, pero la arena se ve "rota": mezcla de arte pintado con placeholders planos, piso barroso sobre-tileado, sin sombras, vacía. Esta fase es 100% estética del gameplay — nada de contenido nuevo. Un punto a la vez, capturas de antes/después por punto.
+
+REGLA DE LA FASE: NO se agrega arte nuevo — todo se resuelve con los assets que YA están en el proyecto + código. El arte de personajes/drops llega en fases futuras.
+
+1. **EL JUGADOR — placeholder digno** (lo más urgente): el cuadrado azul plano no puede seguir entre arte pintado. Reemplazalo por un placeholder CONSTRUIDO en código que respete el estilo: silueta simple de granjero (cuerpo redondeado + ala de sombrero) dibujada con polígonos/formas de Godot, con contorno oscuro grueso (como la tinta de los sprites), color de relleno cálido, el bamboleo procedural aplicado, y sombra elíptica. Debe leerse como "el personaje" y convivir con los zombies pintados sin gritar. Los 13 personajes: la misma silueta con tinte/color distintivo cada uno.
+2. **DROPS — placeholder digno**: los rombos vectoriales planos se reemplazan por formas con el mismo tratamiento: círculo dorado con borde oscuro y brillito animado (oro), rombo pequeño verde con contorno (XP), corazón simple (vida) — todos con outline grueso estilo tinta, mini-sombra y parpadeo sutil. Chicos y legibles, que no compitan con los enemigos.
+3. **EL PISO — desbarrar**: (a) aclaralo y saturalo hacia el dorado del concept (`referencias/` tiene el concept del mapa como guía de color) con un modulate global; (b) rompé el patrón de tiling: rotación/flip aleatorio por tile + 2-3 variantes de tile recortadas de zonas distintas de `piso.png`; (c) bajale el contraste interno para que enemigos y drops resalten (regla de MAPA.md: el piso nunca compite).
+4. **SOMBRAS DE CONTACTO**: elipse oscura semitransparente bajo jugador, enemigos, bosses, drops y estructuras. Es EL truco que ancla los recortes al mundo y mata el look "pegatina". Barata: un sprite de elipse compartido, escalado al tamaño de cada entidad.
+5. **LA ARENA NO PUEDE VERSE VACÍA**: verificá que la CERCA perimetral se vea jugando (en las capturas actuales no aparece — ¿está fuera del viewport? ¿no se dibuja?). Esparcí decoración sutil DENTRO del patio que no bloquee movimiento: matas de pasto alto, piedritas, flores secas, huellas — recortadas del propio `piso.png` o de `cosas del fondo.png`, en posiciones aleatorias por run.
+6. **OUTLINE unificador**: shader de contorno oscuro sutil (1-2px) en TODAS las entidades vivas (jugador, enemigos, bosses, drops). Unifica los recortes entre sí, tapa cualquier resto de halo, y mejora la legibilidad nocturna. Verificá en dif 6.
+7. **Halo residual en movimiento**: verificá la importación de texturas — filter NEAREST bajo el shader de pixelado (linear produce fringe al escalar), y chequeá premultiplied alpha. Zoom sobre sprites EN MOVIMIENTO contra fondo oscuro.
+8. Al terminar: arnés + capturas antes/después de la arena en dif 1 mediodía y dif 6 noche, con el granjero, drops reales, piso dorado, sombras y cerca visible. El objetivo: que la arena esté a la altura de la tienda.
+
+---
+
+## PROMPT FASE 14 (HOTFIX CRÍTICO: tienda bloqueada + regresiones visuales — mandar en sesión nueva)
+
+---
+
+SESIÓN NUEVA — leé `FASES_CODE.md`. Fase 14 — HOTFIX. Hay un bug BLOQUEANTE y regresiones visuales de la Fase 13. REGLAS DE SEGURIDAD DE TRABAJO antes de tocar nada: si el proyecto no está en git, inicializá git YA; commit del estado actual ("pre-fase-14") y un commit POR PUNTO terminado. El save del jugador no se toca (SAVETEST al final). Causa raíz siempre — nada de parches cosméticos.
+
+0. **BLOQUEANTE — LA TIENDA NO DEJA CONTINUAR (reproducido en ronda 3)**: el jugador no puede pasar de la tienda de fin de ronda 3. Evidencia en captura: el popup didáctico de categoría ("¡MILITAR nivel 4! +9 Daño a distancia") aparece GIGANTE cruzando toda la pantalla — casi seguro mal escalado y encima bloqueando el input de los botones Reroll/Siguiente ronda (¿mouse_filter?). Diagnóstico completo: (a) reproducí jugando 3 rondas con compras; (b) verificá si los botones Reroll/Siguiente ronda existen, están visibles y reciben clicks en ese estado; (c) arreglá el popup: tamaño chico y fijo (el diseño era un toast de 2 seg sobre la barra de categorías), SIEMPRE con input passthrough, y con auto-destrucción garantizada. (d) Agregá al arnés un test de UI del flujo tienda→siguiente ronda si es viable headless; si no, dejá un chequeo de que ningún nodo de popup intercepta input.
+1. **FONDOS BLANCOS — todavía visibles (oveja, zombies)**: el problema NO es el filtro — el RECORTE mismo conserva píxeles crema alrededor (mirá la oveja de las capturas de Lau: tiene un borde crema notorio). Auditoría programática: para cada sprite recortado, escaneá el anillo de borde del alpha y contá píxeles de tinte crema (RGB cercano a #f0ead2); listá los 20 peores. Endurecé el matte SOLO donde falla (más rango de chroma, cierre morfológico) y regenerá los que fallen la auditoría. Criterio de aceptación: cero píxeles crema detectables en el anillo de borde de TODOS los sprites, verificado por el script (no a ojo).
+2. **EL PISO AHORA MUESTRA GRILLA DE CUADRADOS**: las 3 variantes rotadas de la Fase 13 crearon costuras visibles entre celdas (bordes que no matchean + diferencias de brillo). Arreglo: volvé a UN tile base seamless y lográ la variación SIN romper continuidad — opciones: (a) decals sueltos encima (manchas, pasto) en posiciones aleatorias que crucen los bordes de celda, (b) un overlay de ruido de baja frecuencia multiplicado sobre todo el piso, (c) variantes recortadas CON bordes idénticos compartidos. Lo que elijas: sin grilla visible en las capturas.
+3. **VALLAS BORROSAS EN MOVIMIENTO**: shimmer/blur de la cerca al moverse la cámara — típico de subpíxel bajo el shader de pixelado. Arreglo estándar: SNAP de la cámara (y/o del render interno) a la grilla de texels de la resolución interna — la cámara suavizada calcula en float pero el render redondea a píxel entero. Verificá también filter NEAREST en la textura de la cerca. Probá moviéndote en círculos junto a la cerca: nítida siempre.
+4. **Verificación final**: arnés completo + SAVETEST + jugá vos (headless no alcanza para esto): 5 rondas con compras, popups de categoría activándose, y confirmá el flujo de tienda. Capturas: tienda con popup arreglado, piso sin grilla, cerca nítida en movimiento, y zoom a la oveja/zombies sin crema. Reporte con los commits por punto.
+
+---
+
+## PROMPT FASE 15 (LA BATALLA FINAL CONTRA EL FONDO BLANCO — mandar en sesión nueva)
+
+---
+
+SESIÓN NUEVA — leé `FASES_CODE.md`. Fase 15 — UNA SOLA MISIÓN: eliminar el fondo crema/blanco de TODOS los sprites del juego, definitivamente. Lau entró a `assets/sprites/` y los recortes siguen llenos de fondo. Los intentos con umbrales de color caseros fallaron 3 veces — NO insistas con esa técnica. Commit "pre-fase-15" primero.
+
+1. **Técnica nueva, dos herramientas en orden**:
+   (a) **rembg** (removedor de fondos con IA, local): `pip install rembg` y procesá cada pieza recortada (o cada hoja antes de recortar). Con ilustraciones de fondo uniforme rinde excelente. Probalo primero con 10 sprites variados (oveja, zombies, molino, íconos) y evaluá.
+   (b) Si rembg falla en algún tipo de imagen: **flood-fill desde los bordes** — el fondo es EL área crema CONECTADA al borde de la imagen (flood fill desde las 4 esquinas con tolerancia en espacio LAB), nunca los píxeles crema del interior. Esto elimina el fondo completo por construcción (no puede dejar parches) y no puede agujerear el interior (el bug de la lupa no puede pasar). + feather de 1px y decontaminación del borde.
+2. **TRABAJO POR ETAPAS CON APROBACIÓN DE LAU ENTRE CADA UNA — en esta sesión, SOLO LA ETAPA A**:
+   - **ETAPA A (esta sesión): SOLO EL MAPA.** Piezas: cerca (poste/tramos/esquinero), animales (vaca/oveja/gallina/chiva), vegetación y estructuras del fondo (árbol/arbusto/maíz/molino/silo/espantapájaros), la casa, y decoración del patio. NO toques personajes, enemigos ni íconos de items — nada más que el mapa.
+   - ETAPA B (próxima sesión, tras aprobación): enemigos + íconos de armas y artefactos.
+   - ETAPA C: las 13 hojas de personajes de `referencias/` (recorte limpio directo).
+3. **CRITERIO DE ACEPTACIÓN — hoja de contactos de la etapa**: generá `capturas_fase15/contact_sheet_mapa.png`: TODAS las piezas del mapa en grilla sobre fondo OSCURO (#2a2a2a) a escala 2x, con el nombre de archivo bajo cada una. Ahí el crema residual canta al instante. Lau la revisa y da el veredicto — no el arnés. Si alguna pieza puntual resiste, listala para arreglo manual.
+4. Verificación in-game de la etapa A: capturas de la arena en dif 1 mediodía y dif 6 noche con zoom a la cerca, un animal y el molino. SAVETEST + arnés al final. Reporte corto: qué técnica ganó (rembg vs flood-fill), qué piezas quedaron perfectas y cuáles dudosas. NO avances a la etapa B — esperá la aprobación de Lau.
+
+---
+
+## PROMPT FASE 15 — ETAPA A.2 (refinación del mapa: 3 defectos puntuales)
+
+---
+
+MISMA MISIÓN, tres defectos que quedaron (evidencia en capturas de Lau). Commit por punto. NO tocar personajes/enemigos/items todavía.
+
+1. **PUNTOS BLANCOS EN ALGUNOS OBJETOS (ej. el molino)**: son BOLSILLOS DE FONDO ENCERRADOS — crema entre las aspas/huecos internos que no conecta con el borde de la imagen, así que el flood-fill desde las esquinas no los alcanza. Extensión del algoritmo: tras el flood-fill de borde, detectá las regiones interiores restantes cuyo color matchea el fondo (distancia al crema < tolerancia) y eliminalas TAMBIÉN — con protección para no repetir el bug de la lupa: solo regiones cuyo color sea estadísticamente indistinguible del fondo (el glare de la lupa es más brillante/azulado que el crema). Re-procesá todas las piezas del mapa y regenerá la hoja de contactos.
+2. **LÍNEAS FINAS EN EL MEDIO DEL MAPA** (verticales/horizontales que aparecen sin razón): diagnosticá qué son — sospechosos habituales: (a) sangrado de texels entre tiles vecinos del piso (falta padding/extrusión en el atlas o posiciones no enteras), (b) los límites de la arena/regiones dibujándose (¿algún borde de CollisionShape o ReferenceRect visible en release?), (c) costuras del AtlasTexture. Identificá la causa real y eliminala — capturas de la misma zona antes/después.
+3. **BLUR EN MOVIMIENTO (las vallas se ven borrosas al moverse)**: el snap de cámara de la Fase 14 quedó incompleto. Enforzá: la cámara puede CALCULAR en float (suavizado), pero la posición que se RENDERIZA se redondea al texel entero de la resolución interna en cada frame — y verificá que ningún nodo (parallax, cerca, decoración) quede en posición fraccionaria. Prueba de aceptación: moverse en círculos pegado a la cerca y que se vea SIEMPRE nítida, grabando un gif/video corto como evidencia.
+4. Al terminar: hoja de contactos nueva + capturas del centro del mapa sin líneas + el video de la cerca nítida + arnés + SAVETEST. Esperá aprobación de Lau para la etapa B.
+
+---
+
+## RECORDATORIOS PARA FASES FUTURAS
+
+- **COLA DE ARTE que falta** (lo que hay que generar/subir a `referencias/` para cerrar el juego visualmente; el pipeline ya está listo — es agregar la hoja a `data/art_manifest.json` y correr `python tools/prepare_assets.py --fase11`):
+  1. **Cerveza**: ya tiene ícono hecho en Canva (`PROMPTS_CANVA.md`) pero NO está en el repo. Subirlo a `assets/iconos/artefacto_cerveza.png` y listo.
+  2. **Items argentinos (16)**: esperan las FOTOS de Lau (mate, termo, choripán, parrilla, asado, fernet, alfajor, dulce de leche, facturas, SUBE, sifón, quiniela, ñoquis, gauchito, baraja de truco, rapé).
+  3. **Hoja de armas faltante (10)**: pistola reglamentaria, fusil de asalto, escopeta recortada del 45, cuchilla de carnicero, sartén, gomera, botella rota, bongó, cuernos, pistola láser de laboratorio. (Casi todas son armas de personaje.)
+  4. **Vestimenta (57)**: ninguna hoja todavía — 13 conjuntos de personaje + 5 de drop + genéricas.
+  5. **Jefes (7)** y **personajes (13)**: siguen con placeholder in-game.
+- Verificar si el jugador y los animales del mapa tienen bamboleo (los ENEMIGOS no lo tenían; se hizo en la Fase 11). La Fase 6 lo daba por hecho para los tres.
+- Animación de entrada a la tienda (mesa de truco completa con mercader y sonidos) → polish final.
+- Música → después del audio placeholder.
+- Rango visual en armas dropeadas/fusionadas en el HUD de build.
+- Los colores exactos de la UI salen de la foto de naipes de Lau (`referencias/`) cuando la suba.

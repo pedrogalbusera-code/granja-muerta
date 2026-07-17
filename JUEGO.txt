@@ -1,0 +1,25 @@
+JUEGO
+
+estilo vampire survivors, brotato
+GRANJERO SE DEFIENDE DE ZOMBIES
+la granja es el mapa entero, la casa de la granja es la base del jugador (solo un menú) solo se vera el fondo como de un living con una chimenea, para dar ese sentimiento de hogar (para mejorar armas, armaduras y habilidades).
+van a haber armas de cuerpo a cuerpo, de fuego (a distancia), artefactos que darán efectos pasivos (serán artefactos humorísticos como una cerveza, un cigarrillo de marihuana, una revista para adultos, un cigarrilo, comida chatarra, un cinturón, etc (a repasar)), también van a haber vestimentas (armaduras) que van a subir diferentes estadísticas y combinar con armas o artefactos
+el juego se basa en rondas hasta la 20, cada ronda es distinta y tiene una generación aleatoria de enemigos, escalando en la distintas dificultades (1-6) en estas dificultades habran distintos tipos de enemigos, harán mas daño y serán mas rápido (no exageradamente para darle jugabilidad)
+cada ronda tendrá enemigos elites que soltaran mas recursos (luego explicaremos los recursos) y tendrán probabilidades de soltar vestimenta, las probabilidades van variando en base a la suerte del personaje
+personaje: tiene estadísticas, la idea es que hayan al menos 10 personajes desbloqueables, cada uno se requiere hacer cierto desafio, cada uno de estos personajes empiezan con cierta arma y tiene una pasiva que los caracteriza, cada personaje viene con su item y cuando se desbloquea el personaje se desbloquea permanente para otras runs los ítems (artefactos), cada personaje tiene una sola vestimenta
+hay 2 tipos de vestimenta, el conjunto entero, cabeza torso piernas, y luego por separado, cada personaje tiene un conjunto entero (cada parte da una estadística) y luego pueden ser dropeadas por enemigos partes para luego equiparlas.
+CATEGORIAS: cada item tiene su categoría, cada arma tiene su categoría y cada vestimenta también, todas las categorías están relacionadas entre si y mientras mas cosas tengas de la misma categoría mas aumentos tenes, cada categoría aumenta distintas estadísticas.
+para las armas van a ser de distintas cosas, por ejemplo armas de fuego puede ser: armas antiguas, armas modernas, explosivos, de laser.
+para armas cuerpo a cuerpo: espadas, cuchillos, hachas, cosas de granja (rastrillo, escoba).
+ESTADISTICAS: las estadísticas van a estar en todo el juego, van a subir y bajar en base a lo que escojamos, luego las repasamos bien, pero hay que basarse en estadísticas típicas de roguelikes, rpgs, mmo, survival y demás.
+
+PRONT 3 FASE 3
+Fase 2 aprobada. Ahora Fase 3, primera parte — armas reales y categorías:
+
+Sistema de armas: hasta 6 slots de armas que atacan automáticamente. Leé ARMAS.md — implementá los COMPORTAMIENTOS base primero (melee de arco, melee de estocada, melee orbital, disparo simple, ráfaga, cono/escopeta, perforante en línea, explosivo de área sin auto-daño, DoT/quemadura, aura, orbe de curación, boomerang, cadena tesla). Cada arma es un Resource/JSON que combina un comportamiento + stats + categorías + rasgo especial. Empezá implementando 12 armas variadas (2 por clase) para probar, el resto es solo cargar datos.
+Fusión: 2 armas iguales en tienda o inventario se fusionan al nivel siguiente (I-IV), stats +50% por nivel (dejalo balanceable en datos).
+Sistema de categorías: las 10 de SINERGIAS.md. Cada arma/item suma a sus categorías; con 2/4/6 items de la misma, se activan bonus escalonados (definilos en datos). Mostrá en el HUD de tienda las categorías activas y cuánto falta para el próximo escalón — esto es clave para que el jugador arme builds.
+La tienda ahora vende armas además de mejoras de stats, y favorece las categorías que ya tenés equipadas (más items de tu categoría = más aparecen, como los tags de Brotato).
+Los explosivos NO dañan al jugador. Daño de área moderado: ablandan grupos, no los eliminan de un golpe.
+
+Al terminar, quiero probar: una build melee GRANJA, una ranged MILITAR y una de explosivos, y sentir la diferencia entre las tres.

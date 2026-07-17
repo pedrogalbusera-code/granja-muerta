@@ -1,0 +1,340 @@
+## WaveManager: controla las 20 rondas. Spawnea enemigos DESDE LA TIERRA en
+## cualquier punto del patio (con anillo de exclusión), desde un pool filtrado por
+## dificultad. Escalado por curvas (run_config.json) + dificultad.
+extends Node
+
+const ARENA := Vector2(920, 500)         # medio-tamaño del área spawneable (Fase 10: vuelve al tamaño pre-Fase9)
+const EXCLUSION := 150.0                  # radio alrededor del jugador sin spawns
+const BOSS_SCENE := preload("res://scenes/actors/Boss.tscn")
+const TAPER_SECONDS := 7.0               # últimos segundos: la horda afloja
+const TAPER_INTERVAL_MULT := 4.0         # cuánto se estira el intervalo al final
+
+var _cfg: Dictionary = {}
+var _pool: Array = []                     # enemigos disponibles esta dificultad
+var _wave_active: bool = false
+var _wave_time: float = 0.0
+var _wave_duration: float = 20.0
+var _spawn_timer: float = 0.0
+var _spawn_interval: float = 0.8
+var _to_spawn: int = 0
+var _elite_spawned: bool = false
+var _elite_time: float = 0.0
+var _is_boss_wave: bool = false
+var _boss: Node = null
+var _cursed_wave: int = 0                 # dif 5+: ronda maldita (doble spawns/drops)
+
+func _ready() -> void:
+	_cfg = GameData.run_config
+	GameState.total_waves = int(_cfg.get("total_waves", 20))
+	EventBus.player_died.connect(_on_player_died)
+	EventBus.request_next_wave.connect(_on_request_next)
+	EventBus.boss_died.connect(_on_boss_died)
+	if OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_FPSTEST"):
+		return   # el arné de test maneja los spawns
+	await get_tree().process_frame
+	start_run()
+
+func start_run() -> void:
+	GameState.reset_run()
+	var start_gold := int(SaveManager.meta_bonus("start_gold"))   # Huerta: colchón con plata
+	if start_gold > 0:
+		GameState.add_gold(start_gold)
+	# Dif 5+: una "ronda maldita" aleatoria por run (doble spawns y drops).
+	_cursed_wave = 0
+	if GameState.difficulty >= 5:
+		_cursed_wave = randi_range(3, GameState.total_waves - 1)
+	EventBus.run_started.emit()
+	_start_wave(1)
+
+func _start_wave(n: int) -> void:
+	GameState.current_wave = n
+	_pool = GameData.enemies_for_difficulty(GameState.difficulty)
+	_wave_active = true
+	_wave_time = 0.0
+	_wave_duration = _duration(n)
+	if OS.has_environment("GM_FAST"):
+		_wave_duration = minf(_wave_duration, 1.5)
+	# Fase 8: la horda NO se agota. Spawn continuo toda la ronda; el freno llega
+	# por el intervalo (que decae por ronda) y el taper de los últimos segundos.
+	_to_spawn = 999999
+	_spawn_interval = _interval(n)
+	_spawn_timer = 0.0
+	_elite_spawned = false
+	_elite_time = _wave_duration * 0.35
+	GameState.wave_time_left = _wave_duration
+	EventBus.wave_started.emit(n, GameState.total_waves)
+
+	# Ronda de boss (8 / 14 / 20): spawnea el boss y reduce la horda normal.
+	# Fase 8: la ronda de boss dura MÁS (hay que darle tiempo a matarlo) y termina
+	# por TIEMPO como todas — matar al jefe NO la corta, solo dropea su Reliquia.
+	var boss_def := GameData.boss_for_wave(n)
+	_is_boss_wave = not boss_def.is_empty()
+	if _is_boss_wave:
+		_wave_duration = float(_cfg.get("boss_wave_duration", 75.0))
+		if OS.has_environment("GM_FAST"):
+			_wave_duration = minf(_wave_duration, 1.5)
+		GameState.wave_time_left = _wave_duration
+		_spawn_interval = _interval(n) * 2.2    # horda continua reducida
+		var diff_hp: float = 1.0 + (GameState.difficulty - 1) * 0.15
+		_boss = BOSS_SCENE.instantiate()
+		GameState.world.add_child(_boss)
+		_boss.global_position = Vector2(0, -260)
+		# Dif 6: el boss viene con un modificador de élite.
+		var boss_mods: Array = _pick_modifiers(3) if GameState.difficulty >= 6 else []
+		_boss.setup(boss_def, diff_hp, boss_mods)
+
+func _process(delta: float) -> void:
+	if not _wave_active:
+		return
+	_wave_time += delta
+	GameState.wave_time_left = maxf(0.0, _wave_duration - _wave_time)
+
+	if _wave_time < _wave_duration:
+		# Dif 6: élite garantizado por ronda (desde la 1). En ronda de boss no hay
+		# élite aparte: el jefe ya cumple ese rol.
+		if not _is_boss_wave:
+			var elite_start: int = 1 if GameState.difficulty >= 6 else int(_cfg.get("elite_start_wave", 5))
+			if not _elite_spawned and GameState.current_wave >= elite_start and _wave_time >= _elite_time:
+				_spawn_elite()
+				_elite_spawned = true
+		_spawn_timer -= delta
+		if _spawn_timer <= 0.0:
+			_spawn_group()
+			_spawn_timer = _current_interval()
+	else:
+		_end_wave()
+
+func _end_wave() -> void:
+	_wave_active = false
+	# Si la ronda de boss se acabó por tiempo con el jefe VIVO, el jefe se retira
+	# (no dropea Reliquia: había que matarlo). Ocultamos su barra.
+	if _is_boss_wave and is_instance_valid(_boss):
+		_boss.queue_free()
+		EventBus.boss_died.emit()
+	_is_boss_wave = false
+	_boss = null
+	EnemyPool.clear_active()
+	GameState.apply_harvest()
+	EventBus.wave_ended.emit(GameState.current_wave)
+	if GameState.current_wave >= GameState.total_waves:
+		GameState.run_over = true
+		EventBus.run_won.emit()
+
+func _on_request_next() -> void:
+	if not GameState.run_over:
+		_start_wave(GameState.current_wave + 1)
+
+## El jefe murió: la ronda NO termina (sigue por tiempo). Solo dejamos de tratarla
+## como ronda de boss para que la horda/élites normales retomen su ritmo.
+func _on_boss_died() -> void:
+	_is_boss_wave = false
+	_boss = null
+
+func _on_player_died() -> void:
+	_wave_active = false
+	_is_boss_wave = false
+	if is_instance_valid(_boss):
+		_boss.queue_free()
+	_boss = null
+	EnemyPool.clear_active()
+
+# ---------- Spawns ----------
+
+func _spawn_group() -> void:
+	var e := _weighted_enemy()
+	if e.is_empty():
+		_to_spawn -= 1
+		return
+	var count := 1
+	if e.has("group"):
+		count = mini(int(e["group"]), maxi(1, _to_spawn))
+	_to_spawn -= count
+	var mods := _mods(GameState.current_wave, false)
+	var behavior := str(e.get("behavior", "walker"))
+	var base_pos := _spawn_pos_for(behavior)
+	for i in count:
+		var pos := base_pos
+		if count > 1:
+			pos += Vector2(randf_range(-40, 40), randf_range(-40, 40))
+		EnemyPool.spawn(e, pos, mods)
+
+func _spawn_elite() -> void:
+	var base := _elite_base()
+	if base.is_empty():
+		return
+	EnemyPool.spawn(base, _spawn_pos_for("walker"), _mods(GameState.current_wave, true))
+
+func _weighted_enemy() -> Dictionary:
+	if _pool.is_empty():
+		return {}
+	var total := 0.0
+	for e in _pool:
+		total += float(e.get("weight", 1.0))
+	var r := randf() * total
+	for e in _pool:
+		r -= float(e.get("weight", 1.0))
+		if r <= 0.0:
+			return e
+	return _pool[0]
+
+## Élites: un enemigo base "de persecución" (no escupidor/cuervo/etc.).
+func _elite_base() -> Dictionary:
+	var candidates: Array = _pool.filter(func(e): return str(e.get("behavior", "")) in ["walker", "fat", "runner"])
+	if candidates.is_empty():
+		candidates = _pool
+	if candidates.is_empty():
+		return {}
+	return candidates[randi() % candidates.size()]
+
+func _spawn_pos_for(behavior: String) -> Vector2:
+	match behavior:
+		"burrower":
+			# Emerge PEGADO al jugador (ignora el anillo de exclusión).
+			var a := randf() * TAU
+			return _clamp_arena(GameState.player.global_position + Vector2(cos(a), sin(a)) * randf_range(50.0, 110.0))
+		"ghost_bus":
+			return _edge_pos()
+		_:
+			return _random_spawn_pos()
+
+## Punto libre en el patio, fuera del anillo de exclusión y de obstáculos.
+func _random_spawn_pos() -> Vector2:
+	var pp: Vector2 = GameState.player.global_position
+	# Estampida: masa desde un solo lado.
+	var side := Events.spawn_side()
+	if side >= 0:
+		for i in 10:
+			var pos := _side_pos(side)
+			if pos.distance_to(pp) >= EXCLUSION and not _blocked(pos):
+				return pos
+	for i in 14:
+		var pos := Vector2(randf_range(-ARENA.x, ARENA.x), randf_range(-ARENA.y, ARENA.y))
+		if pos.distance_to(pp) >= EXCLUSION and not _blocked(pos):
+			return pos
+	var a := randf() * TAU
+	return _clamp_arena(pp + Vector2(cos(a), sin(a)) * EXCLUSION * 1.4)
+
+func _edge_pos() -> Vector2:
+	return _side_pos(randi() % 4)
+
+func _side_pos(side: int) -> Vector2:
+	match side:
+		0: return Vector2(-ARENA.x, randf_range(-ARENA.y, ARENA.y))
+		1: return Vector2(ARENA.x, randf_range(-ARENA.y, ARENA.y))
+		2: return Vector2(randf_range(-ARENA.x, ARENA.x), -ARENA.y)
+		_: return Vector2(randf_range(-ARENA.x, ARENA.x), ARENA.y)
+
+## True si el punto cae dentro de un obstáculo.
+func _blocked(pos: Vector2) -> bool:
+	for o in GameState.obstacles:
+		if pos.distance_to(o["pos"]) < float(o["radius"]) + 24.0:
+			return true
+	return false
+
+func _clamp_arena(pos: Vector2) -> Vector2:
+	return Vector2(clampf(pos.x, -ARENA.x, ARENA.x), clampf(pos.y, -ARENA.y, ARENA.y))
+
+# ---------- Curvas de escalado ----------
+
+func _duration(w: int) -> float:
+	var base: float = float(_cfg.get("duration_base", 20))
+	var max_d: float = float(_cfg.get("duration_max", 60))
+	var total: int = maxi(GameState.total_waves - 1, 1)
+	return lerpf(base, max_d, float(w - 1) / float(total))
+
+func _spawn_count(w: int) -> int:
+	var base: int = int(_cfg.get("spawn_base_count", 8))
+	var per: int = int(_cfg.get("spawn_per_wave", 5))
+	var count: float = base + per * (w - 1)
+	if _in_pinch(w):
+		count *= 1.0 + float(_cfg.get("count_pinch_bonus", 0.30))
+	return int(round(count))
+
+func _interval(w: int) -> float:
+	var base: float = float(_cfg.get("spawn_interval_base", 0.90))
+	var minimum: float = float(_cfg.get("spawn_interval_min", 0.28))
+	var decay: float = float(_cfg.get("spawn_interval_decay", 0.03))
+	return maxf(minimum, base - decay * (w - 1))
+
+## Intervalo de spawn efectivo AHORA: base de la ronda, más denso en ronda maldita,
+## y estirado gradualmente en los últimos TAPER_SECONDS para no terminar en multitud.
+func _current_interval() -> float:
+	var iv := _spawn_interval / maxf(0.1, float(_cfg.get("spawn_rate_mult", 1.0)))   # Fase 10: +densidad
+	if GameState.current_wave == _cursed_wave:
+		iv *= 0.5   # ronda maldita: el doble de densidad
+	var time_left := _wave_duration - _wave_time
+	if time_left < TAPER_SECONDS:
+		var t: float = clampf((TAPER_SECONDS - time_left) / TAPER_SECONDS, 0.0, 1.0)
+		iv *= lerpf(1.0, TAPER_INTERVAL_MULT, t)
+	return iv
+
+func _hp_mult(w: int) -> float:
+	var early: float = float(_cfg.get("hp_slope_early", 0.14))
+	var pinch: float = float(_cfg.get("hp_slope_pinch", 0.30))
+	var late: float = float(_cfg.get("hp_slope_late", 0.10))
+	var p_start: int = int(_cfg.get("pinch_start", 8))
+	var p_end: int = int(_cfg.get("pinch_end", 14))
+	var m: float = 1.0
+	for i in range(2, w + 1):
+		if i < p_start:
+			m += early
+		elif i <= p_end:
+			m += pinch
+		else:
+			m += late
+	return m
+
+func _dmg_mult(w: int) -> float:
+	return 1.0 + float(_cfg.get("dmg_slope", 0.05)) * (w - 1)
+
+func _spd_mult(w: int) -> float:
+	var cap: float = float(_cfg.get("spd_cap", 1.35))
+	return minf(cap, 1.0 + float(_cfg.get("spd_slope", 0.012)) * (w - 1))
+
+func _in_pinch(w: int) -> bool:
+	return w >= int(_cfg.get("pinch_start", 8)) and w <= int(_cfg.get("pinch_end", 14))
+
+func _mods(w: int, elite: bool) -> Dictionary:
+	var diff: int = GameState.difficulty
+	var diff_hp: float = (1.0 + (diff - 1) * 0.15) * (1.0 + GameState.apuesta_value("enemy_hp"))
+	var diff_dmg: float = (1.0 + (diff - 1) * 0.08) * (1.0 + GameState.apuesta_value("enemy_dmg"))
+	var m := {
+		"hp": _hp_mult(w) * diff_hp,
+		"damage": _dmg_mult(w) * diff_dmg,
+		"speed": _spd_mult(w) * Events.enemy_speed_mult(),
+		"gold": 1.0,
+	}
+	if elite:
+		m["hp"] = m["hp"] * float(_cfg.get("elite_hp_mult", 6.0)) * GameState.player.elite_hp_mult
+		m["gold"] = float(_cfg.get("elite_gold_mult", 3.0))
+		m["size"] = float(_cfg.get("elite_size_mult", 1.9))
+		m["speed"] = m["speed"] * 0.8
+		m["is_elite"] = true
+		m["color"] = Color(0.72, 0.32, 0.85)
+		m["modifiers"] = _pick_modifiers(diff)
+	if GameState.current_wave == _cursed_wave:
+		m["gold"] = float(m["gold"]) * 2.0   # ronda maldita: doble drops
+	m["gold"] = float(m["gold"]) * Events.gold_mult() * (1.0 + GameState.apuesta_value("gold_mult"))
+	return m
+
+## Elige 1-2 modificadores según dificultad, evitando combos prohibidos.
+func _pick_modifiers(diff: int) -> Array:
+	var n := 1 if diff < 4 else 2
+	var pool: Array = GameData.elite_modifiers.duplicate()
+	var chosen: Array = []
+	while chosen.size() < n and not pool.is_empty():
+		var m: Dictionary = pool[randi() % pool.size()]
+		pool.erase(m)
+		var id: String = m["id"]
+		if _banned_combo(chosen, id):
+			continue
+		chosen.append(id)
+	return chosen
+
+func _banned_combo(chosen: Array, id: String) -> bool:
+	# Blindado + Sanguijuela puede ser injugable en dif. altas.
+	if id == "blindado" and "sanguijuela" in chosen:
+		return true
+	if id == "sanguijuela" and "blindado" in chosen:
+		return true
+	return false

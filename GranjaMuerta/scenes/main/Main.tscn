@@ -1,0 +1,41 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/main/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/main/Arena.tscn" id="2_arena"]
+[ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/LevelUpMenu.tscn" id="4_lvl"]
+[ext_resource type="PackedScene" path="res://scenes/ui/Shop.tscn" id="5_shop"]
+[ext_resource type="PackedScene" path="res://scenes/ui/EndScreen.tscn" id="6_end"]
+[ext_resource type="PackedScene" path="res://scenes/ui/BuildPanel.tscn" id="7_build"]
+[ext_resource type="PackedScene" path="res://scenes/ui/PauseMenu.tscn" id="8_pause"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1_main")
+
+[node name="World" type="SubViewportContainer" parent="."]
+texture_filter = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+stretch = true
+stretch_shrink = 2
+
+[node name="SubViewport" type="SubViewport" parent="World"]
+disable_3d = true
+handle_input_locally = false
+gui_disable_input = true
+render_target_update_mode = 4
+
+[node name="Arena" parent="World/SubViewport" instance=ExtResource("2_arena")]
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="LevelUpMenu" parent="." instance=ExtResource("4_lvl")]
+
+[node name="Shop" parent="." instance=ExtResource("5_shop")]
+
+[node name="EndScreen" parent="." instance=ExtResource("6_end")]
+
+[node name="BuildPanel" parent="." instance=ExtResource("7_build")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("8_pause")]

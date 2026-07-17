@@ -1,0 +1,37 @@
+; Engine configuration file.
+; Godot 4.x — Granja Muerta (prototipo Fase 1)
+
+config_version=5
+
+[application]
+
+config/name="Granja Muerta"
+run/main_scene="res://scenes/house/House.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+EventBus="*res://scripts/autoload/EventBus.gd"
+GameData="*res://scripts/autoload/GameData.gd"
+SaveManager="*res://scripts/autoload/SaveManager.gd"
+GameState="*res://scripts/autoload/GameState.gd"
+EnemyPool="*res://scripts/autoload/EnemyPool.gd"
+Structures="*res://scripts/autoload/Structures.gd"
+Artifacts="*res://scripts/autoload/Artifacts.gd"
+Passives="*res://scripts/autoload/Passives.gd"
+Meta="*res://scripts/autoload/Meta.gd"
+Events="*res://scripts/autoload/Events.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.1, 0.11, 0.09, 1)

@@ -1,0 +1,51 @@
+{
+  "turro": {
+    "name": "Turro",
+    "bonus_name": "El Tumbado",
+    "bonus_desc": "El primer golpe de cada ronda no hace daño (zafaste)",
+    "special": "first_hit_block"
+  },
+  "gaucho": {
+    "name": "Gaucho",
+    "bonus_name": "Reservado y peligroso",
+    "bonus_desc": "+15% vel. de ataque, +20% daño crítico",
+    "stats": { "attack_speed": 15, "crit_damage": 20 }
+  },
+  "granjero": {
+    "name": "Granjero",
+    "bonus_name": "Laburador",
+    "bonus_desc": "+4 Cosecha, +6% daño melee",
+    "stats": { "harvest": 4, "melee_damage": 6 }
+  },
+  "policia": {
+    "name": "Policía",
+    "bonus_name": "Protocolo",
+    "bonus_desc": "Los críticos aturden 0.5 s",
+    "special": "crit_stun",
+    "stats": { "crit_chance": 3 }
+  },
+  "hijo": {
+    "name": "Hijo",
+    "bonus_name": "Reflejos jóvenes",
+    "bonus_desc": "+6% velocidad, +4% vel. de ataque",
+    "stats": { "move_speed": 6, "attack_speed": 4 }
+  },
+  "vaca": {
+    "name": "Vaca",
+    "bonus_name": "Cuero grueso",
+    "bonus_desc": "La embestida atraviesa enemigos, +15 HP",
+    "special": "charge_pierce",
+    "stats": { "max_hp": 15, "armor": 3 }
+  },
+  "cientifico": { "name": "Científico", "bonus_name": "¡Está vivo!", "bonus_desc": "+6 daño elemental, +8% XP", "stats": { "elemental_damage": 6, "xp_bonus": 8 } },
+  "mujer": { "name": "Mujer", "bonus_name": "El horno está listo", "bonus_desc": "+1 curación/seg, +6 daño melee", "stats": { "health_regen": 1, "melee_damage": 6 } },
+  "vagabundo": { "name": "Vagabundo", "bonus_name": "Inmunidad de calle", "bonus_desc": "+15 HP máx, +5% suerte", "stats": { "max_hp": 15, "luck": 5 } },
+  "militar": { "name": "Militar", "bonus_name": "Doctrina", "bonus_desc": "+5 armadura, +5 daño a distancia", "stats": { "armor": 5, "ranged_damage": 5 } },
+  "hippie": { "name": "Hippie", "bonus_name": "Paz y amor", "bonus_desc": "+15% daño crítico, +5% esquiva", "stats": { "crit_damage": 15, "dodge": 5 } },
+  "abuelo": { "name": "Abuelo", "bonus_name": "Como antes", "bonus_desc": "+50% empuje", "stats": { "knockback": 50 } },
+  "carnicero": { "name": "Carnicero", "bonus_name": "Sed de sangre", "bonus_desc": "+8 daño melee, +4% robo de vida", "stats": { "melee_damage": 8, "life_steal": 4 } },
+  "bruja": { "name": "Bruja", "bonus_name": "Mal de ojo", "bonus_desc": "+12% suerte, +6 daño elemental", "stats": { "luck": 12, "elemental_damage": 6 } },
+  "basurero": { "name": "Basurero", "bonus_name": "Reciclador", "bonus_desc": "+3 Cosecha, +10 HP máx", "stats": { "harvest": 3, "max_hp": 10 } },
+  "futbolista": { "name": "Futbolista", "bonus_name": "Gambeta", "bonus_desc": "+6% esquiva, +4% velocidad", "stats": { "dodge": 6, "move_speed": 4 } },
+  "colectivero": { "name": "Colectivero", "bonus_name": "No me toques el volante", "bonus_desc": "+30% empuje, +4 armadura", "stats": { "knockback": 30, "armor": 4 } }
+}

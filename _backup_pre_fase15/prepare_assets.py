@@ -1,0 +1,434 @@
+#!/usr/bin/env python3
+"""
+prepare_assets.py — Pipeline de preparación de assets del mapa (Fase 9).
+
+Toma las HOJAS fuente de `referencias/` (arte generado con IA, sobre fondo crema)
+y produce PNGs transparentes, recortados al contenido, en:
+    GranjaMuerta/assets/sprites/mapa/<tipo>_<nombre>.png
+
+Qué hace por cada pieza:
+  1. Recorta la región de la hoja donde está la pieza (grilla o caja a medida).
+  2. Quita el fondo crema con FLOOD-FILL por color desde los bordes (así NO se
+     comen las zonas claras internas de un sprite —lana de oveja, madera clara—
+     porque están encerradas por el contorno oscuro y el relleno no las alcanza).
+  3. Recorta al bounding-box del contenido (alpha > 0).
+  4. Guarda PNG RGBA.
+
+El piso (textura full-bleed) NO lleva quitado de fondo: se copia tal cual.
+
+REUTILIZACIÓN (personajes / íconos que vienen): agregá una entrada nueva a SHEETS
+con su grilla o cajas y su prefijo de nombre. Mismo pipeline, misma convención
+`tipo_nombre.png`. Ajustá `bg_tolerance` por hoja si el crema varía.
+
+Requiere: Pillow, numpy, scipy.  Uso:  python tools/prepare_assets.py
+"""
+
+import os
+import sys
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+# --- Rutas (relativas a la raíz del proyecto Godot) ---
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # .../GranjaMuerta
+REF = os.path.join(ROOT, "..", "referencias")                        # .../JUEGO/referencias
+OUT = os.path.join(ROOT, "assets", "sprites", "mapa")
+
+# --- Config de cada hoja ---
+# grid: (filas, cols, [nombres fila por fila])  -> recorta en celdas iguales
+# boxes: [(nombre, x0,y0,x1,y1 en fracciones)]  -> cajas a medida
+SHEETS = {
+    "valla.png": {
+        "prefix": "valla",
+        "bg_tolerance": 26,
+        "bg_mode": "global",   # la cerca no tiene zonas claras legítimas -> quita TODO el crema (incl. huecos entre travesaños)
+        "erode_px": 2,
+        "boxes": [
+            ("poste",      0.00, 0.06, 0.25, 0.52),
+            ("tramo",      0.25, 0.10, 0.98, 0.52),
+            ("roto",       0.00, 0.55, 0.57, 0.88),
+            ("esquinero",  0.57, 0.50, 0.99, 0.88),
+        ],
+    },
+    "animales.png": {
+        "prefix": "animal",
+        "bg_tolerance": 42,
+        "erode_px": 2,
+        "boxes": [
+            ("vaca",    0.02, 0.10, 0.57, 0.52),
+            ("oveja",   0.60, 0.15, 0.99, 0.52),
+            ("gallina", 0.13, 0.55, 0.47, 0.85),
+            ("chiva",   0.55, 0.53, 0.98, 0.85),
+        ],
+    },
+    "cosas del fondo.png": {
+        "prefix": "fondo",
+        "bg_tolerance": 42,
+        "erode_px": 2,
+        "boxes": [
+            ("arbol",          0.02, 0.05, 0.38, 0.46),
+            ("arbusto",        0.38, 0.18, 0.60, 0.46),
+            ("maiz",           0.61, 0.14, 0.99, 0.48),
+            ("molino",         0.05, 0.47, 0.37, 0.88),
+            ("silo",           0.37, 0.52, 0.61, 0.88),
+            ("espantapajaros", 0.62, 0.50, 0.97, 0.88),
+        ],
+    },
+    "CASA.jpeg": {
+        "prefix": "casa",
+        "bg_tolerance": 40,
+        "erode_px": 2,
+        "boxes": [("casa", 0.0, 0.0, 1.0, 1.0)],
+    },
+}
+
+# El piso se copia tal cual (textura full-bleed, sin fondo que quitar).
+FLOOR = ("piso.png", "piso.png")
+
+OUT_ICONS = os.path.join(ROOT, "assets", "iconos")
+
+# ---- HOJAS DE ARMAS ----
+# El recorte de armas por GRILLA/CAJAS de la Fase 10 se RETIRÓ en la Fase 11:
+# las cajas fraccionarias arrastraban pedazos del arma vecina (restos sueltos en
+# barrett, mariposa, minas, p90, sierra_electrica) y no servían para las hojas
+# nuevas, donde los items van en diagonal y sus cajas se pisan.
+# Ahora TODO (armas, artefactos, enemigos) sale de data/art_manifest.json por
+# el pipeline de máscara por componente -> extract_from_manifest().
+
+
+def cream_alpha_holes(rgb, tolerance, erode_px=2, hole_tol=None):
+    """Como cream_alpha (flood desde los bordes) pero además transparenta los
+    HUECOS ENCERRADOS de fondo: el agujero del neumático, los cuadros de la
+    rejilla del carrito, los aros de las esposas, el enrejado del molino.
+
+    El flood solo no los alcanza (están rodeados por el contorno del item) y
+    quedaban como manchas crema opacas. El modo `global` sí los mata, pero
+    también se come los claros LEGÍTIMOS (glaseado de las donas, papel del mapa,
+    dados, cara del reloj).
+
+    Criterio para matar un hueco: su color es casi exactamente el crema del fondo
+    (tolerancia ESTRECHA) y es PLANO (sin textura). El fondo generado es liso;
+    un claro legítimo tiene sombreado/grano y no pasa el filtro.
+    """
+    h, w, _ = rgb.shape
+    bg = _bg_color(rgb)
+    dist = np.sqrt(((rgb.astype(np.int32) - bg) ** 2).sum(axis=2))
+    creamlike = dist < tolerance
+    seed = np.zeros((h, w), bool)
+    seed[0, :] = creamlike[0, :]; seed[-1, :] = creamlike[-1, :]
+    seed[:, 0] = creamlike[:, 0]; seed[:, -1] = creamlike[:, -1]
+    bg_mask = ndimage.binary_propagation(seed, mask=creamlike)
+
+    if hole_tol is None:
+        hole_tol = max(10, tolerance * 0.55)
+    tight = dist < hole_tol
+    holes = tight & (~bg_mask)
+    if holes.any():
+        gray = rgb.astype(np.float32).mean(axis=2)
+        # Desvío local: mide textura. El fondo liso ~0; un claro pintado, más.
+        loc_mean = ndimage.uniform_filter(gray, size=5)
+        loc_var = ndimage.uniform_filter(gray * gray, size=5) - loc_mean ** 2
+        flat = loc_var < 12.0
+        lab, n = ndimage.label(holes)
+        kill = np.zeros((h, w), bool)
+        for i in range(1, n + 1):
+            reg = lab == i
+            if reg.sum() < 40:
+                continue
+            # >70% de la región tiene que ser plana para considerarla fondo
+            if (flat & reg).sum() / reg.sum() > 0.70:
+                kill |= reg
+        bg_mask = bg_mask | kill
+    return _finish(rgb, ~bg_mask, bg, erode_px)
+
+
+def _bg_color(rgb):
+    """Color de fondo = mediana de una franja fina de los 4 bordes."""
+    border = np.concatenate([rgb[0:6].reshape(-1, 3), rgb[-6:].reshape(-1, 3),
+                             rgb[:, 0:6].reshape(-1, 3), rgb[:, -6:].reshape(-1, 3)])
+    return np.median(border, axis=0)
+
+
+# Cuántos anillos de borde decontaminar (alpha matting, Fase 12). El halo crema
+# es el BLEND item↔fondo del JPG en los 2-3px del borde; erosionar se come el
+# sprite, así que en vez de eso REEMPLAZAMOS el color de esos píxeles por el del
+# interior (edge-extend iterativo). Así el borde nunca muestra el tinte crema.
+DECONTAM_RINGS = 3
+
+
+def _decontaminate(rgb_f, solid, rings=DECONTAM_RINGS):
+    """Extiende el color INTERIOR hacia los `rings` anillos del borde de `solid`.
+    Trabaja de adentro hacia afuera: cada anillo toma la media 3x3 de los píxeles
+    ya 'limpios' inmediatamente interiores. Mata el fringe claro sin comer forma."""
+    filled = solid.copy()
+    for _ in range(rings):
+        inner = ndimage.binary_erosion(filled, iterations=1)
+        ring = filled & (~inner)
+        if not ring.any():
+            break
+        w_in = inner.astype(np.float32)
+        den = ndimage.uniform_filter(w_in, size=3)
+        for c in range(3):
+            num = ndimage.uniform_filter(rgb_f[:, :, c] * w_in, size=3)
+            avg = np.where(den > 1e-4, num / np.maximum(den, 1e-4), rgb_f[:, :, c])
+            rgb_f[:, :, c] = np.where(ring, avg, rgb_f[:, :, c])
+        filled = inner
+    return rgb_f
+
+
+def _finish(rgb, solid, bg, erode_px):
+    """Alpha matting: limpia la máscara, erosiona apenas y DECONTAMINA el color del
+    borde (3 anillos que toman el color del interior, no del crema). Alpha duro
+    (estilo pixelado), pero el borde ya no muestra el tinte crema del fondo.
+    Devuelve alpha uint8; ajusta rgb in-place."""
+    solid = ndimage.binary_closing(solid, iterations=1)
+    solid = ndimage.binary_opening(solid, iterations=1)
+    if erode_px > 0:
+        solid = ndimage.binary_erosion(solid, iterations=erode_px)
+    rgb_f = rgb.astype(np.float32)
+    _decontaminate(rgb_f, solid, DECONTAM_RINGS)
+    rgb[:] = np.clip(rgb_f, 0, 255).astype(np.uint8)
+    return (solid * 255).astype(np.uint8)
+
+
+def cream_alpha(rgb, tolerance, erode_px=2):
+    """Alpha por flood-fill: transparenta SOLO el crema conectado a los bordes.
+    Tolerancia alta (seguro: los claros internos están encerrados por el contorno)."""
+    h, w, _ = rgb.shape
+    bg = _bg_color(rgb)
+    dist = np.sqrt(((rgb.astype(np.int32) - bg) ** 2).sum(axis=2))
+    creamlike = dist < tolerance
+    seed = np.zeros((h, w), bool)
+    seed[0, :] = creamlike[0, :]; seed[-1, :] = creamlike[-1, :]
+    seed[:, 0] = creamlike[:, 0]; seed[:, -1] = creamlike[:, -1]
+    bg_mask = ndimage.binary_propagation(seed, mask=creamlike)
+    return _finish(rgb, ~bg_mask, bg, erode_px)
+
+
+def tight_crop(rgba):
+    a = rgba[:, :, 3]
+    ys, xs = np.where(a > 8)
+    if len(xs) == 0:
+        return rgba
+    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    pad = 2
+    y0 = max(0, y0 - pad); x0 = max(0, x0 - pad)
+    y1 = min(rgba.shape[0], y1 + pad); x1 = min(rgba.shape[1], x1 + pad)
+    return rgba[y0:y1, x0:x1]
+
+
+def cream_alpha_global(rgb, tolerance, erode_px=1):
+    """Alpha global: transparenta TODO lo crema (para piezas sin zonas claras
+    legítimas, como la cerca; también limpia huecos encerrados entre tablas)."""
+    bg = _bg_color(rgb)
+    dist = np.sqrt(((rgb.astype(np.int32) - bg) ** 2).sum(axis=2))
+    return _finish(rgb, dist >= tolerance, bg, erode_px)
+
+
+def process_piece(sub_rgb, tolerance, mode="flood", erode_px=2):
+    sub = sub_rgb.copy()   # _finish ajusta el RGB (despill) in-place
+    if mode == "global":
+        alpha = cream_alpha_global(sub, tolerance, erode_px)
+    elif mode == "holes":
+        alpha = cream_alpha_holes(sub, tolerance, erode_px)
+    else:
+        alpha = cream_alpha(sub, tolerance, erode_px)
+    rgba = np.dstack([sub, alpha])
+    return tight_crop(rgba)
+
+
+def regions_for(cfg, W, H):
+    """Devuelve [(nombre, x0,y0,x1,y1 en px)] para una hoja."""
+    out = []
+    if "grid" in cfg:
+        rows, cols, names = cfg["grid"]
+        i = 0
+        for r in range(rows):
+            for c in range(cols):
+                if i < len(names):
+                    x0 = int(W * c / cols); x1 = int(W * (c + 1) / cols)
+                    y0 = int(H * r / rows); y1 = int(H * (r + 1) / rows)
+                    out.append((names[i], x0, y0, x1, y1))
+                i += 1
+    else:
+        for name, fx0, fy0, fx1, fy1 in cfg["boxes"]:
+            out.append((name, int(W * fx0), int(H * fy0), int(W * fx1), int(H * fy1)))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# FASE 11 — recorte por MANIFEST (data/art_manifest.json) de artefactos,
+# enemigos y las hojas de armas que faltaban (granja/vicios/ciencia).
+#
+# Por qué no alcanza con cajas fraccionarias como en la Fase 10: varias hojas
+# vienen con los items en DIAGONAL y sus cajas se PISAN (la hoz cae dentro de la
+# caja de la horquilla). Por eso cada pieza se extrae con SU PROPIA MÁSCARA de
+# componente conexa: el vecino que entra en la caja no es parte de la componente
+# y queda transparente.
+# ---------------------------------------------------------------------------
+
+OUT_SPRITES = os.path.join(ROOT, "assets", "sprites")
+MANIFEST_PATH = os.path.join(ROOT, "data", "art_manifest.json")
+
+
+def _piece_components(rgb, dilate, tolerance=30, min_area_frac=0.004):
+    """Componentes conexas en orden de lectura -> [(box, mask_local)]."""
+    H, W, _ = rgb.shape
+    bg = _bg_color(rgb)
+    dist = np.sqrt(((rgb.astype(np.int32) - bg) ** 2).sum(axis=2))
+    m = ndimage.binary_opening(dist >= tolerance, iterations=2)
+    grown = ndimage.binary_dilation(m, iterations=dilate) if dilate >= 1 else m
+    lab, n = ndimage.label(grown)
+    found = []
+    for i, sl in enumerate(ndimage.find_objects(lab), start=1):
+        real = m[sl] & (lab[sl] == i)
+        if real.sum() < min_area_frac * H * W:
+            continue
+        ys, xs = np.where(real)
+        box = (sl[1].start + int(xs.min()), sl[0].start + int(ys.min()),
+               sl[1].start + int(xs.max()) + 1, sl[0].start + int(ys.max()) + 1)
+        full = np.zeros((H, W), bool)
+        full[sl] = real
+        found.append((box, full))
+    found.sort(key=lambda t: (t[0][1] + t[0][3]) / 2)
+    rows, cur = [], []
+    for it in found:
+        cy = (it[0][1] + it[0][3]) / 2
+        if cur and abs(cy - np.mean([(c[0][1] + c[0][3]) / 2 for c in cur])) > 0.12 * H:
+            rows.append(cur); cur = []
+        cur.append(it)
+    if cur:
+        rows.append(cur)
+    out = []
+    for r in rows:
+        r.sort(key=lambda t: (t[0][0] + t[0][2]) / 2)
+        out.extend(r)
+    return out
+
+
+def _save_masked(rgb, box, keep, out_path, tolerance=30, erode_px=2, use_holes=False):
+    """Recorta `box`, deja SOLO los píxeles de `keep` (máscara de la pieza) y
+    limpia el crema restante. Así un vecino que cae en la caja no aparece.
+    `use_holes` (opt-in por item) transparenta también los huecos ENCERRADOS con
+    color de fondo (rueda, rejilla del carrito). Por defecto NO: el flood-fill
+    seguro protege los claros legítimos (glare de la lupa, papel, etc.)."""
+    x0, y0, x1, y1 = box
+    pad = 6
+    x0 = max(0, x0 - pad); y0 = max(0, y0 - pad)
+    x1 = min(rgb.shape[1], x1 + pad); y1 = min(rgb.shape[0], y1 + pad)
+    sub = rgb[y0:y1, x0:x1].copy()
+    sub_keep = keep[y0:y1, x0:x1]
+    # El vecino que entra en la caja -> pintado de crema para que el quitado lo borre
+    bg = _bg_color(rgb).astype(np.uint8)
+    outside = ~ndimage.binary_dilation(sub_keep, iterations=3)
+    for c in range(3):
+        sub[:, :, c] = np.where(outside, bg[c], sub[:, :, c])
+    piece = process_piece(sub, tolerance, "holes" if use_holes else "flood", erode_px)
+    Image.fromarray(piece, "RGBA").save(out_path)
+    return piece.shape[1], piece.shape[0]
+
+
+def extract_from_manifest():
+    import json
+    with open(MANIFEST_PATH, encoding="utf-8") as f:
+        man = json.load(f)
+    targets = {
+        "enemigos": (OUT_SPRITES, "enemigo"),
+        "armas": (OUT_ICONS, "arma"),
+        "artefactos": (OUT_ICONS, "artefacto"),
+    }
+    totals = {}
+    for group, (outdir, prefix) in targets.items():
+        os.makedirs(outdir, exist_ok=True)
+        made = []
+        for sheet, cfg in man.get(group, {}).items():
+            if sheet.startswith("_"):      # claves de documentación del manifest
+                continue
+            path = os.path.join(REF, sheet)
+            if not os.path.exists(path):
+                print(f"[SKIP {group}] no existe {sheet}")
+                continue
+            rgb = np.asarray(Image.open(path).convert("RGB"))
+            dilate = cfg.get("dilate", 5)
+            comps = _piece_components(rgb, dilate)
+            names = cfg.get("pieces", [])
+            if len(comps) != len(names):
+                print(f"[AVISO] {sheet}: detectadas {len(comps)} piezas pero el "
+                      f"manifest declara {len(names)} -> REVISAR (tools/segment.py)")
+            holes_ids: list = cfg.get("holes", [])   # items con hueco real (rueda, carrito...)
+            for i, name in enumerate(names):
+                if name == "-" or i >= len(comps):
+                    continue
+                box, keep = comps[i]
+                w, h = _save_masked(rgb, box, keep, os.path.join(outdir, f"{prefix}_{name}.png"),
+                                    use_holes=(name in holes_ids))
+                print(f"[{prefix}] {prefix}_{name}.png  {w}x{h}%s" % ("  [holes]" if name in holes_ids else ""))
+                made.append(name)
+            # Regiones a medida (piezas que el detector no separa o parte en dos)
+            H, W, _ = rgb.shape
+            for reg in cfg.get("regions", []):
+                fx0, fy0, fx1, fy1 = reg["box"]
+                bx = (int(W * fx0), int(H * fy0), int(W * fx1), int(H * fy1))
+                sub = rgb[bx[1]:bx[3], bx[0]:bx[2]]
+                local = _piece_components(sub, dilate, min_area_frac=0.002)
+                if not local:
+                    print(f"[AVISO] región {reg['id']} sin contenido")
+                    continue
+                keep = np.zeros((H, W), bool)
+                if reg.get("mode") == "all":
+                    acc = np.zeros(sub.shape[:2], bool)
+                    for _, k in local:
+                        acc |= k
+                else:  # largest
+                    acc = max(local, key=lambda t: t[1].sum())[1]
+                keep[bx[1]:bx[3], bx[0]:bx[2]] = acc
+                ys, xs = np.where(keep)
+                box = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+                w, h = _save_masked(rgb, box, keep, os.path.join(outdir, f"{prefix}_{reg['id']}.png"),
+                                    use_holes=(reg["id"] in cfg.get("holes", [])))
+                print(f"[{prefix}] {prefix}_{reg['id']}.png  {w}x{h}  (región)")
+                made.append(reg["id"])
+        totals[group] = made
+        print(f"\n== {group}: {len(made)} piezas ==\n")
+    return totals
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    made = []
+
+    for sheet, cfg in SHEETS.items():
+        path = os.path.join(REF, sheet)
+        if not os.path.exists(path):
+            print(f"[SKIP] no existe {sheet}")
+            continue
+        img = Image.open(path).convert("RGB")
+        rgb = np.asarray(img)
+        H, W, _ = rgb.shape
+        for name, x0, y0, x1, y1 in regions_for(cfg, W, H):
+            sub = rgb[y0:y1, x0:x1]
+            piece = process_piece(sub, cfg["bg_tolerance"], cfg.get("bg_mode", "flood"), cfg.get("erode_px", 2))
+            fname = f"{cfg['prefix']}_{name}.png"
+            Image.fromarray(piece, "RGBA").save(os.path.join(OUT, fname))
+            print(f"[OK] {fname:32s} {piece.shape[1]}x{piece.shape[0]}")
+            made.append(fname)
+
+    # Piso: copia directa (full-bleed, sin fondo).
+    src, dst = FLOOR
+    sp = os.path.join(REF, src)
+    if os.path.exists(sp):
+        Image.open(sp).convert("RGB").save(os.path.join(OUT, dst))
+        print(f"[OK] {dst:32s} (piso full-bleed, sin quitar fondo)")
+        made.append(dst)
+
+    print(f"\n{len(made)} archivos en {OUT}")
+
+    # Armas + artefactos + enemigos (todo por manifest, Fase 11)
+    extract_from_manifest()
+
+
+if __name__ == "__main__":
+    if "--fase11" in sys.argv:
+        extract_from_manifest()   # solo lo nuevo, sin regenerar el mapa
+    else:
+        main()

@@ -1,0 +1,361 @@
+[
+ {
+  "id": "granjero",
+  "name": "El Granjero",
+  "desc": "Equilibrado, economía fuerte.",
+  "base_stats": {
+   "harvest": 3
+  },
+  "weapon": "horquilla",
+  "set": "granjero",
+  "affine": [
+   "GRANJA",
+   "PESADO"
+  ],
+  "enemy": "CIENCIA",
+  "passive": {
+   "type": "farm_nohit",
+   "stats": {
+    "harvest": 1
+   }
+  },
+  "passive_desc": "Sudor y tierra: +1 Cosecha por ronda superada sin recibir daño.",
+  "unlock": {
+   "type": "start"
+  },
+  "unlock_desc": "Disponible desde el inicio.",
+  "color": "#c88a3e"
+ },
+ {
+  "id": "policia",
+  "name": "El Policía",
+  "desc": "Crítico y control.",
+  "base_stats": {},
+  "weapon": "pistola_reglamentaria",
+  "set": "policia",
+  "affine": [
+   "LEY",
+   "PRECISO"
+  ],
+  "enemy": "VICIOS",
+  "passive": {
+   "type": "crit_per_weapon",
+   "categories": [
+    "LEY",
+    "PRECISO"
+   ],
+   "per": 1
+  },
+  "passive_desc": "Protocolo: +1% crítico por cada arma LEY o PRECISO equipada.",
+  "unlock": {
+   "type": "challenge",
+   "id": "elite_crit_kills",
+   "need": 3
+  },
+  "unlock_desc": "Matá 3 élites con golpes críticos en una run.",
+  "color": "#3f6fb0"
+ },
+ {
+  "id": "cientifico",
+  "name": "El Científico Loco",
+  "desc": "Caos, XP y daño elemental.",
+  "base_stats": {},
+  "weapon": "pistola_laser",
+  "set": "cientifico",
+  "affine": [
+   "CIENCIA",
+   "PRECISO"
+  ],
+  "enemy": "ANTIGUO",
+  "passive": {
+   "type": "mad_science",
+   "chance": 0.25
+  },
+  "passive_desc": "¡Está vivo!: 25% de mejora extra aleatoria en cada level-up.",
+  "unlock": {
+   "type": "challenge",
+   "id": "reach_level_20",
+   "need": 1
+  },
+  "unlock_desc": "Llegá a nivel 20 en una sola run.",
+  "color": "#5ec2b0"
+ },
+ {
+  "id": "hijo",
+  "name": "El Hijo del Granjero",
+  "desc": "Veloz y frágil, kiting.",
+  "base_stats": {
+   "move_speed": 20,
+   "max_hp": 80
+  },
+  "weapon": "gomera",
+  "set": "hijo",
+  "affine": [
+   "GRANJA",
+   "PRECISO"
+  ],
+  "enemy": "PESADO",
+  "passive": {
+   "type": "learn",
+   "per": 2
+  },
+  "passive_desc": "Juventud: +20% velocidad, -20% HP. +2% daño por personaje desbloqueado.",
+  "unlock": {
+   "type": "challenge",
+   "id": "farmer_win",
+   "need": 1
+  },
+  "unlock_desc": "Ganá una run con el Granjero.",
+  "color": "#d06a45"
+ },
+ {
+  "id": "mujer",
+  "name": "La Mujer del Granjero",
+  "desc": "Sustain y tanque.",
+  "base_stats": {},
+  "weapon": "sarten",
+  "set": "mujer",
+  "affine": [
+   "GRANJA",
+   "CHATARRA"
+  ],
+  "enemy": "MILITAR",
+  "passive": {
+   "type": "home_cooking",
+   "heal_pct": 0.3
+  },
+  "passive_desc": "El horno está listo: cada tienda te cura (comida casera).",
+  "unlock": {
+   "type": "sector",
+   "id": "cocina"
+  },
+  "unlock_desc": "Reconstruí La Cocina de la casa.",
+  "color": "#c65b86"
+ },
+ {
+  "id": "vaca",
+  "name": "La Vaca Asesina",
+  "desc": "Tanque-melee sin armas.",
+  "base_stats": {
+   "max_hp": 170,
+   "move_speed": 10,
+   "armor": 5
+  },
+  "weapon": "cuernos",
+  "no_weapons": true,
+  "set": "vaca",
+  "affine": [
+   "PESADO",
+   "CHATARRA"
+  ],
+  "enemy": "PRECISO",
+  "passive": {
+   "type": "embestida"
+  },
+  "passive_desc": "Vendetta: no usa armas. Embestida escala con HP máx y velocidad.",
+  "unlock": {
+   "type": "challenge",
+   "id": "deaths",
+   "need": 15
+  },
+  "unlock_desc": "Morí 15 veces.",
+  "color": "#e8e3d8"
+ },
+ {
+  "id": "vagabundo",
+  "name": "El Vagabundo",
+  "desc": "Enfermedad invertida, build Vicios.",
+  "base_stats": {
+   "max_hp": 90
+  },
+  "weapon": "botella_rota",
+  "set": "vagabundo",
+  "affine": [
+   "VICIOS",
+   "CHATARRA"
+  ],
+  "enemy": "LEY",
+  "flags": {
+   "illness_heals": true,
+   "no_normal_heal": true
+  },
+  "passive": {
+   "type": "none"
+  },
+  "passive_desc": "Inmunidad de calle: la Enfermedad lo cura. La curación normal no le hace efecto.",
+  "unlock": {
+   "type": "challenge",
+   "id": "illness_10",
+   "need": 1
+  },
+  "unlock_desc": "Terminá una run con 10+ de Enfermedad acumulada.",
+  "color": "#8a7a5a"
+ },
+ {
+  "id": "militar",
+  "name": "El Militar",
+  "desc": "Daño puro a distancia.",
+  "base_stats": {
+   "ranged_damage": 6
+  },
+  "weapon": "fusil_asalto",
+  "set": "militar",
+  "affine": [
+   "MILITAR",
+   "PRECISO"
+  ],
+  "enemy": "GRANJA",
+  "flags": {
+   "ranged_only": true
+  },
+  "passive": {
+   "type": "none"
+  },
+  "passive_desc": "Doctrina: solo usa armas a distancia. +daño a distancia.",
+  "unlock": {
+   "type": "challenge",
+   "id": "ranged_win",
+   "need": 1
+  },
+  "unlock_desc": "Ganá una run usando solo armas a distancia.",
+  "color": "#6f7d45"
+ },
+ {
+  "id": "hippie",
+  "name": "El Hippie",
+  "desc": "Melee crítico + Vicios sin castigo.",
+  "base_stats": {
+   "crit_chance": 5
+  },
+  "weapon": "bongo",
+  "set": "hippie",
+  "affine": [
+   "VICIOS",
+   "FORTUNA"
+  ],
+  "enemy": "MILITAR",
+  "flags": {
+   "no_firearms": true,
+   "illness_harmless": true
+  },
+  "passive": {
+   "type": "none"
+  },
+  "passive_desc": "Paz y amor: no usa armas de fuego. Los Vicios no le dan Enfermedad.",
+  "unlock": {
+   "type": "challenge",
+   "id": "no_firearm_win",
+   "need": 1
+  },
+  "unlock_desc": "Ganá una run sin equipar armas de fuego.",
+  "color": "#8e6fc0"
+ },
+ {
+  "id": "abuelo",
+  "name": "El Abuelo",
+  "desc": "Lento, golpes devastadores.",
+  "base_stats": {
+   "move_speed": -30
+  },
+  "weapon": "escopeta_abuelo",
+  "set": "abuelo",
+  "affine": [
+   "ANTIGUO",
+   "PESADO"
+  ],
+  "enemy": "CIENCIA",
+  "weapon_rank_bonus": {
+   "class": "antigua",
+   "bonus": 1
+  },
+  "passive": {
+   "type": "none"
+  },
+  "passive_desc": "Ya no hacen cosas como antes: las armas ANTIGUAS llegan +1 rango. -30% velocidad.",
+  "unlock": {
+   "type": "sector",
+   "id": "biblioteca"
+  },
+  "unlock_desc": "Reconstruí La Biblioteca de la casa.",
+  "color": "#9a8f80"
+ },
+ {
+  "id": "carnicero",
+  "name": "El Carnicero",
+  "desc": "Melee lifesteal, snowball.",
+  "base_stats": {},
+  "weapon": "cuchilla_carnicero",
+  "set": "carnicero",
+  "affine": [
+   "PESADO",
+   "PRECISO"
+  ],
+  "enemy": "FORTUNA",
+  "flags": {
+   "melee_only": true
+  },
+  "passive": {
+   "type": "bloodlust",
+   "per_kills": 10,
+   "life_steal": 1
+  },
+  "passive_desc": "Sed de sangre: +1% robo de vida por cada 10 enemigos matados en la ronda.",
+  "unlock": {
+   "type": "challenge",
+   "id": "melee_kills",
+   "need": 500
+  },
+  "unlock_desc": "Matá 500 enemigos con armas melee (acumulativo).",
+  "color": "#b04a44"
+ },
+ {
+  "id": "bruja",
+  "name": "La Bruja del Pueblo",
+  "desc": "Suerte y drops, farmeadora.",
+  "base_stats": {},
+  "weapon": "escoba",
+  "set": "bruja",
+  "affine": [
+   "FORTUNA",
+   "CIENCIA"
+  ],
+  "enemy": "LEY",
+  "elite_hp_mult": 0.8,
+  "fortuna_double": true,
+  "passive": {
+   "type": "none"
+  },
+  "passive_desc": "Mal de ojo: los élites aparecen con -20% HP. Los items FORTUNA valen doble.",
+  "unlock": {
+   "type": "sector",
+   "id": "altarcito"
+  },
+  "unlock_desc": "Reconstruí El Altarcito del Gauchito Gil.",
+  "color": "#6a5aa0"
+ },
+ {
+  "id": "turro",
+  "name": "El Turro",
+  "desc": "Economía caótica, vive del rebusque.",
+  "base_stats": {
+   "shop_discount": -10
+  },
+  "weapon": "cuchillo_turro",
+  "set": "turro",
+  "affine": [
+   "CHATARRA",
+   "FORTUNA"
+  ],
+  "enemy": "LEY",
+  "passive": {
+   "type": "street"
+  },
+  "passive_desc": "De la calle: cada tienda arranca con un item gratis. Precios +10%.",
+  "unlock": {
+   "type": "sector",
+   "id": "sotano"
+  },
+  "unlock_desc": "Reconstruí El Sótano de la casa.",
+  "color": "#4aa0c0"
+ }
+]

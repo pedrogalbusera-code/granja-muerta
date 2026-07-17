@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/pickups/pickup.gd" id="1_pick"]
+[ext_resource type="Script" path="res://scripts/fx/drop_gfx.gd" id="2_gfx"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_pk"]
+radius = 8.0
+
+[node name="Pickup" type="Area2D"]
+monitoring = false
+monitorable = false
+script = ExtResource("1_pick")
+
+[node name="Gfx" type="Node2D" parent="."]
+script = ExtResource("2_gfx")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_pk")
+disabled = true

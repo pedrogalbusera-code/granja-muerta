@@ -1,0 +1,7 @@
+[
+  { "id": "luna",      "name": "Luna llena", "type": "buff",      "from_diff": 3, "enemy_speed_mult": 1.2, "gold_mult": 1.5 },
+  { "id": "lluvia",    "name": "Lluvia",     "type": "buff",      "from_diff": 3, "enemy_speed_mult": 0.9, "player_speed_mult": 0.9 },
+  { "id": "estampida", "name": "Estampida",  "type": "estampida", "from_diff": 4 },
+  { "id": "apagon",    "name": "Apagón",     "type": "buff",      "from_diff": 4, "player_stats": { "luck": 20 } },
+  { "id": "camion",    "name": "¡Volcó el camión de las gaseosas!", "type": "buff", "from_diff": 5, "gold_mult": 2.5 }
+]

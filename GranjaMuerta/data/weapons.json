@@ -1,0 +1,1154 @@
+[
+ {
+  "id": "horquilla",
+  "name": "Horquilla",
+  "class": "melee",
+  "behavior": "melee_thrust",
+  "damage": 12,
+  "cooldown": 0.6,
+  "range": 125,
+  "pierce": 2,
+  "knockback": 80,
+  "categories": [
+   "GRANJA",
+   "PESADO"
+  ],
+  "color": "#b9a06a",
+  "price": 18
+ },
+ {
+  "id": "guadana",
+  "name": "Guadaña",
+  "class": "melee",
+  "behavior": "melee_arc",
+  "damage": 16,
+  "cooldown": 0.9,
+  "range": 135,
+  "arc_degrees": 360,
+  "knockback": 70,
+  "categories": [
+   "GRANJA",
+   "PESADO"
+  ],
+  "color": "#c8c8b0",
+  "price": 22,
+  "traits": {
+   "on_crit_kill": "explode",
+   "explode_radius": 90,
+   "explode_damage": 14
+  }
+ },
+ {
+  "id": "maza_cadena",
+  "name": "Maza con cadena",
+  "class": "melee",
+  "behavior": "melee_orbital",
+  "damage": 8,
+  "cooldown": 0.35,
+  "orbit_radius": 92,
+  "knockback": 40,
+  "categories": [
+   "ANTIGUO",
+   "PESADO"
+  ],
+  "color": "#9a9aa0",
+  "price": 22
+ },
+ {
+  "id": "hacha_arrojadiza",
+  "name": "Hacha arrojadiza",
+  "class": "melee",
+  "behavior": "boomerang",
+  "damage": 14,
+  "cooldown": 1.0,
+  "range": 340,
+  "projectile_speed": 520,
+  "pierce": 99,
+  "knockback": 90,
+  "categories": [
+   "ANTIGUO",
+   "PRECISO"
+  ],
+  "color": "#c0a070",
+  "price": 22
+ },
+ {
+  "id": "m1_garand",
+  "name": "M1 Garand",
+  "class": "antigua",
+  "behavior": "shoot_single",
+  "damage": 11,
+  "cooldown": 0.5,
+  "range": 520,
+  "projectile_speed": 720,
+  "knockback": 90,
+  "categories": [
+   "ANTIGUO",
+   "PRECISO"
+  ],
+  "color": "#d8c060",
+  "price": 20
+ },
+ {
+  "id": "stg44",
+  "name": "StG 44",
+  "class": "antigua",
+  "behavior": "shoot_burst",
+  "damage": 6,
+  "cooldown": 0.9,
+  "range": 470,
+  "projectile_count": 3,
+  "burst_delay": 0.08,
+  "projectile_speed": 680,
+  "knockback": 55,
+  "categories": [
+   "ANTIGUO",
+   "MILITAR"
+  ],
+  "color": "#c9a84a",
+  "price": 22
+ },
+ {
+  "id": "kar98k",
+  "name": "Kar98k",
+  "class": "antigua",
+  "behavior": "shoot_pierce",
+  "damage": 22,
+  "cooldown": 1.3,
+  "range": 560,
+  "pierce": 2,
+  "projectile_speed": 900,
+  "knockback": 120,
+  "categories": [
+   "ANTIGUO",
+   "PRECISO"
+  ],
+  "color": "#b58840",
+  "price": 24,
+  "special": "high_crit"
+ },
+ {
+  "id": "m4a1",
+  "name": "M4A1",
+  "class": "moderna",
+  "behavior": "shoot_burst",
+  "damage": 7,
+  "cooldown": 0.75,
+  "range": 500,
+  "projectile_count": 3,
+  "burst_delay": 0.06,
+  "projectile_speed": 760,
+  "knockback": 50,
+  "categories": [
+   "MILITAR"
+  ],
+  "color": "#7a8a5a",
+  "price": 24,
+  "traits": {
+   "per_rank_random_stat": 5
+  }
+ },
+ {
+  "id": "barrett",
+  "name": "Barrett M82",
+  "class": "moderna",
+  "behavior": "shoot_pierce",
+  "damage": 40,
+  "cooldown": 1.8,
+  "range": 640,
+  "pierce": 99,
+  "projectile_speed": 1100,
+  "knockback": 160,
+  "categories": [
+   "MILITAR",
+   "PESADO"
+  ],
+  "color": "#5a6a4a",
+  "price": 30,
+  "special": "high_crit"
+ },
+ {
+  "id": "benelli",
+  "name": "Benelli M4",
+  "class": "moderna",
+  "behavior": "shoot_cone",
+  "damage": 5,
+  "cooldown": 0.85,
+  "range": 310,
+  "projectile_count": 6,
+  "spread": 40,
+  "projectile_speed": 640,
+  "knockback": 180,
+  "categories": [
+   "MILITAR",
+   "PESADO"
+  ],
+  "color": "#6a7a4a",
+  "price": 24
+ },
+ {
+  "id": "granada_f1",
+  "name": "Granada F-1",
+  "class": "explosivo",
+  "behavior": "explosive",
+  "damage": 18,
+  "cooldown": 1.8,
+  "range": 460,
+  "aoe_radius": 90,
+  "knockback": 60,
+  "categories": [
+   "MILITAR",
+   "ANTIGUO"
+  ],
+  "color": "#6a8a4a",
+  "price": 24
+ },
+ {
+  "id": "rpg",
+  "name": "RPG",
+  "class": "explosivo",
+  "behavior": "explosive",
+  "damage": 26,
+  "cooldown": 2.8,
+  "range": 560,
+  "aoe_radius": 155,
+  "knockback": 120,
+  "categories": [
+   "MILITAR",
+   "PESADO"
+  ],
+  "color": "#7a6a3a",
+  "price": 30
+ },
+ {
+  "id": "tesla",
+  "name": "Cañón Tesla",
+  "class": "ciencia",
+  "behavior": "tesla_chain",
+  "damage": 10,
+  "cooldown": 0.9,
+  "range": 420,
+  "chain": 4,
+  "chain_range": 200,
+  "categories": [
+   "CIENCIA"
+  ],
+  "color": "#50d0e0",
+  "price": 26
+ },
+ {
+  "id": "orbe_cura",
+  "name": "Orbe curadora",
+  "class": "ciencia",
+  "behavior": "heal_orb",
+  "damage": 0,
+  "cooldown": 3.0,
+  "heal": 6,
+  "orbit_radius": 72,
+  "categories": [
+   "CIENCIA"
+  ],
+  "color": "#70e0b0",
+  "price": 24
+ },
+ {
+  "id": "mechero",
+  "name": "Mechero",
+  "class": "vicios",
+  "behavior": "flame_dot",
+  "damage": 3,
+  "cooldown": 0.6,
+  "range": 210,
+  "arc_degrees": 60,
+  "dot_dps": 6,
+  "dot_duration": 3,
+  "categories": [
+   "VICIOS",
+   "CHATARRA"
+  ],
+  "color": "#e07040",
+  "price": 22
+ },
+ {
+  "id": "bong",
+  "name": "Bong",
+  "class": "vicios",
+  "behavior": "aura",
+  "damage": 4,
+  "cooldown": 0.7,
+  "aoe_radius": 165,
+  "slow": 0.5,
+  "slow_duration": 1.0,
+  "categories": [
+   "VICIOS",
+   "CHATARRA"
+  ],
+  "color": "#80c060",
+  "price": 22
+ },
+ {
+  "id": "pistola_reglamentaria",
+  "name": "Pistola reglamentaria",
+  "class": "moderna",
+  "behavior": "shoot_single",
+  "damage": 9,
+  "cooldown": 0.45,
+  "range": 480,
+  "projectile_speed": 720,
+  "knockback": 70,
+  "categories": [
+   "LEY",
+   "PRECISO"
+  ],
+  "color": "#7a8ad0",
+  "price": 20,
+  "character_weapon": true
+ },
+ {
+  "id": "gomera",
+  "name": "Gomera",
+  "class": "melee",
+  "behavior": "shoot_single",
+  "damage": 6,
+  "cooldown": 0.35,
+  "range": 440,
+  "projectile_speed": 640,
+  "knockback": 40,
+  "categories": [
+   "GRANJA",
+   "PRECISO"
+  ],
+  "color": "#a0c060",
+  "price": 18,
+  "character_weapon": true
+ },
+ {
+  "id": "pistola_laser",
+  "name": "Pistola de laboratorio láser",
+  "class": "ciencia",
+  "behavior": "shoot_single",
+  "damage": 10,
+  "cooldown": 0.5,
+  "range": 480,
+  "projectile_speed": 900,
+  "knockback": 30,
+  "categories": [
+   "CIENCIA"
+  ],
+  "color": "#40e0d0",
+  "price": 22,
+  "character_weapon": true,
+  "traits": {
+   "pierce_armor": true
+  }
+ },
+ {
+  "id": "sarten",
+  "name": "Sartén",
+  "class": "melee",
+  "behavior": "melee_arc",
+  "damage": 14,
+  "cooldown": 0.85,
+  "range": 120,
+  "arc_degrees": 150,
+  "knockback": 240,
+  "categories": [
+   "GRANJA",
+   "PESADO"
+  ],
+  "color": "#404040",
+  "price": 22,
+  "character_weapon": true
+ },
+ {
+  "id": "cuernos",
+  "name": "Cuernos",
+  "class": "melee",
+  "behavior": "melee_arc",
+  "damage": 8,
+  "cooldown": 0.5,
+  "range": 60,
+  "arc_degrees": 120,
+  "knockback": 120,
+  "categories": [
+   "PESADO"
+  ],
+  "color": "#d8d0c0",
+  "price": 0,
+  "character_weapon": true
+ },
+ {
+  "id": "botella_rota",
+  "name": "Botella rota",
+  "class": "vicios",
+  "behavior": "melee_arc",
+  "damage": 11,
+  "cooldown": 0.6,
+  "range": 95,
+  "arc_degrees": 140,
+  "knockback": 60,
+  "categories": [
+   "VICIOS",
+   "CHATARRA"
+  ],
+  "color": "#60a060",
+  "price": 20,
+  "character_weapon": true
+ },
+ {
+  "id": "fusil_asalto",
+  "name": "Fusil de asalto",
+  "class": "moderna",
+  "behavior": "shoot_burst",
+  "damage": 8,
+  "cooldown": 0.75,
+  "range": 500,
+  "projectile_count": 3,
+  "burst_delay": 0.06,
+  "projectile_speed": 780,
+  "knockback": 55,
+  "categories": [
+   "MILITAR"
+  ],
+  "color": "#5a6a3a",
+  "price": 24,
+  "character_weapon": true
+ },
+ {
+  "id": "bongo",
+  "name": "Bongó",
+  "class": "vicios",
+  "behavior": "aura",
+  "damage": 6,
+  "cooldown": 0.8,
+  "aoe_radius": 150,
+  "slow": 0.7,
+  "slow_duration": 0.8,
+  "categories": [
+   "CHATARRA"
+  ],
+  "color": "#c08040",
+  "price": 22,
+  "character_weapon": true
+ },
+ {
+  "id": "escopeta_abuelo",
+  "name": "Escopeta recortada del 45",
+  "class": "antigua",
+  "behavior": "shoot_cone",
+  "damage": 6,
+  "cooldown": 0.95,
+  "range": 300,
+  "projectile_count": 6,
+  "spread": 42,
+  "projectile_speed": 620,
+  "knockback": 160,
+  "categories": [
+   "ANTIGUO"
+  ],
+  "color": "#8a6a3a",
+  "price": 24,
+  "character_weapon": true
+ },
+ {
+  "id": "cuchilla_carnicero",
+  "name": "Cuchilla de carnicero",
+  "class": "melee",
+  "behavior": "melee_arc",
+  "damage": 15,
+  "cooldown": 0.6,
+  "range": 105,
+  "arc_degrees": 150,
+  "knockback": 60,
+  "categories": [
+   "PESADO",
+   "PRECISO"
+  ],
+  "color": "#b04040",
+  "price": 24,
+  "character_weapon": true
+ },
+ {
+  "id": "escoba",
+  "name": "Escoba voladora",
+  "class": "melee",
+  "behavior": "melee_orbital",
+  "damage": 7,
+  "cooldown": 0.4,
+  "orbit_radius": 100,
+  "knockback": 90,
+  "categories": [
+   "GRANJA",
+   "CHATARRA"
+  ],
+  "color": "#c8a060",
+  "price": 20,
+  "character_weapon": true
+ },
+ {
+  "id": "cuchillo_turro",
+  "name": "Cuchillo afilado en la vereda",
+  "class": "melee",
+  "behavior": "melee_thrust",
+  "damage": 10,
+  "cooldown": 0.4,
+  "range": 95,
+  "pierce": 0,
+  "knockback": 40,
+  "categories": [
+   "CHATARRA",
+   "PRECISO"
+  ],
+  "color": "#a0a0a0",
+  "price": 20,
+  "character_weapon": true
+ },
+ {
+  "id": "mg42",
+  "name": "MG42",
+  "class": "antigua",
+  "behavior": "shoot_cone",
+  "damage": 4,
+  "cooldown": 0.35,
+  "range": 380,
+  "projectile_count": 3,
+  "spread": 22,
+  "projectile_speed": 720,
+  "knockback": 20,
+  "categories": [
+   "ANTIGUO",
+   "PESADO"
+  ],
+  "color": "#7a7a5a",
+  "price": 28,
+  "traits": {
+   "equip_stats": {
+    "move_speed": -6
+   }
+  }
+ },
+ {
+  "id": "sig_p320",
+  "name": "SIG P320",
+  "class": "moderna",
+  "behavior": "shoot_single",
+  "damage": 7,
+  "cooldown": 0.4,
+  "range": 460,
+  "projectile_speed": 760,
+  "knockback": 40,
+  "categories": [
+   "MILITAR",
+   "LEY"
+  ],
+  "color": "#8a8a92",
+  "price": 12,
+  "shop_weight": 2.2
+ },
+ {
+  "id": "espada_larga",
+  "name": "Espada larga",
+  "class": "melee",
+  "behavior": "melee_arc",
+  "damage": 13,
+  "cooldown": 0.7,
+  "range": 125,
+  "arc_degrees": 180,
+  "knockback": 70,
+  "categories": [
+   "ANTIGUO",
+   "PRECISO"
+  ],
+  "color": "#c0c0c8",
+  "price": 22
+ },
+ {
+  "id": "alabarda",
+  "name": "Alabarda",
+  "class": "melee",
+  "behavior": "melee_thrust",
+  "damage": 16,
+  "cooldown": 1.0,
+  "range": 170,
+  "pierce": 3,
+  "knockback": 150,
+  "categories": [
+   "ANTIGUO",
+   "PESADO"
+  ],
+  "color": "#9a8a6a",
+  "price": 24
+ },
+ {
+  "id": "lanza_nordica",
+  "name": "Lanza nórdica",
+  "class": "melee",
+  "behavior": "melee_thrust",
+  "damage": 15,
+  "cooldown": 0.75,
+  "range": 150,
+  "pierce": 2,
+  "knockback": 90,
+  "categories": [
+   "ANTIGUO",
+   "PRECISO"
+  ],
+  "color": "#b0a080",
+  "price": 22,
+  "special": "high_crit"
+ },
+ {
+  "id": "karambit",
+  "name": "Karambit",
+  "class": "melee",
+  "behavior": "melee_arc",
+  "damage": 6,
+  "cooldown": 0.3,
+  "range": 90,
+  "arc_degrees": 150,
+  "knockback": 30,
+  "categories": [
+   "PRECISO",
+   "FORTUNA"
+  ],
+  "color": "#d0d040",
+  "price": 26,
+  "traits": {
+   "self_crit_bonus": 15
+  }
+ },
+ {
+  "id": "mariposa",
+  "name": "Mariposa",
+  "class": "melee",
+  "behavior": "melee_arc",
+  "damage": 5,
+  "cooldown": 0.28,
+  "range": 90,
+  "arc_degrees": 140,
+  "knockback": 25,
+  "categories": [
+   "PRECISO",
+   "FORTUNA"
+  ],
+  "color": "#c8c8d0",
+  "price": 24
+ },
+ {
+  "id": "bayoneta_m9",
+  "name": "Bayoneta M9",
+  "class": "melee",
+  "behavior": "melee_thrust",
+  "damage": 10,
+  "cooldown": 0.5,
+  "range": 105,
+  "pierce": 1,
+  "knockback": 50,
+  "categories": [
+   "PRECISO",
+   "MILITAR"
+  ],
+  "color": "#7a8a6a",
+  "price": 24,
+  "traits": {
+   "bonus_if_category": {
+    "category": "MILITAR",
+    "mult": 0.35
+   }
+  }
+ },
+ {
+  "id": "llave_inglesa",
+  "name": "Llave inglesa",
+  "class": "melee",
+  "behavior": "melee_arc",
+  "damage": 12,
+  "cooldown": 0.65,
+  "range": 105,
+  "arc_degrees": 140,
+  "knockback": 80,
+  "categories": [
+   "CHATARRA",
+   "PESADO"
+  ],
+  "color": "#8a9098",
+  "price": 20,
+  "traits": {
+   "equip_stats": {
+    "armor": 3
+   }
+  }
+ },
+ {
+  "id": "sierra_electrica",
+  "name": "Sierra eléctrica",
+  "class": "melee",
+  "behavior": "melee_arc",
+  "damage": 5,
+  "cooldown": 0.2,
+  "range": 85,
+  "arc_degrees": 100,
+  "knockback": 20,
+  "categories": [
+   "CHATARRA",
+   "PESADO"
+  ],
+  "color": "#c05030",
+  "price": 24,
+  "traits": {
+   "per_round_stats": {
+    "illness": 1
+   }
+  }
+ },
+ {
+  "id": "destornillador",
+  "name": "Destornillador",
+  "class": "melee",
+  "behavior": "melee_thrust",
+  "damage": 7,
+  "cooldown": 0.35,
+  "range": 90,
+  "pierce": 0,
+  "knockback": 20,
+  "categories": [
+   "CHATARRA",
+   "PRECISO"
+  ],
+  "color": "#b03030",
+  "price": 18,
+  "traits": {
+   "pierce_armor": true
+  }
+ },
+ {
+  "id": "c4",
+  "name": "C-4",
+  "class": "explosivo",
+  "behavior": "explosive",
+  "damage": 32,
+  "cooldown": 3.2,
+  "range": 420,
+  "aoe_radius": 130,
+  "knockback": 90,
+  "categories": [
+   "MILITAR",
+   "CIENCIA"
+  ],
+  "color": "#8a7a4a",
+  "price": 30
+ },
+ {
+  "id": "minas",
+  "name": "Minas terrestres",
+  "class": "explosivo",
+  "behavior": "explosive",
+  "damage": 16,
+  "cooldown": 1.6,
+  "range": 300,
+  "aoe_radius": 80,
+  "knockback": 60,
+  "categories": [
+   "MILITAR",
+   "PESADO"
+  ],
+  "color": "#6a6a4a",
+  "price": 24
+ },
+ {
+  "id": "dinamita",
+  "name": "Dinamita",
+  "class": "explosivo",
+  "behavior": "explosive",
+  "damage": 22,
+  "cooldown": 1.9,
+  "range": 400,
+  "aoe_radius": 85,
+  "knockback": 70,
+  "categories": [
+   "ANTIGUO",
+   "GRANJA"
+  ],
+  "color": "#c04030",
+  "price": 22
+ },
+ {
+  "id": "garrafa",
+  "name": "Garrafa de gas",
+  "class": "explosivo",
+  "behavior": "explosive",
+  "damage": 12,
+  "cooldown": 2.0,
+  "range": 420,
+  "aoe_radius": 150,
+  "knockback": 260,
+  "categories": [
+   "CHATARRA",
+   "PESADO"
+  ],
+  "color": "#d0a030",
+  "price": 22
+ },
+ {
+  "id": "aspiradora",
+  "name": "Aspiradora de vida",
+  "class": "ciencia",
+  "behavior": "aura",
+  "damage": 5,
+  "cooldown": 0.5,
+  "aoe_radius": 150,
+  "categories": [
+   "CIENCIA",
+   "CHATARRA"
+  ],
+  "color": "#40c0a0",
+  "price": 26,
+  "traits": {
+   "damage_lifesteal": 0.1
+  }
+ },
+ {
+  "id": "espada_laser",
+  "name": "Espada láser",
+  "class": "ciencia",
+  "behavior": "melee_arc",
+  "damage": 18,
+  "cooldown": 0.7,
+  "range": 130,
+  "arc_degrees": 180,
+  "knockback": 60,
+  "categories": [
+   "CIENCIA",
+   "PRECISO"
+  ],
+  "color": "#50e0ff",
+  "price": 30
+ },
+ {
+  "id": "rayo_reductor",
+  "name": "Rayo reductor",
+  "class": "ciencia",
+  "behavior": "tesla_chain",
+  "damage": 4,
+  "cooldown": 1.0,
+  "range": 420,
+  "chain": 1,
+  "chain_range": 100,
+  "categories": [
+   "CIENCIA",
+   "FORTUNA"
+  ],
+  "color": "#c060e0",
+  "price": 26,
+  "traits": {
+   "shrink": 0.3
+  }
+ },
+ {
+  "id": "microondas",
+  "name": "Microondas portátil",
+  "class": "ciencia",
+  "behavior": "aura",
+  "damage": 5,
+  "cooldown": 0.5,
+  "aoe_radius": 130,
+  "categories": [
+   "CIENCIA",
+   "CHATARRA"
+  ],
+  "color": "#e0c040",
+  "price": 24
+ },
+ {
+  "id": "jeringa",
+  "name": "Jeringa",
+  "class": "vicios",
+  "behavior": "flame_dot",
+  "damage": 4,
+  "cooldown": 0.5,
+  "range": 150,
+  "arc_degrees": 50,
+  "dot_dps": 8,
+  "dot_duration": 4,
+  "categories": [
+   "VICIOS",
+   "CIENCIA"
+  ],
+  "color": "#a0d0e0",
+  "price": 24
+ },
+ {
+  "id": "cuchara_quemada",
+  "name": "Cuchara quemada",
+  "class": "vicios",
+  "behavior": "melee_arc",
+  "damage": 4,
+  "cooldown": 0.6,
+  "range": 90,
+  "arc_degrees": 130,
+  "knockback": 30,
+  "categories": [
+   "VICIOS",
+   "CHATARRA"
+  ],
+  "color": "#8a6a4a",
+  "price": 22,
+  "traits": {
+   "per_round_stats": {
+    "damage_percent": 15,
+    "illness": 1
+   }
+  }
+ },
+ {
+  "id": "molotov",
+  "name": "Molotov de cerveza",
+  "class": "vicios",
+  "behavior": "explosive",
+  "damage": 14,
+  "cooldown": 2.2,
+  "range": 380,
+  "aoe_radius": 110,
+  "knockback": 40,
+  "categories": [
+   "VICIOS",
+   "PESADO"
+  ],
+  "color": "#e07020",
+  "price": 24
+ },
+ {
+  "id": "mosin",
+  "name": "Mosin-Nagant PU",
+  "class": "antigua",
+  "behavior": "shoot_pierce",
+  "damage": 30,
+  "cooldown": 1.6,
+  "range": 700,
+  "pierce": 1,
+  "projectile_speed": 1200,
+  "knockback": 100,
+  "categories": [
+   "ANTIGUO",
+   "PRECISO"
+  ],
+  "color": "#9a7838",
+  "price": 28,
+  "special": "high_crit",
+  "traits": {
+   "target": "max_hp"
+  }
+ },
+ {
+  "id": "ppsh",
+  "name": "PPSh-41",
+  "class": "antigua",
+  "behavior": "shoot_burst",
+  "damage": 4,
+  "cooldown": 0.5,
+  "range": 380,
+  "projectile_count": 4,
+  "burst_delay": 0.05,
+  "spread": 14,
+  "projectile_speed": 700,
+  "knockback": 30,
+  "categories": [
+   "ANTIGUO",
+   "PESADO"
+  ],
+  "color": "#b58a3a",
+  "price": 24,
+  "traits": {
+   "shot_cycle": 71
+  }
+ },
+ {
+  "id": "ak12",
+  "name": "AK-12",
+  "class": "moderna",
+  "behavior": "shoot_burst",
+  "damage": 8,
+  "cooldown": 0.8,
+  "range": 500,
+  "projectile_count": 3,
+  "burst_delay": 0.06,
+  "projectile_speed": 780,
+  "knockback": 55,
+  "categories": [
+   "MILITAR"
+  ],
+  "color": "#6a6a4a",
+  "price": 26,
+  "traits": {
+   "no_debuff": true
+  }
+ },
+ {
+  "id": "p90",
+  "name": "FN P90",
+  "class": "moderna",
+  "behavior": "shoot_burst",
+  "damage": 5,
+  "cooldown": 0.6,
+  "range": 440,
+  "projectile_count": 4,
+  "burst_delay": 0.045,
+  "projectile_speed": 760,
+  "knockback": 30,
+  "categories": [
+   "MILITAR",
+   "CIENCIA"
+  ],
+  "color": "#5a7a7a",
+  "price": 26,
+  "traits": {
+   "pierce_armor": true
+  }
+ },
+ {
+  "id": "hacha_vikinga",
+  "name": "Hacha vikinga",
+  "class": "melee",
+  "behavior": "melee_arc",
+  "damage": 20,
+  "cooldown": 0.9,
+  "range": 110,
+  "arc_degrees": 120,
+  "knockback": 90,
+  "categories": [
+   "ANTIGUO",
+   "PESADO"
+  ],
+  "color": "#b09070",
+  "price": 24,
+  "traits": {
+   "dmg_missing": 1.0
+  }
+ },
+ {
+  "id": "pala",
+  "name": "Pala",
+  "class": "melee",
+  "behavior": "melee_thrust",
+  "damage": 18,
+  "cooldown": 1.0,
+  "range": 130,
+  "pierce": 1,
+  "knockback": 260,
+  "categories": [
+   "GRANJA",
+   "CHATARRA"
+  ],
+  "color": "#8a8a70",
+  "price": 22,
+  "traits": {
+   "stun_chance": 0.35,
+   "stun_duration": 1.0
+  }
+ },
+ {
+  "id": "rastrillo",
+  "name": "Rastrillo",
+  "class": "melee",
+  "behavior": "melee_arc",
+  "damage": 9,
+  "cooldown": 0.7,
+  "range": 135,
+  "arc_degrees": 200,
+  "knockback": 60,
+  "categories": [
+   "GRANJA",
+   "CHATARRA"
+  ],
+  "color": "#9a8a5a",
+  "price": 20,
+  "traits": {
+   "stun_chance": 0.25,
+   "stun_duration": 0.8
+  }
+ },
+ {
+  "id": "hoz",
+  "name": "Hoz",
+  "class": "melee",
+  "behavior": "melee_arc",
+  "damage": 8,
+  "cooldown": 0.45,
+  "range": 100,
+  "arc_degrees": 160,
+  "knockback": 40,
+  "categories": [
+   "GRANJA",
+   "PRECISO"
+  ],
+  "color": "#c0b060",
+  "price": 20,
+  "traits": {
+   "crit_lifesteal": 1
+  }
+ },
+ {
+  "id": "machete",
+  "name": "Machete",
+  "class": "melee",
+  "behavior": "melee_arc",
+  "damage": 12,
+  "cooldown": 0.5,
+  "range": 115,
+  "arc_degrees": 150,
+  "knockback": 50,
+  "categories": [
+   "GRANJA",
+   "PRECISO"
+  ],
+  "color": "#b0a090",
+  "price": 20,
+  "traits": {
+   "dmg_vs_low_hp": 0.6,
+   "low_hp_threshold": 0.3
+  }
+ },
+ {
+  "id": "daga_dorada",
+  "name": "Daga dorada",
+  "class": "melee",
+  "behavior": "melee_thrust",
+  "damage": 9,
+  "cooldown": 0.5,
+  "range": 100,
+  "pierce": 0,
+  "knockback": 30,
+  "categories": [
+   "FORTUNA",
+   "CHATARRA"
+  ],
+  "color": "#e0c040",
+  "price": 34,
+  "traits": {
+   "kill_gold": 1,
+   "equip_stats": {
+    "harvest": 2
+   }
+  }
+ },
+ {
+  "id": "petaca",
+  "name": "Petaca de whisky",
+  "class": "vicios",
+  "behavior": "none",
+  "damage": 0,
+  "cooldown": 1.0,
+  "categories": [
+   "VICIOS",
+   "FORTUNA"
+  ],
+  "color": "#a05028",
+  "price": 22,
+  "traits": {
+   "per_round_stats": {
+    "damage_percent": 8,
+    "illness": 1
+   }
+  }
+ }
+]

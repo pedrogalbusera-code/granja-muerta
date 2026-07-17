@@ -1,0 +1,120 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/house/house.gd" id="1_house"]
+
+[node name="House" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_house")
+
+[node name="Bg" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.13, 0.1, 0.09, 1)
+
+[node name="Floor" type="ColorRect" parent="."]
+anchor_top = 0.72
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.2, 0.15, 0.11, 1)
+
+[node name="Fire" type="Polygon2D" parent="."]
+position = Vector2(640, 400)
+color = Color(0.95, 0.5, 0.15, 1)
+polygon = PackedVector2Array(-26, 30, -14, -30, 0, 6, 16, -40, 28, 30)
+
+[node name="FireGlow" type="Polygon2D" parent="."]
+position = Vector2(640, 405)
+color = Color(0.95, 0.5, 0.15, 0.12)
+polygon = PackedVector2Array(-90, 70, -70, -70, 70, -70, 90, 70)
+
+[node name="Title" type="Label" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -200.0
+offset_top = 16.0
+offset_right = 200.0
+offset_bottom = 52.0
+theme_override_font_sizes/font_size = 32
+text = "LA GRANJA"
+horizontal_alignment = 1
+
+[node name="Resources" type="Label" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -420.0
+offset_top = 18.0
+offset_right = -16.0
+offset_bottom = 44.0
+theme_override_font_sizes/font_size = 18
+text = "Materiales 0   Semillas 0   Reliquias 0"
+horizontal_alignment = 2
+
+[node name="CharPanel" type="VBoxContainer" parent="."]
+offset_left = 24.0
+offset_top = 80.0
+offset_right = 300.0
+offset_bottom = 480.0
+theme_override_constants/separation = 6
+
+[node name="CharTitle" type="Label" parent="CharPanel"]
+theme_override_font_sizes/font_size = 18
+text = "PERSONAJE"
+
+[node name="CharBox" type="VBoxContainer" parent="CharPanel"]
+theme_override_constants/separation = 5
+
+[node name="Info" type="Label" parent="."]
+offset_left = 24.0
+offset_top = 500.0
+offset_right = 520.0
+offset_bottom = 600.0
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 2
+
+[node name="Spots" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Bottom" type="HBoxContainer" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -60.0
+offset_right = 1256.0
+offset_bottom = -16.0
+theme_override_constants/separation = 16
+
+[node name="DiffLabel" type="Label" parent="Bottom"]
+theme_override_font_sizes/font_size = 16
+text = "Dificultad:"
+
+[node name="DiffBox" type="HBoxContainer" parent="Bottom"]
+theme_override_constants/separation = 4
+
+[node name="Spacer" type="Control" parent="Bottom"]
+size_flags_horizontal = 3
+
+[node name="SectorsButton" type="Button" parent="Bottom"]
+custom_minimum_size = Vector2(140, 44)
+text = "Sectores"
+
+[node name="ChallengesButton" type="Button" parent="Bottom"]
+custom_minimum_size = Vector2(140, 44)
+text = "Desafíos"
+
+[node name="CollectionButton" type="Button" parent="Bottom"]
+custom_minimum_size = Vector2(140, 44)
+text = "Colección"
+
+[node name="PlayButton" type="Button" parent="Bottom"]
+custom_minimum_size = Vector2(180, 44)
+text = "▶ JUGAR"
+
+[node name="Overlay" type="Control" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0

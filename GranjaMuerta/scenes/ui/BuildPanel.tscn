@@ -1,0 +1,42 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/build_panel.gd" id="1_bp"]
+
+[node name="BuildPanel" type="CanvasLayer"]
+process_mode = 3
+visible = false
+script = ExtResource("1_bp")
+
+[node name="Root" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="Root"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.7)
+
+[node name="Panel" type="PanelContainer" parent="Root"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -290.0
+offset_right = 360.0
+offset_bottom = 290.0
+
+[node name="VBox" type="VBoxContainer" parent="Root/Panel"]
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Root/Panel/VBox"]
+theme_override_font_sizes/font_size = 22
+text = "TU BUILD          [ Tab para cerrar ]"
+horizontal_alignment = 1
+
+[node name="Text" type="RichTextLabel" parent="Root/Panel/VBox"]
+custom_minimum_size = Vector2(700, 500)
+size_flags_vertical = 3
+bbcode_enabled = true
+scroll_active = true
+fit_content = false

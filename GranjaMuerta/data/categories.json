@@ -1,0 +1,52 @@
+[
+  { "id": "GRANJA", "name": "Granja", "color": "#8ac05a", "tiers": [
+    { "count": 2, "stats": { "harvest": 2, "melee_damage": 4, "dodge": -2 } },
+    { "count": 4, "stats": { "harvest": 4, "melee_damage": 9, "dodge": -4 } },
+    { "count": 6, "stats": { "harvest": 7, "melee_damage": 16, "dodge": -7 } }
+  ]},
+  { "id": "VICIOS", "name": "Vicios", "color": "#c060c0", "tiers": [
+    { "count": 2, "stats": { "damage_percent": 6, "life_steal": 3, "illness": 1 } },
+    { "count": 4, "stats": { "damage_percent": 13, "life_steal": 6, "illness": 2 } },
+    { "count": 6, "stats": { "damage_percent": 22, "life_steal": 10, "illness": 4 } }
+  ]},
+  { "id": "LEY", "name": "Ley", "color": "#4a70e0", "tiers": [
+    { "count": 2, "stats": { "crit_chance": 4, "armor": 3, "luck": -3 } },
+    { "count": 4, "stats": { "crit_chance": 8, "armor": 6, "luck": -6 } },
+    { "count": 6, "stats": { "crit_chance": 14, "armor": 11, "luck": -10 } }
+  ]},
+  { "id": "MILITAR", "name": "Militar", "color": "#5a7d3a", "tiers": [
+    { "count": 2, "stats": { "ranged_damage": 4, "armor": 2, "move_speed": -2 } },
+    { "count": 4, "stats": { "ranged_damage": 9, "armor": 5, "move_speed": -4 } },
+    { "count": 6, "stats": { "ranged_damage": 16, "armor": 9, "move_speed": -7 } }
+  ]},
+  { "id": "ANTIGUO", "name": "Antiguo", "color": "#b08a4a", "tiers": [
+    { "count": 2, "stats": { "crit_damage": 15, "knockback": 15, "attack_speed": -3 } },
+    { "count": 4, "stats": { "crit_damage": 32, "knockback": 30, "attack_speed": -6 } },
+    { "count": 6, "stats": { "crit_damage": 55, "knockback": 50, "attack_speed": -10 } }
+  ]},
+  { "id": "CIENCIA", "name": "Ciencia", "color": "#40c0d0", "tiers": [
+    { "count": 2, "stats": { "elemental_damage": 4, "xp_bonus": 8, "max_hp": -5 } },
+    { "count": 4, "stats": { "elemental_damage": 9, "xp_bonus": 16, "max_hp": -10 } },
+    { "count": 6, "stats": { "elemental_damage": 16, "xp_bonus": 28, "max_hp": -16 } }
+  ]},
+  { "id": "PESADO", "name": "Pesado", "color": "#a0a0a0", "tiers": [
+    { "count": 2, "stats": { "damage_percent": 5, "knockback": 20, "attack_speed": -3 } },
+    { "count": 4, "stats": { "damage_percent": 11, "knockback": 40, "attack_speed": -6 } },
+    { "count": 6, "stats": { "damage_percent": 19, "knockback": 65, "attack_speed": -10 } }
+  ]},
+  { "id": "PRECISO", "name": "Preciso", "color": "#e0d040", "tiers": [
+    { "count": 2, "stats": { "crit_chance": 4, "attack_range": 8, "damage_percent": -3 } },
+    { "count": 4, "stats": { "crit_chance": 8, "attack_range": 16, "damage_percent": -6 } },
+    { "count": 6, "stats": { "crit_chance": 14, "attack_range": 28, "damage_percent": -10 } }
+  ]},
+  { "id": "CHATARRA", "name": "Chatarra", "color": "#b0785a", "tiers": [
+    { "count": 2, "stats": { "max_hp": 10, "shop_discount": 4, "illness": 0.5 } },
+    { "count": 4, "stats": { "max_hp": 22, "shop_discount": 8, "illness": 1 } },
+    { "count": 6, "stats": { "max_hp": 38, "shop_discount": 14, "illness": 2 } }
+  ]},
+  { "id": "FORTUNA", "name": "Fortuna", "color": "#50d070", "tiers": [
+    { "count": 2, "stats": { "luck": 8, "harvest": 2, "armor": -2 } },
+    { "count": 4, "stats": { "luck": 16, "harvest": 4, "armor": -4 } },
+    { "count": 6, "stats": { "luck": 28, "harvest": 7, "armor": -7 } }
+  ]}
+]

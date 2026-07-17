@@ -1,0 +1,200 @@
+## Main: orquesta el flujo de la run. Muestra level-up (pausando), la tienda
+## entre rondas y la pantalla final. La lógica de juego vive en Arena/sistemas.
+extends Node
+
+@onready var level_up_menu: CanvasLayer = $LevelUpMenu
+@onready var shop: CanvasLayer = $Shop
+@onready var end_screen: CanvasLayer = $EndScreen
+@onready var world: SubViewportContainer = $World
+
+var _pending_levelups: int = 0
+var _menu_open: bool = false
+var _after_levelups: String = ""   # "shop" | "next_wave" | "" — qué hacer al cerrar el menú
+
+func _ready() -> void:
+	# Pixelación HD-2D (Fase 9): el mundo se renderiza a resolución interna reducida.
+	world.stretch_shrink = maxi(1, int(GameData.run_config.get("pixel_shrink", 2)))
+	EventBus.level_up.connect(_on_level_up)
+	EventBus.wave_ended.connect(_on_wave_ended)
+	EventBus.run_won.connect(_on_run_won)
+	EventBus.player_died.connect(_on_player_died)
+	level_up_menu.upgrade_chosen.connect(_on_upgrade_chosen)
+	shop.continue_pressed.connect(_on_shop_continue)
+	if OS.has_environment("GM_AUTOTEST"):
+		level_up_menu.auto_test = true
+		shop.auto_test = true
+		EventBus.wave_started.connect(func(_n, _t): GameState.add_gold(180))
+	if OS.has_environment("GM_SHOT"):
+		call_deferred("_screenshot_run")
+
+## Captura de arena para las fotos de fase (dif por GM_DIFF, salida por GM_SHOT).
+## Deja spawnear la horda, tira unos drops para el "resplandor" y guarda un PNG.
+func _screenshot_run() -> void:
+	await get_tree().create_timer(2.0).timeout
+	# GM_BUILD (Fase 11): abre el panel Tab con un build cargado para capturar
+	# las miniaturas de armas/artefactos/vestimenta.
+	if OS.has_environment("GM_BUILD") and GameState.player != null:
+		for wid in ["m4a1", "guadana", "molotov", "espada_laser"]:
+			GameState.player.add_weapon(wid, 3)
+		for aid in ["mate", "trebol", "yunque", "drone_apoyo", "gato_negro"]:
+			var adef := GameData.artifact_def(aid)
+			if not adef.is_empty():
+				Artifacts.add(adef)
+		GameState.player.refresh_synergies()
+		$BuildPanel._open()
+		await get_tree().create_timer(0.4).timeout
+		for _i in 3:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_SHOT"))
+		print("SHOT build saved")
+		get_tree().quit()
+		return
+	# GM_PICKUP (Fase 12): dispara el popup de pickup de élite para capturarlo.
+	if OS.has_environment("GM_PICKUP") and GameState.player != null:
+		var d := GameData.clothing_def("granjero_overol")
+		var detail := GameData.describe_stats(d.get("stats", {})).replace("\n", " · ")
+		var cats: Array = d.get("categories", [])
+		if not cats.is_empty():
+			detail += "\n" + ", ".join(cats)
+		EventBus.pickup_notice.emit("%s (%s)" % [d.get("name", "?"), GameData.rank_name(3)],
+			GameData.item_icon("granjero_overol", "clothing"), detail)
+		await get_tree().create_timer(0.5).timeout
+		for _i in 3:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_SHOT"))
+		print("SHOT pickup saved")
+		get_tree().quit()
+		return
+	# GM_SHOPMIX (Fase 12): tienda forzada con rangos y rarezas variados para
+	# verificar que las cartas SÍ cambian de color (no todo azul).
+	if OS.has_environment("GM_SHOPMIX") and GameState.player != null:
+		GameState.add_gold(9999)
+		var w := func(id, rank): return { "type": "weapon", "id": id, "rank": rank, "def": GameData.weapon_def(id) }
+		var a := func(id): return { "type": "artifact", "def": GameData.artifact_def(id) }
+		# Arma Tierra(1, marrón) + arma Rubí(6, rojo) + artefacto común(gris) +
+		# raro(azul) + legendario(dorado): 5 colores distintos de un vistazo.
+		shop.force_open([
+			w.call("m4a1", 1), w.call("mg42", 6),
+			a.call("gallina_ponedora"), a.call("perro_ovejero"), a.call("cerebro_frasco"),
+		])
+		await get_tree().create_timer(0.4).timeout
+		shop._on_slot_hover(0)                   # muestra el tooltip simplificado (arma m4a1)
+		# GM_SHOPBUY: compra un artefacto y captura durante el parpadeo verde +1.
+		if OS.has_environment("GM_SHOPBUY"):
+			shop._on_buy(2)                      # gallina_ponedora (GRANJA) -> flashea GRANJA
+			await get_tree().create_timer(0.10).timeout
+		for _i in 3:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_SHOT"))
+		print("SHOT shopmix saved")
+		get_tree().quit()
+		return
+	# GM_SHOP: abre la tienda con armas y oro para capturar los tooltips/cartas.
+	if OS.has_environment("GM_SHOP") and GameState.player != null:
+		GameState.add_gold(400)
+		for wid in ["m4a1", "escopeta_abuelo", "hacha_vikinga"]:
+			GameState.player.add_weapon(wid, 2)
+		get_tree().paused = true
+		shop.open()
+		# Simula el hover sobre la primera carta para mostrar el panel de detalle.
+		await get_tree().create_timer(0.4).timeout
+		shop._on_slot_hover(0)
+		for _i in 3:
+			await RenderingServer.frame_post_draw
+		var img2 := get_viewport().get_texture().get_image()
+		img2.save_png(OS.get_environment("GM_SHOT"))
+		print("SHOT shop saved")
+		get_tree().quit()
+		return
+	await get_tree().create_timer(3.5).timeout
+	# GM_NORTH: caminar al norte para ver la casa lejana y el trigo.
+	if OS.has_environment("GM_NORTH") and GameState.player != null:
+		GameState.player.global_position = Vector2(-120, -760)
+		await get_tree().create_timer(1.2).timeout
+	# GM_PX/GM_PY: reposiciona al jugador para encuadrar el borde/decoración (Fase 15).
+	if OS.has_environment("GM_PX") and GameState.player != null:
+		GameState.player.global_position = Vector2(
+			float(OS.get_environment("GM_PX")), float(OS.get_environment("GM_PY")))
+		await get_tree().create_timer(1.0).timeout
+	var arena := get_node_or_null("World/SubViewport/Arena")
+	if arena != null and GameState.player != null:
+		var pos: Vector2 = GameState.player.global_position
+		for i in 8:
+			var a := TAU * i / 8.0
+			var p = arena.PICKUP_SCENE.instantiate()
+			arena.get_node("Spawns").add_child(p)
+			p.global_position = pos + Vector2(cos(a), sin(a)) * randf_range(60, 150)
+			p.setup(i % 2, 3, Vector2.ZERO)
+	await get_tree().create_timer(0.8).timeout
+	for _i in 3:
+		await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(OS.get_environment("GM_SHOT"))
+	print("SHOT saved diff=%d" % GameState.difficulty)
+	get_tree().quit()
+
+# ---------- Level-up ----------
+
+func _on_level_up(_lvl: int) -> void:
+	# Los arneses de test y el modo captura no deben pausar por level-up.
+	if OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_FPSTEST") or OS.has_environment("GM_SHOT"):
+		return
+	_pending_levelups += 1
+	if shop.visible:
+		return   # durante la tienda los level-ups se encolan y se muestran al continuar
+	if not _menu_open:
+		_menu_open = true
+		get_tree().paused = true
+		level_up_menu.open()
+
+func _on_upgrade_chosen(values: Dictionary) -> void:
+	GameState.player.grant_stats(values)
+	_pending_levelups -= 1
+	if _pending_levelups > 0:
+		level_up_menu.open()   # siguiente nivel pendiente
+		return
+	_menu_open = false
+	level_up_menu.close()
+	var action := _after_levelups
+	_after_levelups = ""
+	match action:
+		"shop":
+			shop.open()                       # sigue pausado
+		"next_wave":
+			get_tree().paused = false
+			EventBus.request_next_wave.emit()
+		_:
+			get_tree().paused = false
+
+# ---------- Tienda ----------
+
+func _on_wave_ended(wave: int) -> void:
+	if wave >= GameState.total_waves:
+		return   # la victoria la maneja run_won
+	if _menu_open:
+		_after_levelups = "shop"   # esperar a que terminen los level-ups (del vacuum)
+		return
+	get_tree().paused = true
+	shop.open()
+
+func _on_shop_continue() -> void:
+	shop.close()
+	if _pending_levelups > 0:
+		_menu_open = true
+		_after_levelups = "next_wave"
+		level_up_menu.open()       # sigue pausado
+	else:
+		get_tree().paused = false
+		EventBus.request_next_wave.emit()
+
+# ---------- Fin de run ----------
+
+func _on_run_won() -> void:
+	if OS.has_environment("GM_AUTOTEST"):
+		print("AUTOTEST VICTORY wave=%d kills=%d gold=%d level=%d" % [GameState.current_wave, GameState.kills, GameState.total_gold_earned, GameState.level])
+	end_screen.show_summary(true)
+
+func _on_player_died() -> void:
+	if OS.has_environment("GM_AUTOTEST"):
+		print("AUTOTEST DIED wave=%d kills=%d gold=%d level=%d" % [GameState.current_wave, GameState.kills, GameState.total_gold_earned, GameState.level])
+	end_screen.show_summary(false)

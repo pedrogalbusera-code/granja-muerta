@@ -1,0 +1,51 @@
+{
+  "_comment": "Reliquias de jefe (Fase 8). Una por boss (id del boss -> reliquia). Drop GARANTIZADO al matar al jefe, calidad 'boss_relic', única por run. No aparecen en la tienda (viven fuera de artifacts.json). effect: stat normal; extra_stats: contras; player_flags: comportamientos especiales; grant_structure: estructura [E] gratis.",
+
+  "chancho": {
+    "id": "jamon_serrano", "name": "Jamón serrano del Chancho", "rarity": "boss_relic", "categories": [],
+    "effect": { "type": "stat", "stats": { "max_hp": 20, "health_regen": 2 } },
+    "extra_stats": { "illness": 1 },
+    "desc": "Proteína de la buena, curada por el propio Chancho. Suma vida y regeneración; el colesterol viene de regalo."
+  },
+  "capataz": {
+    "id": "silbato_capataz", "name": "Silbato del Capataz", "rarity": "boss_relic", "categories": [],
+    "effect": { "type": "stat", "stats": {} },
+    "extra_stats": { "dodge": -3 },
+    "player_flags": { "elite_loot_bonus": 0.5, "mark_elites": true },
+    "desc": "El silbato con el que ordenaba a los peones. Los élites sueltan más y quedan marcados; ellos también te escuchan venir."
+  },
+  "vaca_gigante": {
+    "id": "cencerro_colosal", "name": "Cencerro Colosal", "rarity": "boss_relic", "categories": [],
+    "effect": { "type": "stat", "stats": { "melee_damage": 10, "knockback": 100 } },
+    "extra_stats": { "move_speed": -5 },
+    "desc": "Un cencerro del tamaño de un tambor. Pega más fuerte de cerca y manda a volar a los zombies, pero pesa una barbaridad."
+  },
+  "espantapajaros_vivo": {
+    "id": "sombrero_espantapajaros", "name": "Sombrero del Espantapájaros", "rarity": "boss_relic", "categories": [],
+    "effect": { "type": "stat", "stats": {} },
+    "extra_stats": { "luck": -2 },
+    "player_flags": { "crows_dont_steal": true },
+    "grant_structure": { "kind": "decoy", "hp": 60 },
+    "desc": "Un sombrero de paja con actitud. Los cuervos ya no te chorean el oro y tenés un espantapájaros propio; da un poco de mala espina."
+  },
+  "novia_silo": {
+    "id": "velo_novia", "name": "Velo de la Novia", "rarity": "boss_relic", "categories": [],
+    "effect": { "type": "stat", "stats": { "dodge": 12 } },
+    "extra_stats": {},
+    "player_flags": { "has_veil": true },
+    "desc": "El velo de la que espera en el silo. Esquivás más y la primera muerte de cada ronda te deja en 1 HP; a cambio, la horda te tiene cariño."
+  },
+  "cosechadora": {
+    "id": "bujia_cosechadora", "name": "Bujía de la Cosechadora", "rarity": "boss_relic", "categories": [],
+    "effect": { "type": "stat", "stats": { "harvest": 3 } },
+    "extra_stats": { "attack_speed": -5 },
+    "desc": "La bujía que hacía andar a la máquina maldita. Mejora la cosecha y junta los drops sola al final; te ataca un toque más lento."
+  },
+  "patron": {
+    "id": "reloj_patron", "name": "Reloj de oro del Patrón", "rarity": "boss_relic", "categories": [],
+    "effect": { "type": "stat", "stats": {} },
+    "extra_stats": { "shop_discount": -5 },
+    "player_flags": { "shop_extra_slots": 1, "shop_free_reroll": true },
+    "desc": "El reloj del dueño de la estancia. La tienda te muestra un slot extra y el primer reroll de cada ronda es gratis; el lujo se paga un poco más caro."
+  }
+}
