@@ -15,6 +15,7 @@ var selected_diff: int = 1
 @onready var char_box: VBoxContainer = $CharPanel/CharBox
 @onready var info_label: Label = $Info
 @onready var diff_box: HBoxContainer = $Bottom/DiffBox
+@onready var diff_label: Label = $Bottom/DiffLabel
 @onready var play_button: Button = $Bottom/PlayButton
 @onready var sectors_button: Button = $Bottom/SectorsButton
 @onready var challenges_button: Button = $Bottom/ChallengesButton
@@ -45,6 +46,10 @@ func _ready() -> void:
 	# GM_CODEX_ALL=1 descubre todo primero (si no, solo se ven las fichas "?").
 	if OS.has_environment("GM_CODEX"):
 		call_deferred("_codex_shot")
+	# GM_HOUSESHOT (Fase 16-8): captura la pantalla de la casa (selección de dificultad
+	# con estados bloqueada/desbloqueada + requisitos).
+	if OS.has_environment("GM_HOUSESHOT"):
+		call_deferred("_house_shot")
 
 func _codex_shot() -> void:
 	if OS.has_environment("GM_CODEX_ALL"):
@@ -66,6 +71,14 @@ func _codex_shot() -> void:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_CODEX"))
 	print("SHOT codex saved")
+	get_tree().quit()
+
+func _house_shot() -> void:
+	await get_tree().create_timer(0.5).timeout
+	for _i in 3:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_HOUSESHOT"))
+	print("SHOT house saved (max_dif granjero=%d)" % SaveManager.max_difficulty("granjero"))
 	get_tree().quit()
 
 func _refresh() -> void:
@@ -116,17 +129,33 @@ func _build_diff_buttons() -> void:
 	for c in diff_box.get_children():
 		c.queue_free()
 	var max_d := SaveManager.max_difficulty(selected_char)
+	var char_name: String = str(GameData.character_def(selected_char).get("name", selected_char))
 	for d in range(1, 7):
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(40, 40)
-		b.text = str(d)
+		b.custom_minimum_size = Vector2(46, 46)
 		if d <= max_d:
+			# DESBLOQUEADA: clickeable; la seleccionada resalta en amarillo.
+			b.text = str(d)
 			b.modulate = Color(1, 1, 0.6) if d == selected_diff else Color.WHITE
+			b.tooltip_text = "Dificultad %d — desbloqueada" % d
 			var dd := d
 			b.pressed.connect(func(): _select_diff(dd))
 		else:
+			# BLOQUEADA: candado + gris + CÓMO se consigue (tooltip por hover).
+			b.text = "🔒\n%d" % d
+			b.add_theme_font_size_override("font_size", 12)
 			b.disabled = true
+			b.modulate = Color(0.55, 0.55, 0.6)
+			if d == max_d + 1:
+				b.tooltip_text = "Ganá la dificultad %d con %s para desbloquear la %d." % [max_d, char_name, d]
+			else:
+				b.tooltip_text = "Primero desbloqueá la dificultad %d (ganá la %d)." % [d - 1, d - 2]
 		diff_box.add_child(b)
+	# Requisito SIEMPRE visible (no solo en hover) de la próxima dificultad a abrir.
+	if max_d >= 6:
+		diff_label.text = "Dificultad ✓ (todas desbloqueadas con %s)" % char_name
+	else:
+		diff_label.text = "Dificultad — 🔒 Dif %d: ganá la Dif %d con %s" % [max_d + 1, max_d, char_name]
 
 func _select_diff(d: int) -> void:
 	selected_diff = d
