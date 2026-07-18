@@ -9,6 +9,24 @@
 - Fase 12 (3er playtesting: rarezas, color de cartas, items faltantes, halos): COMPLETA (16/07). Arnés en verde + capturas en `capturas_fase12/`. Ver "REPORTE FASE 12" abajo.
 - Fase 13 (coherencia visual de la arena, 100% estética): COMPLETA (16/07). Arnés en verde + antes/después en `capturas_fase13/`. Ver "REPORTE FASE 13" abajo.
 - Fase 15 (quitar el fondo crema de los sprites del MAPA, definitivo): COMPLETA (17/07). Solo el mapa. Arnés en verde + `capturas_fase15/`. Ver "REPORTE FASE 15" abajo. ESPERANDO APROBACIÓN DE LAU para seguir con personajes/enemigos/íconos.
+- Mini-fase 17.3 (más escalones de categorías + arreglo del arnés colgado): COMPLETA (18/07). Ver "REPORTE 17.3" abajo. Commits `3f8f201` (escalones) y `e9d5bcc` (arnés).
+
+## REPORTE 17.3 (escalones 2/4/6/8/10 + el arnés ya no se cuelga)
+
+**1. Escalones ampliados (datos)** — `data/categories.json`: cada categoría pasó de 3 escalones (2/4/6) a 5 (2/4/6/8/10). Los nuevos 8 y 10 son los **poderosos**, definidos por categoría siguiendo el espíritu de SINERGIAS.md: el **8** suma una stat de FIRMA de la categoría (ej.: GRANJA gana +HP; VICIOS +vel. ataque; LEY +daño crítico; ANTIGUO +chance crítico) y el **10** desata un pago que **define la build** (casi todas rematan con un +% de Daño global o su stat estrella), con la anti-sinergia (el costo) creciendo en paralelo (GRANJA -14 esquiva, LEY -19 suerte, CIENCIA -31 HP, etc.). Todos los stats usados son claves válidas de `STAT_INFO`.
+
+**2. UI — cero cambios de código, ya era data-driven**: la barra de tienda (`shop.gd` `_render_synergies`, muestra `count/next` y `N MAX`), los tooltips de categoría (`GameData.category_tooltip`/`category_tiers`), el panel Tab (`build_panel.gd`, `category_next_count` + MAX) y el popup didáctico (`player.gd refresh_synergies` → `EventBus.tier_activated`) leen los escalones DIRECTO de los tiers en datos → ahora muestran 2/4/6/8/10 y activan los niveles 8 y 10 solos. La línea "Suma X (escalones 2/4/6)" de `shop.gd _category_lines` se arma con `"/".join` de los counts → ahora dice 2/4/6/8/10. Solo se actualizaron comentarios y SINERGIAS.md (la tabla ahora dice 2/4/6/8/10 y explica los 8/10 poderosos).
+
+**3. EL ARNÉS QUE SE COLGABA — causa raíz** (esto es lo que se comió las 2 horas): los tests de arena (`GM_ENEMYTEST/WEAPONTEST/BOSSTEST/FPSTEST`) corren DENTRO de `arena._ready`, pero la escena principal es `House.tscn` y **solo auto-navegaba a la arena para `GM_AUTOTEST`**. Corriendo un test de arena solo con su env, el juego headless se quedaba clavado en la pantalla de la casa PARA SIEMPRE (no hay input que apriete "Jugar") → el test nunca arrancaba, nunca imprimía, nunca salía. **NO era un loop infinito ni el spawn 2.8× de la 17.1** (esa hipótesis era incorrecta: el test de enemigos usa `EnemyPool.spawn` con cantidades fijas, no el spawn rate de las oleadas, y `wave_manager` se apaga con esos envs). Fix en `house.gd`: esos envs ahora hacen `call_deferred("_on_play")` como el AUTOTEST → entran directo a la arena. Con el fix: **ENEMYTEST OK en 34s**.
+
+**4. Blindaje anti-cuelgue (para que NUNCA MÁS pase)**:
+  - **Watchdog in-engine** por test: `arena.gd _arm_test_watchdog` (enemy/weapon/boss) y `main.gd _arm_autotest_watchdog`. Si un test no llega a su `quit()` en `TEST_TIMEOUT_SEC` (600s de arena / 1200s autotest; override con env `GM_TEST_TIMEOUT`), imprime `<TEST> TIMEOUT active=.. total=..` + `FALLO` y aborta con código ≠ 0. El timer ignora pausa/time_scale. LÍMITE conocido: es un `SceneTreeTimer`, así que NO dispara si el hilo principal está 100% congelado (loop sincrónico) — para ese caso está el punto siguiente.
+  - **AUTOTEST se auto-cierra**: al ganar/morir en modo autotest ahora llama `get_tree().quit()` (antes el `EndScreen` quedaba pausado eternamente → el proceso no salía nunca aunque el juego "terminara").
+  - **Runner externo con timeout DURO**: `GranjaMuerta/tools/run_test.ps1 -Test GM_X -TimeoutSec N`. Usa `Start-Process -PassThru`/`WaitForExit`; si se pasa, MATA el proceso y reporta FALLO con el log. Es el backstop definitivo (cubre el hilo congelado). Notas del entorno: el .exe de Godot (WinGet) retorna enseguida con `& $g` (hay que usar Start-Process), y Godot block-buffea stdout al redirigir (no ves nada hasta que sale).
+
+**Verificación 17.3** (solo lo relevante a este cambio, como pidió Lau): **SAVETEST OK**, **AUTOTEST VICTORY oleada 20** (kills 8450, nivel 17, oro 10532 — dif 1 sigue ganable con los escalones nuevos, la build llega a 8/10 sin romperse ni crashear) y, ya con el arnés arreglado, **ENEMYTEST OK** (34s). No se re-corrieron WEAPON/BOSS (irrelevantes a escalones; el fix de boot aplica igual a ellos).
+
+**Deuda 17.3**: WEAPONTEST/BOSSTEST no se re-corrieron esta sesión (deberían pasar con el fix de boot, verificar en la próxima). El watchdog in-engine no cubre el hilo congelado (por diseño lo cubre el runner externo).
 
 ## REPORTE FASE 15 (fondo crema fuera de los sprites del mapa — técnica nueva)
 
@@ -453,7 +471,40 @@ SESIÓN NUEVA — leé `FASES_CODE.md` y explorá el proyecto. Fase 16 — corre
 
 ---
 
+## MINI-FASES 17.x (balance — UNA POR SESIÓN, en orden. No mandar juntas: Code rinde mejor con una sola misión)
+
+**17.1 — EL SPAWN NO SUBIÓ (+ menos oro):**
+> SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN con dos partes ligadas: (A) en la Fase 16 se subió spawn_rate_mult 1.35→1.9, pero jugando NO se nota — sigue habiendo pocos enemigos. Diagnosticá si el multiplicador realmente se aplica en runtime (¿lo lee wave_manager? ¿otro valor lo pisa? ¿hay un tope de enemigos activos o del pool que lo limita antes de llegar al rate?). IMPORTANTE: la dificultad viene por CANTIDAD de enemigos, NO por daño — no toques el daño enemigo para nada. Mostrame números: enemigos spawneados por minuto en rondas 5, 10 y 15, antes y después del fix, y si el pool era el límite, agrandalo verificando FPS. Objetivo de feel: horda constante, el jugador rodeado en rondas medias. (B) Como habrá más enemigos, el jugador termina NADANDO en oro: bajá el oro por enemigo (gold_mult) para compensar — la XP déjala COMO ESTÁ, está bien. Objetivo: que el oro total por run quede parecido al actual aunque mates muchos más. Reportá oro total de una run automática antes/después. git commit. Arnés al final.
+
+**17.2 — LA META-ECONOMÍA REGALA TODO:**
+> SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: con los materiales de UNA run alcanzó para comprar TODOS los sectores de la casa — la meta-progresión debe durar 40-60 runs (ver CASA.md). Reescribí la economía meta en datos: bajá el drop de Materiales/Semillas/Reliquias por run (mostrame cuánto da una run promedio de dif 1) y subí la curva de costos de sectores/mejoras (cada nivel más caro, curva creciente). Objetivo: la primera run paga la reconstrucción de 1 sector y 1-2 mejoras baratas, no todo. Tabla de costos nueva en el reporte. git commit. Arnés + SAVETEST.
+
+**17.3 — MÁS ESCALONES DE CATEGORÍAS:**
+> SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: los escalones de categorías (2/4/6) se maxean muy fácil combinando armas+items. Ampliá a 5 escalones: 2/4/6/8/10 items, con bonus crecientes (los nuevos 8 y 10 son los poderosos — definilos por categoría siguiendo el espíritu de SINERGIAS.md, en datos). Actualizá la UI en todos lados donde se muestren escalones (barra de tienda, tooltips, panel Tab, popup didáctico). git commit. Arnés al final.
+
+**17.4 — PASADA DE CONSISTENCIA DE ITEMS (incluye reliquias de jefe):**
+> SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: hay items disparejos — algunos dan demasiado para su rareza y otros son inútiles. Casos reales del playtesting de Lau: un item ÉPICO daba +25% daño crítico y ganó la run solo ("botón de ganar"), y una RELIQUIA DE JEFE se percibía como que solo daba -2 de suerte (¿su efecto positivo no se aplica o no se muestra?). Hacé una auditoría comparativa: tabla de TODOS los artefactos Y las 7 reliquias de jefe con: rareza, stats/efectos que da (verificando que los efectos especiales REALMENTE se apliquen en runtime, no solo figuren en datos), costo, y un "valor por oro" calculado. Reglas de diseño a validar: (1) NINGÚN item individual puede ganar una run solo — los outliers tipo +25% crítico se reparten en escalones o se nerfean; (2) las RELIQUIAS DE JEFE deben ser claramente SUPERIORES a cualquier épico de tienda — son el premio por matar un jefe: si alguna se siente débil o su costo pesa más que su beneficio, proponé su buff; (3) todo item debe tener efecto + costo (nunca solo costo). Marcá los 10 más pasados y los 10 más flojos y proponé el ajuste de cada uno SIN implementarlo — Lau revisa la tabla y aprueba. Formato: tabla ordenada por desvío + sección aparte con las 7 reliquias verificadas una por una. git commit solo de la herramienta de auditoría.
+
+---
+
+## PROMPT FASE 18 — CARTAS DE ARTE POR CALIDAD (mandar en sesión nueva, SOLO cuando las 10 imágenes estén en referencias/)
+
+---
+
+SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: reemplazar los marcos de carta dibujados por código por las 10 PLANTILLAS DE ARTE que están en `referencias/`: `carta_comun/raro/epico/legendario.png` (artefactos, por rareza) y `carta_tierra/cobre/plata/oro/esmeralda/rubi.png` (armas, por rango). git commit "pre-fase-18" primero.
+
+1. **Integración**: recortá cada plantilla (mismo pipeline de fondo) y usala como fondo de la carta de tienda según el tipo: artefacto → marco de su rareza; arma → marco de su rango. El contenido (ícono del item, nombre, stats, precio, botones) se superpone ENCIMA en las zonas vacías.
+2. **Calibración por plantilla**: las 10 imágenes generadas no son pixel-perfect idénticas — creá un JSON de layout por plantilla (rect de la franja del nombre, rect del centro para el ícono, rect de la banda inferior) calibrado mirando cada imagen, así el texto nunca pisa los adornos del marco. Si alguna plantilla tiene proporciones muy distintas, escalala al tamaño estándar de carta.
+3. **Conservá** los badges de tipo (⚔/✦/◈) y el indicador de Enfermedad ☠ encima del marco nuevo. El número de rango en esquina puede quedar si no choca con los adornos — decidí mirándolo y mostrame ambas opciones en captura.
+4. **Alcance**: tienda con marcos completos. Para el panel Tab y la colección usá los mismos marcos escalados si se leen bien; si a tamaño mini se empastan, mantené ahí el estilo simple actual y decímelo.
+5. Al terminar: capturas de una tienda con calidades mezcladas (mínimo: un común, un raro, un arma Cobre y un arma Rubí) + arnés + SAVETEST. Nada más — esta fase no toca balance, spawns ni ningún otro sistema.
+
+---
+
 ## RECORDATORIOS PARA FASES FUTURAS
+
+- **Meta-economía por dificultad** (nota de Code en 17.2): los Materiales no escalan con la dificultad. Agregar knob: +15% de drops meta por nivel de dificultad — así subir de dif rinde también en la casa, no solo en desbloqueos. Micro-tarea para una fase futura.
+- Si el arranque meta se siente lento jugando: subir `mat_per_wave_slope` un toque.
 
 - **COLA DE ARTE que falta** (lo que hay que generar/subir a `referencias/` para cerrar el juego visualmente; el pipeline ya está listo — es agregar la hoja a `data/art_manifest.json` y correr `python tools/prepare_assets.py --fase11`):
   1. **Cerveza**: ya tiene ícono hecho en Canva (`PROMPTS_CANVA.md`) pero NO está en el repo. Subirlo a `assets/iconos/artefacto_cerveza.png` y listo.
