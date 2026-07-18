@@ -20,7 +20,7 @@
 
   { "id": "hinchado", "name": "Hinchado", "behavior": "bloated", "from_diff": 3, "weight": 0.5,
     "max_hp": 32, "speed": 44, "contact_damage": 8, "xp_value": 2, "gold_value": 2, "size": 15, "color": "#7ca030",
-    "toxic_radius": 72, "toxic_dps": 10, "toxic_duration": 2.0 },
+    "toxic_radius": 132, "toxic_dps": 10, "toxic_duration": 2.6 },
 
   { "id": "chancho_blindado", "name": "Chancho blindado", "behavior": "armored", "from_diff": 3, "weight": 0.4,
     "max_hp": 55, "speed": 58, "contact_damage": 14, "xp_value": 3, "gold_value": 2, "size": 16, "color": "#8a8a92",
