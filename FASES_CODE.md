@@ -433,6 +433,26 @@ MISMA MISIÓN, tres defectos que quedaron (evidencia en capturas de Lau). Commit
 
 ---
 
+## PROMPT FASE 16 (cuarto playtesting: UX de tienda + balance + desbloqueos + fondos blancos restantes)
+
+---
+
+SESIÓN NUEVA — leé `FASES_CODE.md` y explorá el proyecto. Fase 16 — correcciones del cuarto playtesting. git commit "pre-fase-16", uno por punto. Arnés + SAVETEST al final.
+
+0. **BLOQUEANTE — CON 6 ARMAS NO SE PUEDE CONTINUAR**: al comprar 6 armas (el máximo), la lista "TUS ARMAS (vender/combinar)" crece y TAPA los botones Reroll y Siguiente ronda. Arreglo: layout de tienda que garantice que Reroll/Siguiente ronda estén SIEMPRE visibles y clickeables sin importar cuántas armas/items tengas (barra de acciones fija abajo, o la lista de armas con scroll propio). Reproducí con 6 armas + inventario lleno y confirmá el flujo.
+1. **ITEMS Y ARMAS SIN FOTO en la tienda**: quedan algunos con placeholder. Corré el chequeo de integridad (`GM_INTEGRITY`) y listá exactamente cuáles no tienen ícono; los que tengan hoja en `referencias/` ya generada, integralos; los que no, dejá placeholder digno y reportá la lista para que Lau los genere.
+2. **REDISEÑO DE LA CARTA — el número se superpone con el nombre + la calidad no se lee**: (a) dale al nombre su propia franja/caja reservada arriba, que nunca se pise con el número de esquina; (b) la calidad tiene que gritar más que un numerito — hacé que el MARCO ENTERO de la carta cambie según calidad/rango: color de borde + textura/adorno distinto por nivel (común: papel simple; raro: borde azul; épico: borde violeta con esquinas ornamentadas; legendario: borde dorado brillante; y para armas el color por rango Tierra→Rubí). Que de un vistazo, sin leer, sepas la calidad. Capturas de una tienda con calidades mezcladas.
+3. **DIFERENCIAR ARMA vs ITEM en la tienda**: al mirar/comprar no se distingue si es arma o artefacto. Agregá un distintivo claro: un ícono/etiqueta de tipo en la carta (ej. esquina con símbolo de arma vs de artefacto) y colores de acento distintos. Que comprar un arma se sienta distinto a comprar un item.
+4. **FALTAN ENEMIGOS — mapa vacío, sobre todo en peleas de jefe**: el problema NO es daño, es CANTIDAD. Subí la densidad de spawn (empezá +40% sobre el valor actual y ajustá), y durante las rondas de JEFE que la horda de fondo NO baje tanto (hoy queda casi vacío). Objetivo: que nunca se sienta solo el mapa. Valores en datos; corré la run automática para confirmar que sigue estable.
+5. **PANEL DE ATRIBUTOS — "1 item equipado" no dice CUÁLES**: al ver una categoría (ej. Preciso), listá los items/armas concretos que la aportan, no solo el conteo. Hover o expandible.
+6. **RADIO DE VENENO DEL ÉLITE GORDO (Hinchado) muy chico**: agrandá el área tóxica que deja al morir — que se sienta la amenaza de "matarlo lejos". Valor en datos.
+7. **PRECIOS POR CALIDAD**: los legendarios/alta calidad están baratos. Reescribí la fórmula de precio para que escale fuerte con rareza/rango: común barato → legendario MUY caro (y rango Rubí carísimo). Reportá la tabla nueva.
+8. **DESBLOQUEOS DE DIFICULTAD ROTOS — gané 20 rondas y no desbloqueé nada**: diagnosticá por qué ganar no desbloqueó la dif siguiente para ese personaje (¿no se llama al desbloqueo al ganar? ¿no persiste?). Arreglá. Y en la pantalla de selección, ENCIMA de cada dificultad poné cómo se consigue ("Ganá dif 2 con este personaje para desbloquear dif 3") y marcá visualmente bloqueada/desbloqueada.
+9. **FONDOS BLANCOS RESTANTES (solo los que fallan)**: la mayoría de sprites quedaron impecables y las vallas/piso están bien — NO los toques. Corré la auditoría de borde crema (la de Fase 15) sobre TODOS los sprites, listá solo los que todavía tienen crema, y aplicá la técnica ganadora (flood-fill + bolsillos interiores) SOLO a esos. Hoja de contactos únicamente con los reparados, sobre fondo oscuro, para que Lau apruebe.
+10. Al terminar: arnés + SAVETEST + capturas de: tienda con 6 armas (botones visibles), cartas rediseñadas por calidad, panel de atributos con items listados, pantalla de dificultades con requisitos, y la hoja de contactos de sprites reparados.
+
+---
+
 ## RECORDATORIOS PARA FASES FUTURAS
 
 - **COLA DE ARTE que falta** (lo que hay que generar/subir a `referencias/` para cerrar el juego visualmente; el pipeline ya está listo — es agregar la hoja a `data/art_manifest.json` y correr `python tools/prepare_assets.py --fase11`):
