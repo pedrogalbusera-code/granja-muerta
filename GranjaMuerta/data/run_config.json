@@ -10,6 +10,8 @@
  "_balance_f16_comment": "4to playtest (Fase 16): el mapa se sentía vacío, sobre todo en jefes. spawn_rate_mult 1.35->1.9 (+40% densidad). boss_horde_interval_mult: cuánto se estira el intervalo de la horda de fondo en rondas de JEFE (era hardcode 2.2, casi vaciaba el mapa; ahora 1.25 -> horda densa también con el jefe).",
  "spawn_rate_mult": 1.9,
  "boss_horde_interval_mult": 1.25,
+ "_rarity_price_comment": "F16-7: multiplicador de precio por RAREZA para artefactos e items (antes usaban precio plano de datos, por eso los legendarios salian baratos). Se aplica sobre el price base -> comun barato, legendario MUY caro.",
+ "rarity_price_mult": { "common": 1.0, "rare": 1.7, "epic": 3.0, "legendary": 5.5, "boss_relic": 5.5 },
  "enemy_damage_mult": 1.15,
  "boss_damage_mult": 1.25,
  "boss_speed_mult": 1.15,

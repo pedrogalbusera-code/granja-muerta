@@ -361,10 +361,16 @@ func _price(slot) -> int:
 		"weapon":
 			base = float(slot["def"].get("price", 20)) * GameData.rank_price_mult(slot["rank"])
 		"artifact":
-			base = float(slot["def"].get("price", 20))
+			# F16-7: escala fuerte con la RAREZA (antes precio plano -> legendarios baratos).
+			base = float(slot["def"].get("price", 20)) * _rarity_price_mult(slot["def"].get("rarity", "common"))
 		_:
-			base = float(slot["item"].get("price", 10))
+			base = float(slot["item"].get("price", 10)) * _rarity_price_mult(slot["item"].get("rarity", "common"))
 	return maxi(1, int(round(base * (1.0 - discount / 100.0))))
+
+## F16-7: multiplicador de precio por rareza (en datos: rarity_price_mult).
+func _rarity_price_mult(rarity: String) -> float:
+	var m: Dictionary = GameData.run_config.get("rarity_price_mult", {})
+	return float(m.get(rarity, 1.0))
 
 # ---------- UI: slots ----------
 

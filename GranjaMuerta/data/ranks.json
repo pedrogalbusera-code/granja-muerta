@@ -4,7 +4,8 @@
   "names": ["Tierra", "Cobre", "Plata", "Oro", "Esmeralda", "Rubí"],
   "colors": ["#8a5a2b", "#d17b2a", "#9aa0aa", "#e8c020", "#30c060", "#e03030"],
   "multipliers": [0.7, 1.0, 1.35, 1.8, 2.4, 3.2],
-  "price_mult": [0.6, 1.0, 1.6, 2.5, 3.8, 5.5],
+  "_price_mult_comment": "F16-7: precio por RANGO reescalado para que la alta calidad cueste fuerte. Tierra->Rubi 0.5..9.0 (antes 0.6..5.5): un Rubi es una inversion real, no una ganga.",
+  "price_mult": [0.5, 1.0, 1.8, 3.2, 5.5, 9.0],
 
   "wheel": {
     "_comment": "center = clamp((level-1 + luck*luck_to_level) * center_per_level, 0, 5). Campana gaussiana de sigma sobre los 6 rangos. unlock_level bloquea rangos altos al principio.",
