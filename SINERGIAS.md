@@ -4,9 +4,9 @@ Regla de oro: **ningún item, arma o vestimenta existe suelto**. Todo pertenece 
 
 ## 1. CATEGORÍAS (los hilos que conectan todo)
 
-Cada arma, artefacto y pieza de vestimenta tiene 1-2 categorías. Bonus escalonados por cantidad de items de la misma categoría equipados: **2 / 4 / 6 items → bonus creciente**.
+Cada arma, artefacto y pieza de vestimenta tiene 1-2 categorías. Bonus escalonados por cantidad de items de la misma categoría equipados: **2 / 4 / 6 / 8 / 10 items → bonus creciente**. Los escalones 8 y 10 son los "poderosos": el 8 suma una stat de firma de la categoría y el 10 desata el pago que define la build (todo con su costo creciendo en paralelo).
 
-| Categoría | Identidad | Bonus típico (2/4/6) | Contra (siempre hay un costo) |
+| Categoría | Identidad | Bonus típico (2/4/6, más 8/10 poderosos) | Contra (siempre hay un costo) |
 |---|---|---|---|
 | GRANJA | herramientas, overol, espantapájaros | +Cosecha, +Daño melee | -Esquiva |
 | VICIOS | cerveza, porro, cigarrillo, revista | +Daño %, +Robo de salud | +Enfermedad |

@@ -742,8 +742,9 @@ func _refresh_slot(i: int) -> void:
 
 # ---------- Panel de detalle (hover) ----------
 
-## Categoría en simple (Fase 12): "Suma PRECISO (escalones 2/4/6)" por cada una.
+## Categoría en simple (Fase 12): "Suma PRECISO (escalones 2/4/6/8/10)" por cada una.
 ## Se sacó el detalle de escalón/nivel — confunde; se entiende jugando.
+## Los escalones salen de los tiers en datos (F-nueva: se ampliaron a 5: 2/4/6/8/10).
 func _category_lines(cats: Array) -> String:
 	if cats.is_empty():
 		return ""
