@@ -51,6 +51,10 @@ var _icons: Array = []          # TextureRect por slot (ícono del arma)
 var _illness_marks: Array = []  # Label ☠ por slot (marca de Enfermedad)
 var _rank_labels: Array = []    # [tl, br] por slot: número de rango en las esquinas
 var _papers: Array = []         # TextureRect del papel por slot
+var _ornaments: Array = []      # [4 Labels] adornos de esquina por slot
+var _type_badges: Array = []    # Label del tipo (arma/artefacto/item) por slot
+var _header_styles: Array = []  # StyleBoxFlat de la franja del nombre por slot
+var _inner_styles: Array = []   # StyleBoxFlat del 2do filete interno por slot
 
 var _detail: RichTextLabel      # panel de detalle (hover, funciona en pausa)
 
@@ -95,8 +99,8 @@ func _build_tier_popup() -> void:
 
 ## Mini-popup didáctico de 2 seg cuando se activa un escalón (visible en la tienda).
 func _on_tier_popup(text: String) -> void:
-	if _tier_popup == null:
-		return
+	if _tier_popup == null or OS.has_environment("GM_SHOT"):
+		return   # en capturas el popup se congela (árbol pausado) y ensucia la foto
 	_tier_popup.text = text
 	_tier_popup.modulate = Color(0.7, 1.0, 0.5, 1.0)
 	_tier_popup.visible = true
@@ -380,10 +384,8 @@ func _make_rank_label() -> Label:
 ## rango en las esquinas (arriba-izq y abajo-der invertido, como un naipe real).
 func _build_slots() -> void:
 	for i in MAX_SLOTS:
-		var panel := Control.new()      # Control (no PanelContainer): los números
-		panel.custom_minimum_size = Vector2(CARD_W, CARD_H)   # van anclados a las ESQUINAS
-		# SHRINK: sin esto el HBox estira la carta a todo el alto de la tienda
-		# (el PanelContainer viejo se ajustaba solo a su contenido).
+		var panel := Control.new()      # Control (no PanelContainer): numeros y franja
+		panel.custom_minimum_size = Vector2(CARD_W, CARD_H)
 		panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -391,22 +393,20 @@ func _build_slots() -> void:
 		panel.mouse_entered.connect(func(): _on_slot_hover(idx))
 		panel.mouse_exited.connect(func(): _on_slot_hover(-1))
 
-		# Papel del naipe (manchas, bordes gastados, marco entintado).
+		# Papel del naipe.
 		var paper := TextureRect.new()
 		paper.texture = CARD_TEX
-		# IGNORE_SIZE o el mínimo del TextureRect sería la textura entera (336x420)
-		# y la carta se desbordaría sobre el resto de la tienda.
 		paper.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		paper.stretch_mode = TextureRect.STRETCH_SCALE
 		paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_child(paper)
 
-		# Filete del color del rango/rareza (acompaña al número, como pidió ESTILO.md).
+		# MARCO por calidad (F16-2b): filete grueso del color de rango/rareza.
 		var filete := Panel.new()
 		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0, 0, 0, 0)         # el papel se ve a través
-		style.set_border_width_all(4)              # grueso: el color de rango/rareza tiene que LEERSE
+		style.bg_color = Color(0, 0, 0, 0)
+		style.set_border_width_all(4)
 		style.border_color = Color(0.4, 0.4, 0.4)
 		style.set_corner_radius_all(10)
 		filete.add_theme_stylebox_override("panel", style)
@@ -416,39 +416,97 @@ func _build_slots() -> void:
 		filete.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_child(filete)
 
-		# Números de rango en las esquinas (el de abajo, invertido).
-		# Anclas por defecto (arriba-izq) + position a mano: con PRESET_BOTTOM_RIGHT
-		# el offset y la rotación se peleaban y el número salía disparado afuera.
-		var rank_tl := _make_rank_label()
-		rank_tl.position = Vector2(16, 21)   # centrado en el recuadro impreso del papel
-		panel.add_child(rank_tl)
-		var rank_br := _make_rank_label()
-		rank_br.rotation = PI                       # invertido, como el naipe de truco
-		rank_br.position = Vector2(CARD_W - 16, CARD_H - 21)
-		panel.add_child(rank_br)
-		_rank_labels.append([rank_tl, rank_br])
+		# 2do filete interno: solo se enciende en epico/legendario (marco doble).
+		var inner := Panel.new()
+		var inner_style := StyleBoxFlat.new()
+		inner_style.bg_color = Color(0, 0, 0, 0)
+		inner_style.set_border_width_all(2)
+		inner_style.border_color = Color(0, 0, 0, 0)
+		inner_style.set_corner_radius_all(8)
+		inner.add_theme_stylebox_override("panel", inner_style)
+		inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		inner.offset_left = 8; inner.offset_top = 8
+		inner.offset_right = -8; inner.offset_bottom = -8
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(inner)
+		_inner_styles.append(inner_style)
 
+		# Adornos de esquina: solo epico/legendario. Que la calidad GRITE.
+		var orns: Array = []
+		for _c in 4:
+			var o := Label.new()
+			o.add_theme_font_size_override("font_size", 16)
+			o.add_theme_color_override("font_outline_color", Color(0.98, 0.95, 0.86))
+			o.add_theme_constant_override("outline_size", 2)
+			o.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			o.visible = false
+			o.z_index = 3
+			panel.add_child(o)
+			orns.append(o)
+		orns[0].position = Vector2(9, 5)
+		orns[1].position = Vector2(CARD_W - 25, 5)
+		orns[2].position = Vector2(9, CARD_H - 28)
+		orns[3].position = Vector2(CARD_W - 25, CARD_H - 28)
+		_ornaments.append(orns)
+
+		# HEADER: FRANJA del nombre (F16-2a). El nombre no se pisa con el badge (izq)
+		# ni con el numero de rango (der): ambos van en los extremos reservados.
+		var header := Panel.new()
+		var hstyle := StyleBoxFlat.new()
+		hstyle.bg_color = Color(0.18, 0.14, 0.10, 0.92)
+		hstyle.set_corner_radius_all(6)
+		hstyle.set_border_width_all(0)
+		header.add_theme_stylebox_override("panel", hstyle)
+		header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		header.offset_left = 9; header.offset_right = -9
+		header.offset_top = 9; header.offset_bottom = 49   # franja de 40px (2 lineas)
+		header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(header)
+		_header_styles.append(hstyle)
+
+		var name_l := Label.new()
+		name_l.add_theme_font_size_override("font_size", 12)
+		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name_l.clip_text = true
+		name_l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		name_l.offset_left = 21; name_l.offset_right = -19
+		name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		header.add_child(name_l)
+
+		# Badge de TIPO (F16-3): arma vs artefacto vs item, esquina sup-izq.
+		var type_badge := Label.new()
+		type_badge.add_theme_font_size_override("font_size", 15)
+		type_badge.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		type_badge.add_theme_constant_override("outline_size", 3)
+		type_badge.position = Vector2(3, 5)
+		type_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		header.add_child(type_badge)
+		_type_badges.append(type_badge)
+
+		# Emblema de rango (numero) / rareza (pip) en la esquina sup-der.
+		var rank_l := _make_rank_label()
+		rank_l.add_theme_font_size_override("font_size", 17)
+		rank_l.z_index = 2
+		rank_l.position = Vector2(CARD_W - 34, 12)
+		panel.add_child(rank_l)
+		_rank_labels.append([rank_l])
+
+		# BODY: todo lo demas, debajo de la franja del nombre.
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 2)
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		# Márgenes: dejan libres las esquinas de los números.
 		v.offset_left = 13; v.offset_right = -13
-		v.offset_top = 24; v.offset_bottom = -9
+		v.offset_top = 54; v.offset_bottom = -9
 		panel.add_child(v)
 
-		var name_l := Label.new()
-		name_l.add_theme_font_size_override("font_size", 14)
-		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		v.add_child(name_l)
-
-		# Marca de ENFERMEDAD (F10-7): calavera + texto en verde enfermizo.
 		var ill_l := Label.new()
 		ill_l.add_theme_font_size_override("font_size", 12)
 		ill_l.add_theme_color_override("font_color", Color(0.55, 0.8, 0.3))
 		ill_l.text = "☠ Enfermedad"
+		ill_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ill_l.visible = false
 		ill_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(ill_l)
@@ -460,7 +518,6 @@ func _build_slots() -> void:
 		sub_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(sub_l)
 
-		# Ícono del arma (figura central); placeholder si no hay hoja.
 		var icon := TextureRect.new()
 		icon.custom_minimum_size = Vector2(0, 44)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -505,6 +562,58 @@ func _build_slots() -> void:
 		_lock_buttons.append(lock_b)
 		_icons.append(icon)
 		_illness_marks.append(ill_l)
+
+## Aplica el MARCO por calidad (F16-2b/3): borde + grosor + 2do filete + adornos +
+## tinte de la franja + badge de tipo. `level` 0..3 escala la riqueza visual.
+func _style_card(i: int, kind: String, color: Color, level: int) -> void:
+	var style: StyleBoxFlat = _slot_styles[i]
+	var inner: StyleBoxFlat = _inner_styles[i]
+	var hstyle: StyleBoxFlat = _header_styles[i]
+	var orns: Array = _ornaments[i]
+	style.border_color = color
+	style.set_border_width_all(3 + level)
+	inner.border_color = color if level >= 2 else Color(0, 0, 0, 0)
+	var tint := Color(color.r, color.g, color.b).darkened(0.62)
+	tint.a = 0.92
+	hstyle.bg_color = tint
+	hstyle.border_color = color
+	hstyle.set_border_width_all(0 if level == 0 else 2)
+	_name_labels[i].add_theme_color_override("font_color", color.lightened(0.45))
+	var glyph := "" if level < 2 else ("❖" if level >= 3 else "◆")
+	for o in orns:
+		o.visible = glyph != ""
+		if glyph != "":
+			o.text = glyph
+			o.add_theme_color_override("font_color", color)
+	var badge: Label = _type_badges[i]
+	badge.text = _type_badge_glyph(kind)
+	badge.add_theme_color_override("font_color", _type_badge_color(kind))
+
+func _type_badge_glyph(kind: String) -> String:
+	match kind:
+		"weapon": return "⚔"
+		"artifact": return "✦"
+		_: return "◈"
+
+## Color de acento por tipo (F16-3): comprar un arma se siente distinto a un item.
+func _type_badge_color(kind: String) -> Color:
+	match kind:
+		"weapon": return Color(0.95, 0.55, 0.40)
+		"artifact": return Color(0.70, 0.60, 1.0)
+		_: return Color(0.72, 0.85, 0.45)
+
+func _weapon_level(rank: int) -> int:
+	if rank >= 6: return 3
+	if rank == 5: return 2
+	if rank >= 3: return 1
+	return 0
+
+func _rarity_level(rarity: String) -> int:
+	match rarity:
+		"legendary", "boss_relic": return 3
+		"epic": return 2
+		"rare": return 1
+		_: return 0
 
 ## Panel de detalle: se llena al pasar el mouse (event-driven, funciona con el
 ## juego pausado, a diferencia de los tooltips nativos que usan un timer).
@@ -555,7 +664,8 @@ func _refresh_slot(i: int) -> void:
 		_buy_buttons[i].disabled = true
 		lock_b.disabled = true
 		lock_b.button_pressed = false
-		style.border_color = Color(0.3, 0.3, 0.3)
+		_style_card(i, "", Color(0.4, 0.4, 0.4), 0)
+		_type_badges[i].text = ""
 		icon.texture = null
 		ill_l.visible = false
 		_set_rank_corners(i, 0)
@@ -573,9 +683,8 @@ func _refresh_slot(i: int) -> void:
 		var def: Dictionary = slot["def"]
 		var rank: int = slot["rank"]
 		var col := _card_color(GameData.rank_color(rank))
-		style.border_color = col
+		_style_card(i, "weapon", col, _weapon_level(rank))   # marco por RANGO (Tierra->Rubi)
 		_name_labels[i].text = str(def.get("name", "?"))
-		_name_labels[i].add_theme_color_override("font_color", col)
 		_set_rank_corners(i, rank)
 		# F10-6: tipo de arma + atributo principal (NO el rango: ya lo da el color).
 		var dmg := int(round(float(def.get("damage", 0)) * GameData.rank_mult(rank) * float(GameData.run_config.get("weapon_damage_mult", 1.0))))
@@ -596,11 +705,10 @@ func _refresh_slot(i: int) -> void:
 		var adef: Dictionary = slot["def"]
 		var rarity: String = adef.get("rarity", "common")
 		var col: Color = _card_color(RARITY_COLOR.get(rarity, Color.WHITE))
-		style.border_color = col
+		_style_card(i, "artifact", col, _rarity_level(rarity))   # marco por RAREZA
 		_name_labels[i].text = str(adef.get("name", "?"))
-		_name_labels[i].add_theme_color_override("font_color", col)
-		# Artefactos: RAREZA, no rango -> pip de color en la esquina en vez de número.
-		_set_corner_emblem(i, _rarity_emblem(rarity), col)
+		# Artefactos: RAREZA, no rango -> pip de color en la esquina en vez de numero.
+		_set_corner_emblem(i, _rarity_emblem(rarity), col.lightened(0.4))
 		var acats: Array = adef.get("categories", [])
 		_sub_labels[i].text = "Artefacto · " + RARITY_NAME.get(rarity, rarity)
 		_sub_labels[i].add_theme_color_override("font_color", col)
@@ -615,10 +723,9 @@ func _refresh_slot(i: int) -> void:
 		var item: Dictionary = slot["item"]
 		var rarity: String = item.get("rarity", "common")
 		var col: Color = _card_color(RARITY_COLOR.get(rarity, Color.WHITE))
-		style.border_color = col
+		_style_card(i, "item", col, _rarity_level(rarity))   # mejora de stats
 		_name_labels[i].text = str(item.get("name", "?"))
-		_name_labels[i].add_theme_color_override("font_color", col)
-		_set_corner_emblem(i, _rarity_emblem(rarity), col)
+		_set_corner_emblem(i, _rarity_emblem(rarity), col.lightened(0.4))
 		var cats2: Array = item.get("categories", [])
 		_sub_labels[i].text = RARITY_NAME.get(rarity, rarity)
 		_sub_labels[i].add_theme_color_override("font_color", col)
@@ -943,7 +1050,7 @@ func _set_corner_emblem(i: int, text: String, color: Color) -> void:
 ## Compat: el rango de un arma va como número de esquina.
 func _set_rank_corners(i: int, rank: int) -> void:
 	if rank > 0:
-		_set_corner_emblem(i, str(rank), _card_color(GameData.rank_color(rank)))
+		_set_corner_emblem(i, str(rank), _card_color(GameData.rank_color(rank)).lightened(0.4))
 	else:
 		_set_corner_emblem(i, "", Color.WHITE)
 

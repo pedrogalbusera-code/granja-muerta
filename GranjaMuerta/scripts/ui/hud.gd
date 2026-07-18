@@ -37,7 +37,9 @@ func _ready() -> void:
 	EventBus.event_started.connect(func(n): _show_message("¡%s!" % n, Color(0.7, 0.85, 1.0), false))
 # La reliquia de jefe ahora usa el popup rico de pickup_notice (foto + qué suma),
 # igual que los drops de élite. Ya no duplicamos con un mensaje central.
-	EventBus.tier_activated.connect(func(t): _show_message(t, Color(0.7, 1.0, 0.5), false, 2.0))
+	EventBus.tier_activated.connect(func(t):
+		if OS.has_environment("GM_SHOT"): return   # en capturas el banner se congela (pausa)
+		_show_message(t, Color(0.7, 1.0, 0.5), false, 2.0))
 	EventBus.pickup_notice.connect(_on_pickup_notice)
 	_build_pickup_popup()
 	EventBus.wave_started.connect(func(_n, _t): _reset_fps())
