@@ -106,6 +106,41 @@ func _screenshot_run() -> void:
 		print("SHOT shop saved")
 		get_tree().quit()
 		return
+	# GM_SHOP6 (Fase 16-0/2/3): tienda con las 6 armas equipadas (máximo) + slots de
+	# calidades/tipos mezclados. Verifica: barra Reroll/Siguiente SIEMPRE visible con
+	# la lista llena (P0), cartas rediseñadas por calidad (P2) y arma-vs-item (P3).
+	if OS.has_environment("GM_SHOP6") and GameState.player != null:
+		GameState.add_gold(9999)
+		var wpool: Array = GameData.weapons.filter(func(w): return not bool(w.get("character_weapon", false)))
+		var rk := [1, 2, 3, 4, 5, 6]
+		for j in range(mini(6, wpool.size())):
+			GameState.player.add_weapon(str(wpool[j]["id"]), rk[j])
+		GameState.player.refresh_synergies()
+		var mkw := func(id, rank): return {"type": "weapon", "id": id, "rank": rank, "def": GameData.weapon_def(id)}
+		var pick_art := func(rar):
+			var s: Array = GameData.artifacts.filter(func(a): return a.get("rarity", "common") == rar and not Artifacts.owns(a["id"]))
+			return {"type": "artifact", "def": s[0]} if not s.is_empty() else null
+		var specs: Array = []
+		# arma rango Tierra(1) + arma rango Rubí(6): rango por color/marco
+		specs.append(mkw.call(str(wpool[0]["id"]), 1))
+		specs.append(mkw.call(str(wpool[min(1, wpool.size() - 1)]["id"]), 6))
+		# un item (stats) común + un artefacto épico + uno legendario: rarezas + tipo
+		if not GameData.shop_items.is_empty():
+			specs.append({"type": "item", "item": (GameData.shop_items[0] as Dictionary).duplicate(true)})
+		for rar in ["epic", "legendary", "rare"]:
+			var art = pick_art.call(rar)
+			if art != null and specs.size() < 5:
+				specs.append(art)
+		get_tree().paused = true
+		shop.force_open(specs)
+		shop._refresh_weapons_panel()
+		await get_tree().create_timer(0.4).timeout
+		for _i in 3:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_SHOT"))
+		print("SHOT shop6 saved (armas=%d slots=%d)" % [GameState.player.weapons.size(), specs.size()])
+		get_tree().quit()
+		return
 	# GM_ORBIT (Fase 15-A2 punto 3): el jugador orbita PEGADO a la cerca este y se
 	# guarda una secuencia de frames -> GIF. Prueba: la cerca SIEMPRE nítida al mover
 	# la cámara (snap a texel). GM_SHOT es el prefijo; se guardan GM_SHOT_00..N.png.

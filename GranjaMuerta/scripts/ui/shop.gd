@@ -815,10 +815,23 @@ func _build_weapons_panel() -> void:
 	vbox.add_child(_weapons_title)
 	vbox.move_child(_weapons_title, vbox.get_child_count() - 2)   # antes de BottomBar
 
+	# F16-0 BLOQUEANTE: con 6 armas la lista crecía y EMPUJABA fuera del panel a la
+	# barra Reroll/Siguiente (panel de alto fijo, VBox sin scroll). Fix: la lista va
+	# dentro de un ScrollContainer que se lleva el espacio SOBRANTE (EXPAND_FILL) y
+	# scrollea internamente; BottomBar queda como último hijo FIJO -> siempre visible
+	# y clickeable sin importar cuántas armas/items tengas.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_FILL
+	scroll.custom_minimum_size = Vector2(0, 40)   # nunca colapsa del todo
+	vbox.add_child(scroll)
+	vbox.move_child(scroll, vbox.get_child_count() - 2)          # antes de BottomBar
+
 	_weapons_box = VBoxContainer.new()
 	_weapons_box.add_theme_constant_override("separation", 3)
-	vbox.add_child(_weapons_box)
-	vbox.move_child(_weapons_box, vbox.get_child_count() - 2)     # antes de BottomBar
+	_weapons_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_weapons_box)
 
 func _refresh_weapons_panel() -> void:
 	for c in _weapons_box.get_children():
