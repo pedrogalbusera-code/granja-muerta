@@ -42,6 +42,13 @@ func _ready() -> void:
 		_open_collection()
 		overlay.visible = false
 		call_deferred("_on_play")
+	# Arnés de arena (17.3): ENEMY/WEAPON/BOSS/FPS test corren DENTRO de la arena
+	# (arena._ready los dispara), pero nada navegaba House→Main para ellos → el juego
+	# se quedaba clavado en la pantalla de la casa para siempre (el "cuelgue de 2 horas").
+	# Ahora se auto-arrancan como el AUTOTEST: entran directo a la arena con los defaults.
+	elif OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_FPSTEST"):
+		overlay.visible = false
+		call_deferred("_on_play")
 	# GM_CODEX (Fase 11): abre la COLECCIÓN y guarda una captura de las fichas.
 	# GM_CODEX_ALL=1 descubre todo primero (si no, solo se ven las fichas "?").
 	if OS.has_environment("GM_CODEX"):

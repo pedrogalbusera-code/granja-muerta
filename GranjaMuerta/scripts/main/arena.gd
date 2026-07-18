@@ -63,9 +63,31 @@ func _fit_camera() -> void:
 
 const WEAPON_SCENE_TEST := preload("res://scenes/weapons/Weapon.tscn")
 
+## Watchdog del arnés (17.3): ningún test puede colgarse. Si un test no llegó a su
+## get_tree().quit() en TEST_TIMEOUT_SEC, imprime FALLO con el estado del pool y aborta
+## con código != 0. El timer ignora pausa y time_scale, así que corre pase lo que pase
+## (mientras el hilo principal no esté 100% bloqueado; para eso está el kill externo del
+## runner tools/run_test.ps1). Devuelve false para poder cortar el test si ya expiró.
+var _test_timed_out: bool = false
+const TEST_TIMEOUT_SEC := 600.0   # 10 min duros por test de arena (override: GM_TEST_TIMEOUT segundos)
+
+func _arm_test_watchdog(tname: String) -> void:
+	_test_timed_out = false
+	var secs := TEST_TIMEOUT_SEC
+	if OS.has_environment("GM_TEST_TIMEOUT"):
+		secs = maxf(1.0, float(OS.get_environment("GM_TEST_TIMEOUT")))
+	var wd := get_tree().create_timer(secs, true, false, true)
+	wd.timeout.connect(func() -> void:
+		_test_timed_out = true
+		push_error("%s TIMEOUT tras %ds — el test se colgó (no llegó a quit)" % [tname, int(secs)])
+		print("%s TIMEOUT active=%d avail=%d total=%d" % [tname, EnemyPool.active_count(), EnemyPool.available_count(), EnemyPool.total_count()])
+		print("%s FALLO" % tname)
+		get_tree().quit(1))
+
 ## Equipa cada arma, dispara sus hooks (ataque, per_round, per_rank) y verifica
 ## que no rompe nada ni deja el pool sucio.
 func _run_weapon_test() -> void:
+	_arm_test_watchdog("WEAPONTEST")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var ok := true
@@ -97,6 +119,7 @@ func _run_weapon_test() -> void:
 const BOSS_SCENE_TEST := preload("res://scenes/actors/Boss.tscn")
 
 func _run_boss_test() -> void:
+	_arm_test_watchdog("BOSSTEST")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var ok := true
@@ -130,6 +153,7 @@ func _run_boss_test() -> void:
 ## Test de calidad: spawnea cada tipo, los mata y verifica que el pool no crece
 ## (sin leaks). Corré con GM_ENEMYTEST=1 --headless --fixed-fps 60.
 func _run_enemy_test() -> void:
+	_arm_test_watchdog("ENEMYTEST")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var base_total := EnemyPool.total_count()

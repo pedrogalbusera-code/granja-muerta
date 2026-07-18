@@ -24,8 +24,23 @@ func _ready() -> void:
 		level_up_menu.auto_test = true
 		shop.auto_test = true
 		EventBus.wave_started.connect(func(_n, _t): GameState.add_gold(180))
+		_arm_autotest_watchdog()
 	if OS.has_environment("GM_SHOT"):
 		call_deferred("_screenshot_run")
+
+## Watchdog del AUTOTEST (17.3): una run automática que no termina (jugador inmortal
+## que nunca llega a ganar, o un cuelgue) mataba el proceso 2 horas. Tope duro: si en
+## AUTOTEST_TIMEOUT_SEC no salió VICTORY/DIED, imprime FALLO con el estado y aborta.
+## Ignora pausa/time_scale (la tienda y el fin de ronda pausan el árbol).
+const AUTOTEST_TIMEOUT_SEC := 1200.0   # 20 min duros para una run completa headless
+func _arm_autotest_watchdog() -> void:
+	var wd := get_tree().create_timer(AUTOTEST_TIMEOUT_SEC, true, false, true)
+	wd.timeout.connect(func() -> void:
+		push_error("AUTOTEST TIMEOUT tras %ds — la run no terminó" % int(AUTOTEST_TIMEOUT_SEC))
+		print("AUTOTEST TIMEOUT wave=%d kills=%d gold=%d level=%d" % [
+			GameState.current_wave, GameState.kills, GameState.total_gold_earned, GameState.level])
+		print("AUTOTEST FALLO")
+		get_tree().quit(1))
 
 ## Captura de arena para las fotos de fase (dif por GM_DIFF, salida por GM_SHOT).
 ## Deja spawnear la horda, tira unos drops para el "resplandor" y guarda un PNG.
@@ -298,9 +313,19 @@ func _on_shop_continue() -> void:
 func _on_run_won() -> void:
 	if OS.has_environment("GM_AUTOTEST"):
 		print("AUTOTEST VICTORY wave=%d kills=%d gold=%d level=%d" % [GameState.current_wave, GameState.kills, GameState.total_gold_earned, GameState.level])
+		_autotest_quit()
+		return
 	end_screen.show_summary(true)
 
 func _on_player_died() -> void:
 	if OS.has_environment("GM_AUTOTEST"):
 		print("AUTOTEST DIED wave=%d kills=%d gold=%d level=%d" % [GameState.current_wave, GameState.kills, GameState.total_gold_earned, GameState.level])
+		_autotest_quit()
+		return
 	end_screen.show_summary(false)
+
+## 17.3: el AUTOTEST ahora se cierra solo al terminar la run (antes el EndScreen
+## quedaba pausado para siempre y el proceso colgaba hasta que lo mataran a mano).
+func _autotest_quit() -> void:
+	await get_tree().process_frame
+	get_tree().quit(0)
