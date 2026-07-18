@@ -22,6 +22,11 @@ var _elite_time: float = 0.0
 var _is_boss_wave: bool = false
 var _boss: Node = null
 var _cursed_wave: int = 0                 # dif 5+: ronda maldita (doble spawns/drops)
+# Instrumentación de densidad (GM_SPAWNLOG): spawns y pico de activos por ronda.
+var _spawned_this_wave: int = 0
+var _peak_active: int = 0
+var _peak_near: int = 0                    # pico de activos CERCA del jugador (rodeo real)
+const NEAR_RADIUS := 700.0                 # ~lo que se ve en pantalla alrededor del jugador
 
 func _ready() -> void:
 	_cfg = GameData.run_config
@@ -59,6 +64,9 @@ func _start_wave(n: int) -> void:
 	_to_spawn = 999999
 	_spawn_interval = _interval(n)
 	_spawn_timer = 0.0
+	_spawned_this_wave = 0
+	_peak_active = 0
+	_peak_near = 0
 	_elite_spawned = false
 	_elite_time = _wave_duration * 0.35
 	GameState.wave_time_left = _wave_duration
@@ -103,11 +111,31 @@ func _process(delta: float) -> void:
 		if _spawn_timer <= 0.0:
 			_spawn_group()
 			_spawn_timer = _current_interval()
+		_peak_active = maxi(_peak_active, EnemyPool.active_count())
+		if OS.has_environment("GM_SPAWNLOG"):
+			_peak_near = maxi(_peak_near, _count_near())
 	else:
 		_end_wave()
 
+## Activos dentro de NEAR_RADIUS del jugador (métrica de "rodeo", solo instrumentación).
+func _count_near() -> int:
+	if GameState.player == null:
+		return 0
+	var pp: Vector2 = GameState.player.global_position
+	var r2 := NEAR_RADIUS * NEAR_RADIUS
+	var n := 0
+	for e in EnemyPool.active_enemies():
+		if is_instance_valid(e) and pp.distance_squared_to(e.global_position) <= r2:
+			n += 1
+	return n
+
 func _end_wave() -> void:
 	_wave_active = false
+	if OS.has_environment("GM_SPAWNLOG"):
+		var t: float = maxf(0.001, _wave_time)
+		print("SPAWNLOG wave=%d dur=%.1fs spawned=%d rate=%.0f/min peak_active=%d peak_near=%d rate_mult=%.2f gold_acum=%d xp_lvl=%d" % [
+			GameState.current_wave, t, _spawned_this_wave, _spawned_this_wave / t * 60.0,
+			_peak_active, _peak_near, float(_cfg.get("spawn_rate_mult", 1.0)), GameState.total_gold_earned, GameState.level])
 	# Si la ronda de boss se acabó por tiempo con el jefe VIVO, el jefe se retira
 	# (no dropea Reliquia: había que matarlo). Ocultamos su barra.
 	if _is_boss_wave and is_instance_valid(_boss):
@@ -151,6 +179,7 @@ func _spawn_group() -> void:
 	if e.has("group"):
 		count = mini(int(e["group"]), maxi(1, _to_spawn))
 	_to_spawn -= count
+	_spawned_this_wave += count
 	var mods := _mods(GameState.current_wave, false)
 	var behavior := str(e.get("behavior", "walker"))
 	var base_pos := _spawn_pos_for(behavior)
@@ -165,6 +194,7 @@ func _spawn_elite() -> void:
 	if base.is_empty():
 		return
 	EnemyPool.spawn(base, _spawn_pos_for("walker"), _mods(GameState.current_wave, true))
+	_spawned_this_wave += 1
 
 func _weighted_enemy() -> Dictionary:
 	if _pool.is_empty():

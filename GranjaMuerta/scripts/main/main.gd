@@ -112,6 +112,31 @@ func _screenshot_run() -> void:
 		print("SHOT shop saved")
 		get_tree().quit()
 		return
+	# GM_WAVECAP=N (Fase 17): salta a la ronda N y deja construir la horda para
+	# capturar la densidad "rodeado" de una ronda media. Jugador quieto e inmortal.
+	if OS.has_environment("GM_WAVECAP") and GameState.player != null:
+		var wmw := get_node_or_null("World/SubViewport/Arena/WaveManager")
+		if wmw != null:
+			wmw._start_wave(int(OS.get_environment("GM_WAVECAP")))
+		GameState.player.current_hp = 999999.0
+		GameState.player.max_hp = 999999.0
+		await get_tree().create_timer(float(OS.get_environment("GM_WAIT")) if OS.has_environment("GM_WAIT") else 14.0).timeout
+		# Muestreo de FPS con la horda ya armada (verificación de perf).
+		var fmin := 9999.0
+		var fsum := 0.0
+		var samples := 90
+		for _s in samples:
+			await get_tree().process_frame
+			var f := Engine.get_frames_per_second()
+			fmin = minf(fmin, f)
+			fsum += f
+		for _i in 3:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_SHOT"))
+		print("SHOT wavecap saved (wave=%s activos=%d FPS min=%.0f avg=%.0f)" % [
+			OS.get_environment("GM_WAVECAP"), EnemyPool.active_count(), fmin, fsum / samples])
+		get_tree().quit()
+		return
 	# GM_BOSSCAP (Fase 16-4): salta a una ronda de JEFE y deja construir la horda de
 	# fondo para capturar que el mapa NO queda vacío durante el jefe.
 	if OS.has_environment("GM_BOSSCAP") and GameState.player != null:
