@@ -143,6 +143,22 @@
         "rayo_reductor",
         "microondas"
       ]
+    },
+    "armas personaje.jpg": {
+      "dilate": 8,
+      "_nota": "F16-1: 10 armas de personaje sobre crema (2x5). cuchillo_turro (pieza 7) y escoba (pieza 10) ya tenian icono de otra hoja -> se dejan '-' para no pisarlos. cuernos y fusil_asalto NO estan en esta hoja (siguen sin arte, para Lau).",
+      "pieces": [
+        "gomera",
+        "sarten",
+        "botella_rota",
+        "bongo",
+        "escopeta_abuelo",
+        "cuchilla_carnicero",
+        "-",
+        "pistola_reglamentaria",
+        "pistola_laser",
+        "-"
+      ]
     }
   },
   "artefactos": {

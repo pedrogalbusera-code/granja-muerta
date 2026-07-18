@@ -13,6 +13,9 @@ const MAX_SLOTS := 5                 # 4 + 1 del Reloj del Patrón
 const CARD_W := 176
 const CARD_H := 260     # alto de naipe (~2:3, como el naipe español real)
 const CARD_TEX: Texture2D = preload("res://assets/ui/carta_naipe.png")
+# F16-1: placeholder digno para armas/artefactos sin arte todavía (los 17 items
+# argentinos que esperan fotos de Lau + cuernos/fusil_asalto). Mejor que el hueco.
+const ICON_PLACEHOLDER: Texture2D = preload("res://assets/ui/icono_placeholder.png")
 const INK := Color(0.16, 0.12, 0.09)          # tinta sobre papel crema
 const INK_SOFT := Color(0.34, 0.27, 0.20)
 const REROLL_BASE := 3
@@ -579,6 +582,8 @@ func _refresh_slot(i: int) -> void:
 		_sub_labels[i].text = "%s · Daño %d" % [GameData.weapon_type_text(def), dmg]
 		_sub_labels[i].add_theme_color_override("font_color", INK_SOFT)
 		icon.texture = GameData.weapon_icon(str(def.get("id", "")))
+		if icon.texture == null:
+			icon.texture = ICON_PLACEHOLDER          # F16-1: arte pendiente
 		_desc_labels[i].text = ", ".join(def.get("categories", []))
 		_desc_labels[i].add_theme_color_override("font_color", INK_SOFT)
 		ill_l.visible = GameData.weapon_illness(def) > 0.0
@@ -600,6 +605,8 @@ func _refresh_slot(i: int) -> void:
 		_sub_labels[i].text = "Artefacto · " + RARITY_NAME.get(rarity, rarity)
 		_sub_labels[i].add_theme_color_override("font_color", col)
 		icon.texture = GameData.artifact_icon(str(adef.get("id", "")))   # Fase 11
+		if icon.texture == null:
+			icon.texture = ICON_PLACEHOLDER          # F16-1: arte pendiente
 		_desc_labels[i].text = GameData.describe_artifact(adef) + ("\n" + ", ".join(acats) if not acats.is_empty() else "")
 		ill_l.visible = GameData.artifact_illness(adef) > 0.0
 		_buy_buttons[i].text = "Comprar (%d)" % price
