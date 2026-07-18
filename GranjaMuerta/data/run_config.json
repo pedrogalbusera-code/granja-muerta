@@ -6,6 +6,15 @@
  "boss_hp_mult": 5.0,
  "xp_mult": 0.5,
  "gold_mult": 0.45,
+ "_meta_economy_comment": "F18: economia de META-progresion (la casa dura ~40-60 runs, ver CASA.md). ANTES una run daba ~160 mat/13 sem y la casa entera salia en ~6-7 runs. AHORA: drops mas chicos (run dif1 ganada ~37 mat / 3 sem / 1 rel) + costos con curva GEOMETRICA (meta_upgrade_cost_growth). meta_economy: mat por ronda superada = round(mat_per_wave_base + mat_per_wave_slope*(ronda-1)); semillas por elite (fraccional, se acumula); reliquias por victoria (x2 la primera vez).",
+ "meta_upgrade_cost_growth": 1.6,
+ "meta_economy": {
+  "mat_per_wave_base": 1.0,
+  "mat_per_wave_slope": 0.09,
+  "semillas_per_elite": 0.23,
+  "reliquias_per_win": 1,
+  "reliquias_first_win_bonus": 1
+ },
  "_balance_f10_comment": "2do pase (Fase 10, jugador llegó a r18 sin peligro). spawn_rate_mult: +35% densidad de spawn (baja el intervalo). enemy_damage_mult: +15% daño de enemigos. boss_damage_mult/boss_speed_mult: jefes +25% daño y +15% velocidad. xp_mult/gold_mult: -10% adicional (de 0.55/0.6 a 0.5/0.54).",
  "_balance_f16_comment": "4to playtest (Fase 16): el mapa se sentía vacío, sobre todo en jefes. spawn_rate_mult 1.35->1.9 (+40% densidad). boss_horde_interval_mult: cuánto se estira el intervalo de la horda de fondo en rondas de JEFE (era hardcode 2.2, casi vaciaba el mapa; ahora 1.25 -> horda densa también con el jefe).",
  "_balance_f17_comment": "5to playtest: el +40% de la F16 no se notaba porque el bot/jugador mata casi tan rápido como spawnea -> el concurrente se quedaba en ~50. Diagnostico: el mult SI se aplica y NO hay tope de pool (pico ~60 << 200). Fix de DENSIDAD (sin tocar daño): spawn_rate_mult 1.9->2.8 y spawn_interval_min 0.28->0.16 (rondas medias/altas mas densas) -> el spawn supera la tasa de kills y el concurrente sube (rodeo). gold_mult bajado para compensar los kills extra (XP intacta).",

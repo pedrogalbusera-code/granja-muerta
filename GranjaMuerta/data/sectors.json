@@ -1,76 +1,328 @@
 [
   {
-    "id": "defensas", "name": "Defensas de la casa", "desc": "Postigos, cerco, refuerzos.",
-    "build_cost": { "materiales": 15 },
+    "id": "defensas",
+    "name": "Defensas de la casa",
+    "desc": "Postigos, cerco, refuerzos.",
+    "build_cost": {
+      "materiales": 22
+    },
     "upgrades": [
-      { "id": "cerco",    "name": "Cerco reforzado",   "stat": "armor",   "per": 2, "max": 5, "cost": { "materiales": 8 }, "cost_growth": { "materiales": 4 } },
-      { "id": "postigos", "name": "Postigos nuevos",    "stat": "max_hp",  "per": 5, "max": 5, "cost": { "materiales": 8 }, "cost_growth": { "materiales": 4 } },
-      { "id": "piso",     "name": "Piso sin clavos",    "stat": "dodge",   "per": 1, "max": 3, "cost": { "semillas": 2 },   "cost_growth": { "semillas": 1 } }
+      {
+        "id": "cerco",
+        "name": "Cerco reforzado",
+        "stat": "armor",
+        "per": 2,
+        "max": 5,
+        "cost": {
+          "materiales": 7
+        }
+      },
+      {
+        "id": "postigos",
+        "name": "Postigos nuevos",
+        "stat": "max_hp",
+        "per": 5,
+        "max": 5,
+        "cost": {
+          "materiales": 7
+        }
+      },
+      {
+        "id": "piso",
+        "name": "Piso sin clavos",
+        "stat": "dodge",
+        "per": 1,
+        "max": 3,
+        "cost": {
+          "semillas": 3
+        }
+      }
     ]
   },
   {
-    "id": "taller", "name": "El Taller", "desc": "Armas y estructuras.",
-    "build_cost": { "materiales": 25 },
+    "id": "taller",
+    "name": "El Taller",
+    "desc": "Armas y estructuras.",
+    "build_cost": {
+      "materiales": 55
+    },
     "upgrades": [
-      { "id": "banco",    "name": "Banco de trabajo",  "stat": "damage_percent", "per": 2, "max": 5, "cost": { "materiales": 10 }, "cost_growth": { "materiales": 5 } },
-      { "id": "afilador", "name": "Afilador",          "stat": "attack_speed",   "per": 2, "max": 3, "cost": { "materiales": 10 }, "cost_growth": { "materiales": 5 } },
-      { "id": "piezas",   "name": "Piezas de repuesto", "target": "structure_hp", "per": 10, "max": 3, "cost": { "semillas": 3 }, "cost_growth": { "semillas": 2 } }
+      {
+        "id": "banco",
+        "name": "Banco de trabajo",
+        "stat": "damage_percent",
+        "per": 2,
+        "max": 5,
+        "cost": {
+          "materiales": 9
+        }
+      },
+      {
+        "id": "afilador",
+        "name": "Afilador",
+        "stat": "attack_speed",
+        "per": 2,
+        "max": 3,
+        "cost": {
+          "materiales": 9
+        }
+      },
+      {
+        "id": "piezas",
+        "name": "Piezas de repuesto",
+        "target": "structure_hp",
+        "per": 10,
+        "max": 3,
+        "cost": {
+          "semillas": 4
+        }
+      }
     ]
   },
   {
-    "id": "cocina", "name": "La Cocina", "desc": "Sustain.", "unlocks_character": "mujer",
-    "build_cost": { "materiales": 25 },
+    "id": "cocina",
+    "name": "La Cocina",
+    "desc": "Sustain.",
+    "unlocks_character": "mujer",
+    "build_cost": {
+      "materiales": 55
+    },
     "upgrades": [
-      { "id": "despensa", "name": "Despensa llena",    "stat": "health_regen", "per": 0.5, "max": 4, "cost": { "materiales": 8 },  "cost_growth": { "materiales": 4 } },
-      { "id": "guiso",    "name": "Guiso de la olla",  "stat": "max_hp",       "per": 6,   "max": 3, "cost": { "materiales": 10 }, "cost_growth": { "materiales": 5 } },
-      { "id": "mate",     "name": "Mate cocido",       "stat": "harvest",      "per": 1,   "max": 3, "cost": { "semillas": 2 },    "cost_growth": { "semillas": 1 } }
+      {
+        "id": "despensa",
+        "name": "Despensa llena",
+        "stat": "health_regen",
+        "per": 0.5,
+        "max": 4,
+        "cost": {
+          "materiales": 7
+        }
+      },
+      {
+        "id": "guiso",
+        "name": "Guiso de la olla",
+        "stat": "max_hp",
+        "per": 6,
+        "max": 3,
+        "cost": {
+          "materiales": 9
+        }
+      },
+      {
+        "id": "mate",
+        "name": "Mate cocido",
+        "stat": "harvest",
+        "per": 1,
+        "max": 3,
+        "cost": {
+          "semillas": 3
+        }
+      }
     ]
   },
   {
-    "id": "huerta", "name": "La Huerta", "desc": "Economía.",
-    "build_cost": { "materiales": 30 },
+    "id": "huerta",
+    "name": "La Huerta",
+    "desc": "Economía.",
+    "build_cost": {
+      "materiales": 75
+    },
     "upgrades": [
-      { "id": "surcos",   "name": "Surcos nuevos",     "stat": "harvest",      "per": 1, "max": 5, "cost": { "materiales": 8 },  "cost_growth": { "materiales": 4 } },
-      { "id": "colchon",  "name": "Colchón con plata", "target": "meta", "meta_key": "start_gold", "per": 8, "max": 3, "cost": { "materiales": 10 }, "cost_growth": { "materiales": 5 } },
-      { "id": "abono",    "name": "Abono",             "stat": "damage_percent","per": 1, "max": 3, "cost": { "semillas": 2 },    "cost_growth": { "semillas": 1 } }
+      {
+        "id": "surcos",
+        "name": "Surcos nuevos",
+        "stat": "harvest",
+        "per": 1,
+        "max": 5,
+        "cost": {
+          "materiales": 7
+        }
+      },
+      {
+        "id": "colchon",
+        "name": "Colchón con plata",
+        "target": "meta",
+        "meta_key": "start_gold",
+        "per": 8,
+        "max": 3,
+        "cost": {
+          "materiales": 9
+        }
+      },
+      {
+        "id": "abono",
+        "name": "Abono",
+        "stat": "damage_percent",
+        "per": 1,
+        "max": 3,
+        "cost": {
+          "semillas": 3
+        }
+      }
     ]
   },
   {
-    "id": "ropero", "name": "El Ropero de la abuela", "desc": "Vestimenta.",
-    "build_cost": { "materiales": 30 },
+    "id": "ropero",
+    "name": "El Ropero de la abuela",
+    "desc": "Vestimenta.",
+    "build_cost": {
+      "materiales": 85
+    },
     "upgrades": [
-      { "id": "naftalina", "name": "Naftalina",        "target": "meta", "meta_key": "clothing_drop", "per": 3, "max": 4, "cost": { "materiales": 8 }, "cost_growth": { "materiales": 4 } },
-      { "id": "costurero", "name": "Costurero",        "stat": "dodge",  "per": 2, "max": 3, "cost": { "materiales": 10 }, "cost_growth": { "materiales": 5 } },
-      { "id": "hilo",      "name": "Hilo resistente",  "stat": "armor",  "per": 1, "max": 3, "cost": { "semillas": 2 },    "cost_growth": { "semillas": 1 } }
+      {
+        "id": "naftalina",
+        "name": "Naftalina",
+        "target": "meta",
+        "meta_key": "clothing_drop",
+        "per": 3,
+        "max": 4,
+        "cost": {
+          "materiales": 7
+        }
+      },
+      {
+        "id": "costurero",
+        "name": "Costurero",
+        "stat": "dodge",
+        "per": 2,
+        "max": 3,
+        "cost": {
+          "materiales": 9
+        }
+      },
+      {
+        "id": "hilo",
+        "name": "Hilo resistente",
+        "stat": "armor",
+        "per": 1,
+        "max": 3,
+        "cost": {
+          "semillas": 3
+        }
+      }
     ]
   },
   {
-    "id": "altarcito", "name": "El Altarcito del Gauchito Gil", "desc": "Suerte.", "unlocks_character": "bruja",
-    "build_cost": { "materiales": 40 },
+    "id": "altarcito",
+    "name": "El Altarcito del Gauchito Gil",
+    "desc": "Suerte.",
+    "unlocks_character": "bruja",
+    "build_cost": {
+      "materiales": 110
+    },
     "upgrades": [
-      { "id": "velita",   "name": "Velita encendida",  "stat": "luck",   "per": 2, "max": 5, "cost": { "materiales": 8 },  "cost_growth": { "materiales": 4 } },
-      { "id": "promesa",  "name": "Promesa cumplida",  "target": "meta", "meta_key": "epic_prob", "per": 3, "max": 2, "cost": { "semillas": 3 }, "cost_growth": { "semillas": 2 } },
-      { "id": "ofrenda",  "name": "Ofrenda",           "stat": "harvest", "per": 1, "max": 3, "cost": { "semillas": 2 },   "cost_growth": { "semillas": 1 } }
+      {
+        "id": "velita",
+        "name": "Velita encendida",
+        "stat": "luck",
+        "per": 2,
+        "max": 5,
+        "cost": {
+          "materiales": 7
+        }
+      },
+      {
+        "id": "promesa",
+        "name": "Promesa cumplida",
+        "target": "meta",
+        "meta_key": "epic_prob",
+        "per": 3,
+        "max": 2,
+        "cost": {
+          "semillas": 4
+        }
+      },
+      {
+        "id": "ofrenda",
+        "name": "Ofrenda",
+        "stat": "harvest",
+        "per": 1,
+        "max": 3,
+        "cost": {
+          "semillas": 3
+        }
+      }
     ]
   },
   {
-    "id": "biblioteca", "name": "La Biblioteca del Abuelo", "desc": "XP y aprendizaje.", "unlocks_character": "abuelo",
-    "build_cost": { "materiales": 40 },
+    "id": "biblioteca",
+    "name": "La Biblioteca del Abuelo",
+    "desc": "XP y aprendizaje.",
+    "unlocks_character": "abuelo",
+    "build_cost": {
+      "materiales": 110
+    },
     "upgrades": [
-      { "id": "diarios",  "name": "Diarios viejos",    "stat": "xp_bonus",       "per": 3, "max": 4, "cost": { "materiales": 8 },  "cost_growth": { "materiales": 4 } },
-      { "id": "estudio",  "name": "Estudio nocturno",  "stat": "damage_percent", "per": 1, "max": 4, "cost": { "materiales": 10 }, "cost_growth": { "materiales": 5 } },
-      { "id": "mapa",     "name": "Mapa de la zona",   "stat": "luck",           "per": 2, "max": 2, "cost": { "semillas": 3 },    "cost_growth": { "semillas": 2 } }
+      {
+        "id": "diarios",
+        "name": "Diarios viejos",
+        "stat": "xp_bonus",
+        "per": 3,
+        "max": 4,
+        "cost": {
+          "materiales": 7
+        }
+      },
+      {
+        "id": "estudio",
+        "name": "Estudio nocturno",
+        "stat": "damage_percent",
+        "per": 1,
+        "max": 4,
+        "cost": {
+          "materiales": 9
+        }
+      },
+      {
+        "id": "mapa",
+        "name": "Mapa de la zona",
+        "stat": "luck",
+        "per": 2,
+        "max": 2,
+        "cost": {
+          "semillas": 4
+        }
+      }
     ]
   },
   {
-    "id": "sotano", "name": "El Sótano", "desc": "Las Apuestas: más dificultad, más recursos.", "unlocks_character": "turro",
-    "build_cost": { "reliquias": 2 },
+    "id": "sotano",
+    "name": "El Sótano",
+    "desc": "Las Apuestas: más dificultad, más recursos.",
+    "unlocks_character": "turro",
+    "build_cost": {
+      "reliquias": 4
+    },
     "upgrades": [],
     "apuestas": [
-      { "id": "doble_o_nada", "name": "Doble o nada", "desc": "Enemigos +20% HP → +50% Materiales", "enemy_hp": 0.2, "mat_mult": 0.5 },
-      { "id": "la_yeta",      "name": "La yeta",      "desc": "Empezás con -20 Suerte → +1 Semilla por élite", "start_luck": -20, "semilla_bonus": 1 },
-      { "id": "sin_descanso", "name": "Sin descanso", "desc": "Tienda cada 2 rondas → +50% oro de drops", "shop_every": 2, "gold_mult": 0.5 },
-      { "id": "el_patron",    "name": "El patrón mira","desc": "Enemigos +10% daño → +1 Reliquia si ganás", "enemy_dmg": 0.1, "reliquia_bonus": 1 }
+      {
+        "id": "doble_o_nada",
+        "name": "Doble o nada",
+        "desc": "Enemigos +20% HP → +50% Materiales",
+        "enemy_hp": 0.2,
+        "mat_mult": 0.5
+      },
+      {
+        "id": "la_yeta",
+        "name": "La yeta",
+        "desc": "Empezás con -20 Suerte → +1 Semilla por élite",
+        "start_luck": -20,
+        "semilla_bonus": 1
+      },
+      {
+        "id": "sin_descanso",
+        "name": "Sin descanso",
+        "desc": "Tienda cada 2 rondas → +50% oro de drops",
+        "shop_every": 2,
+        "gold_mult": 0.5
+      },
+      {
+        "id": "el_patron",
+        "name": "El patrón mira",
+        "desc": "Enemigos +10% daño → +1 Reliquia si ganás",
+        "enemy_dmg": 0.1,
+        "reliquia_bonus": 1
+      }
     ]
   }
 ]

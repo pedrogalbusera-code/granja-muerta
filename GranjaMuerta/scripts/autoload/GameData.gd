@@ -244,12 +244,16 @@ func sector_def(id: String) -> Dictionary:
 	return sectors_by_id.get(id, {})
 
 ## Costo de subir un upgrade del nivel actual al siguiente.
+## Costo de subir un upgrade al siguiente nivel (Fase 18: curva GEOMÉTRICA).
+## cost = round(base * g^nivel_actual), g = meta_upgrade_cost_growth (datos).
+## Suave al inicio (nivel 0 = base) y cada nivel bastante más caro que el anterior,
+## para que la meta-progresión dure ~40-60 runs sin trivializarse en 6.
 func upgrade_cost(upg: Dictionary, current_level: int) -> Dictionary:
 	var cost: Dictionary = {}
 	var base: Dictionary = upg.get("cost", {})
-	var growth: Dictionary = upg.get("cost_growth", {})
+	var g: float = float(run_config.get("meta_upgrade_cost_growth", 1.6))
 	for k in base:
-		cost[k] = int(base[k]) + int(growth.get(k, 0)) * current_level
+		cost[k] = maxi(1, int(round(float(base[k]) * pow(g, current_level))))
 	return cost
 
 ## Texto legible del efecto de un artefacto (para tienda / panel de build).

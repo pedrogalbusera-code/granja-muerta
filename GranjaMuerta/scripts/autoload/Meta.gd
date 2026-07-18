@@ -6,8 +6,12 @@ extends Node
 var run_gained: Dictionary = { "materiales": 0, "semillas": 0, "reliquias": 0 }
 var newly_unlocked: Array = []       # personajes desbloqueados esta run
 
-var _semillas_pending: int = 0       # semillas de élites, se depositan al fin de ronda
+var _semillas_accum: float = 0.0     # semillas de élites (fraccional); se depositan enteras
 var _elite_crit_kills: int = 0
+
+## Parámetros de economía meta (F18, en datos: run_config.meta_economy).
+func _eco() -> Dictionary:
+	return GameData.run_config.get("meta_economy", {})
 
 func _ready() -> void:
 	EventBus.run_started.connect(_on_run_started)
@@ -21,7 +25,7 @@ func _ready() -> void:
 func _on_run_started() -> void:
 	run_gained = { "materiales": 0, "semillas": 0, "reliquias": 0 }
 	newly_unlocked.clear()
-	_semillas_pending = 0
+	_semillas_accum = 0.0
 	_elite_crit_kills = 0
 	SaveManager.data["stats"]["runs"] = int(SaveManager.data["stats"].get("runs", 0)) + 1
 
@@ -30,22 +34,31 @@ func _award(kind: String, amount: int) -> void:
 	run_gained[kind] = int(run_gained.get(kind, 0)) + amount
 
 func _on_wave_ended(wave: int) -> void:
-	var mats := (3 + int(wave / 2.0)) * (1.0 + GameState.apuesta_value("mat_mult"))   # Apuesta "Doble o nada"
-	_award("materiales", int(mats))
-	if _semillas_pending > 0:
-		_award("semillas", _semillas_pending)
-		_semillas_pending = 0
+	# F18: materiales por ronda superada, curva suave desde datos. Apuesta "Doble o nada".
+	var eco := _eco()
+	var per := float(eco.get("mat_per_wave_base", 1.0)) + float(eco.get("mat_per_wave_slope", 0.09)) * (wave - 1)
+	var mats := int(round(per * (1.0 + GameState.apuesta_value("mat_mult"))))
+	_award("materiales", maxi(0, mats))
+	_deposit_semillas()                           # deposita la parte entera acumulada
 	SaveManager.save_game()                       # guardado al final de cada ronda
 
 func _on_elite_died(_pos: Vector2, by_crit: bool) -> void:
-	_semillas_pending += 1 + int(GameState.apuesta_value("semilla_bonus"))   # Apuesta "La yeta"
+	# F18: semillas por élite FRACCIONAL (se acumulan; ~3/run ganada). Apuesta "La yeta".
+	_semillas_accum += float(_eco().get("semillas_per_elite", 0.23)) + float(GameState.apuesta_value("semilla_bonus"))
 	if by_crit:
 		_elite_crit_kills += 1
 		if _elite_crit_kills >= 3:
 			_try_unlock("policia")
 
 func _on_run_won() -> void:
-	_award("reliquias", 1 + int(GameState.apuesta_value("reliquia_bonus")))   # Apuesta "El patrón mira"
+	# F18: reliquias por victoria (x2 la PRIMERA vez, ver CASA.md) + apuesta "El patrón mira".
+	# El bonus de primera victoria se calcula ANTES de incrementar wins.
+	var eco := _eco()
+	var first_win: bool = int(SaveManager.data["stats"].get("wins", 0)) == 0
+	var rel := int(eco.get("reliquias_per_win", 1)) + int(GameState.apuesta_value("reliquia_bonus"))
+	if first_win:
+		rel += int(eco.get("reliquias_first_win_bonus", 1))
+	_award("reliquias", rel)
 	_deposit_semillas()
 	SaveManager.data["stats"]["wins"] = int(SaveManager.data["stats"].get("wins", 0)) + 1
 	SaveManager.unlock_difficulty(GameState.character_id, GameState.difficulty + 1)
@@ -89,10 +102,12 @@ func _check_illness_unlock() -> void:
 		SaveManager.set_challenge("illness_10", 1)
 		_try_unlock("vagabundo")
 
+## Deposita la parte ENTERA de las semillas acumuladas; guarda el resto fraccional.
 func _deposit_semillas() -> void:
-	if _semillas_pending > 0:
-		_award("semillas", _semillas_pending)
-		_semillas_pending = 0
+	var whole := int(floor(_semillas_accum))
+	if whole > 0:
+		_award("semillas", whole)
+		_semillas_accum -= float(whole)
 
 func _try_unlock(id: String) -> void:
 	if SaveManager.unlock_character(id):

@@ -50,6 +50,13 @@ func _ready() -> void:
 	# con estados bloqueada/desbloqueada + requisitos).
 	if OS.has_environment("GM_HOUSESHOT"):
 		call_deferred("_house_shot")
+	# GM_SECTORSHOT (Fase 18): abre el panel de SECTORES con algo de recursos para
+	# ver los costos nuevos (curva geométrica) y qué se puede pagar.
+	if OS.has_environment("GM_SECTORSHOT"):
+		SaveManager.add_resource("materiales", 37)
+		SaveManager.add_resource("semillas", 3)
+		SaveManager.add_resource("reliquias", 2)
+		call_deferred("_sector_shot")
 
 func _codex_shot() -> void:
 	if OS.has_environment("GM_CODEX_ALL"):
@@ -71,6 +78,16 @@ func _codex_shot() -> void:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_CODEX"))
 	print("SHOT codex saved")
+	get_tree().quit()
+
+func _sector_shot() -> void:
+	_refresh()          # que el contador de recursos de arriba muestre lo agregado
+	_open_sectors()
+	await get_tree().create_timer(0.5).timeout
+	for _i in 3:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_SECTORSHOT"))
+	print("SHOT sectores saved")
 	get_tree().quit()
 
 func _house_shot() -> void:
