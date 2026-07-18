@@ -106,6 +106,21 @@ func _screenshot_run() -> void:
 		print("SHOT shop saved")
 		get_tree().quit()
 		return
+	# GM_BOSSCAP (Fase 16-4): salta a una ronda de JEFE y deja construir la horda de
+	# fondo para capturar que el mapa NO queda vacío durante el jefe.
+	if OS.has_environment("GM_BOSSCAP") and GameState.player != null:
+		var wm := get_node_or_null("World/SubViewport/Arena/WaveManager")
+		if wm != null:
+			wm._start_wave(8)                       # ronda de jefe (slot 8)
+		GameState.player.current_hp = 99999.0       # que no muera mientras se llena
+		GameState.player.max_hp = 99999.0
+		await get_tree().create_timer(float(OS.get_environment("GM_WAIT")) if OS.has_environment("GM_WAIT") else 13.0).timeout
+		for _i in 3:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_SHOT"))
+		print("SHOT bosscap saved (activos=%d)" % EnemyPool.active_count())
+		get_tree().quit()
+		return
 	# GM_SHOP6 (Fase 16-0/2/3): tienda con las 6 armas equipadas (máximo) + slots de
 	# calidades/tipos mezclados. Verifica: barra Reroll/Siguiente SIEMPRE visible con
 	# la lista llena (P0), cartas rediseñadas por calidad (P2) y arma-vs-item (P3).

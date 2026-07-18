@@ -74,7 +74,9 @@ func _start_wave(n: int) -> void:
 		if OS.has_environment("GM_FAST"):
 			_wave_duration = minf(_wave_duration, 1.5)
 		GameState.wave_time_left = _wave_duration
-		_spawn_interval = _interval(n) * 2.2    # horda continua reducida
+		# F16-4: la horda de fondo ya NO se vacía en rondas de jefe (antes ×2.2 casi
+		# despoblaba el mapa). El multiplicador vive en datos (boss_horde_interval_mult).
+		_spawn_interval = _interval(n) * float(_cfg.get("boss_horde_interval_mult", 1.25))
 		var diff_hp: float = 1.0 + (GameState.difficulty - 1) * 0.15
 		_boss = BOSS_SCENE.instantiate()
 		GameState.world.add_child(_boss)
