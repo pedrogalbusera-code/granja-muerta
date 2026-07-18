@@ -95,6 +95,10 @@ func _refresh() -> void:
 		var progress := "%d/%d" % [n, next_c] if next_c > 0 else "%d MAX" % n
 		var line := "[color=#%s]%s %s[/color]" % [col, cat["name"], progress]
 		bb += _h(line, GameData.category_tooltip(cid, n)) + "\n"
+		# F16-5: listá QUÉ aporta la categoría, no solo el conteo.
+		var srcs := _category_sources(p, cid)
+		if not srcs.is_empty():
+			bb += "[color=#999999]    ↳ %s[/color]\n" % "  ·  ".join(srcs)
 	if not any_cat:
 		bb += "[color=#888888](ninguna)[/color]\n"
 
@@ -114,6 +118,30 @@ func _refresh() -> void:
 		bb += _h("%s: %s%s" % [info["name"], num, pct], GameData.stat_desc(stat)) + "\n"
 
 	text.text = bb
+
+## F16-5: items/armas/vestimenta concretos que APORTAN una categoría (para no
+## mostrar solo "1 item equipado"). Las mejoras de stats no guardan nombre propio
+## (owned_item_categories es una lista de categorías) -> se agregan como conteo.
+func _category_sources(p, cid: String) -> Array:
+	var out: Array = []
+	for w in p.weapons:
+		if cid in w.categories():
+			out.append(str(w.def.get("name", "?")))
+	# Los artefactos meten su categoría en owned_item_categories -> los nombramos y
+	# después los descontamos para no contarlos dos veces como "mejora de stats".
+	var artifact_hits := 0
+	for a in Artifacts.owned:
+		if cid in a.get("categories", []):
+			out.append(str(a.get("name", "?")))
+			artifact_hits += 1
+	for slot in ["head", "torso", "legs"]:
+		var piece = p.clothing_slots.get(slot, null)
+		if piece != null and cid in GameData.clothing_def(piece["id"]).get("categories", []):
+			out.append(str(GameData.clothing_def(piece["id"]).get("name", "?")))
+	var stat_items: int = p.owned_item_categories.count(cid) - artifact_hits
+	if stat_items > 0:
+		out.append("%d mejora%s de stats" % [stat_items, "s" if stat_items != 1 else ""])
+	return out
 
 func _ready() -> void:
 	visible = false

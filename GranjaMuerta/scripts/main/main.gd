@@ -43,6 +43,12 @@ func _screenshot_run() -> void:
 		GameState.player.refresh_synergies()
 		$BuildPanel._open()
 		await get_tree().create_timer(0.4).timeout
+		# GM_BUILD_SCROLL: fracción 0..1 del scroll (para ver CATEGORÍAS, F16-5).
+		if OS.has_environment("GM_BUILD_SCROLL"):
+			var rt: RichTextLabel = $BuildPanel.text
+			var sb := rt.get_v_scroll_bar()
+			sb.value = (sb.max_value - sb.page) * clampf(float(OS.get_environment("GM_BUILD_SCROLL")), 0.0, 1.0)
+			await get_tree().process_frame
 		for _i in 3:
 			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_SHOT"))
