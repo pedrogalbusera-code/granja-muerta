@@ -57,6 +57,14 @@ var _wander_t: float = 0.0
 
 @onready var _gfx: Node2D = $Gfx        # silueta dibujada en código (Fase 13)
 @onready var weapon_holder: Node2D = $WeaponHolder
+@onready var _cam: Camera2D = $Camera2D
+
+# Cámara con SNAP a texel (Fase 15-A2 punto 3): calcula el seguimiento suave en
+# FLOAT, pero la posición que RENDERIZA se redondea al texel de la resolución
+# interna (1/zoom en unidades de mundo) cada frame. Así la cerca y la decoración
+# no vibran/borronean al moverse. La cámara es top_level (la manejamos a mano).
+const CAM_SMOOTH := 8.0
+var _cam_pos: Vector2 = Vector2.ZERO
 
 # Bamboleo procedural del jugador (no existía; el cuadrado no se animaba).
 const P_BOB_SPEED := 10.0
@@ -81,6 +89,8 @@ func _ready() -> void:
 			"attack_speed": 50, "move_speed": 25, "luck": 100, "crit_chance": 30 })
 	max_hp = maxf(1.0, stats.get_stat("max_hp"))
 	current_hp = max_hp
+	_cam_pos = global_position
+	_cam.global_position = global_position    # arranca centrada (sin lag inicial)
 	# Color distintivo del personaje (data). La silueta y su sombra de contacto.
 	var cdef := GameData.character_def(GameState.character_id)
 	_base_color = Color(cdef.get("color", "#c88a3e")) if not cdef.is_empty() else _base_color
@@ -447,6 +457,19 @@ func _on_wave_started(_n: int, _t: int) -> void:
 	_free_hit_ready = _equipped_set() == "turro"
 	if has_veil:
 		_veil_ready = true   # Velo: se rearma cada ronda
+
+## Cámara: seguimiento suave en FLOAT + SNAP a texel de la resolución interna.
+func _process(delta: float) -> void:
+	# Suavizado frame-rate independiente (calcula en float, sin redondear).
+	_cam_pos = _cam_pos.lerp(global_position, clampf(CAM_SMOOTH * delta, 0.0, 1.0))
+	# La posición RENDERIZADA se redondea al texel interno: 1 texel = 1/zoom mundo.
+	# Con la cámara alineada a la grilla de texels, la cerca (en posición entera) cae
+	# siempre en los mismos píxeles -> nítida en movimiento, sin shimmer.
+	var z: float = _cam.zoom.x
+	if z > 0.0:
+		_cam.global_position = Vector2(roundf(_cam_pos.x * z) / z, roundf(_cam_pos.y * z) / z)
+	else:
+		_cam.global_position = _cam_pos
 
 func _physics_process(delta: float) -> void:
 	var dir := Vector2(

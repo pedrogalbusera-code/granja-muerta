@@ -106,6 +106,31 @@ func _screenshot_run() -> void:
 		print("SHOT shop saved")
 		get_tree().quit()
 		return
+	# GM_ORBIT (Fase 15-A2 punto 3): el jugador orbita PEGADO a la cerca este y se
+	# guarda una secuencia de frames -> GIF. Prueba: la cerca SIEMPRE nítida al mover
+	# la cámara (snap a texel). GM_SHOT es el prefijo; se guardan GM_SHOT_00..N.png.
+	if OS.has_environment("GM_ORBIT") and GameState.player != null:
+		var base: String = OS.get_environment("GM_SHOT")
+		var center := Vector2(-120.0, -450.0)  # junto a la cerca norte (y=-570), bien encuadrada
+		var radius := 70.0
+		# 1) Llevar al jugador al punto y ESPERAR que la cámara suave se asiente ahí
+		#    (arranca en el spawn 0,0; si no esperamos, la cerca queda fuera de cuadro).
+		GameState.player.global_position = center
+		await get_tree().create_timer(2.0).timeout
+		# 2) Orbitar PEGADO a la cerca con la cámara en movimiento y capturar cada frame.
+		#    El snap a texel (player.gd _process) mantiene la cerca nítida en cada frame;
+		#    stitcheados en GIF, la cerca no vibra ni se borronea al moverse la cámara.
+		var frames := 32
+		for i in frames:
+			var ang := TAU * float(i) / float(frames)
+			GameState.player.global_position = center + Vector2(cos(ang), sin(ang)) * radius
+			for _f in 2:      # solo 2 frames: la cámara sigue en movimiento al capturar
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s_%02d.png" % [base, i])
+		print("SHOT orbit saved (%d frames)" % frames)
+		get_tree().quit()
+		return
 	await get_tree().create_timer(3.5).timeout
 	# GM_NORTH: caminar al norte para ver la casa lejana y el trigo.
 	if OS.has_environment("GM_NORTH") and GameState.player != null:

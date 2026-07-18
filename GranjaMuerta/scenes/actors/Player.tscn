@@ -30,5 +30,5 @@ shape = SubResource("CircleShape2D_pl")
 [node name="WeaponHolder" type="Node2D" parent="."]
 
 [node name="Camera2D" type="Camera2D" parent="."]
-position_smoothing_enabled = true
-position_smoothing_speed = 6.0
+top_level = true
+position_smoothing_enabled = false
