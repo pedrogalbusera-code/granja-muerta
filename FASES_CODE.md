@@ -501,7 +501,12 @@ SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: reemplazar los marcos de
 
 ---
 
+**17.5 — POPUP DE PICKUP CON DESCRIPCIÓN DIGNA:**
+> SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: cuando recogés un drop del piso (reliquia de jefe o pieza de élite), el popup actual muestra stats crudas y no se entiende. Rediseñalo: imagen del item (su ícono real, grande) + nombre + UNA línea clara de qué hace y UNA de su costo (ej.: "Jamón serrano del Chancho — +20 HP y cura 2/seg · Costo: +1 Enfermedad"), legible 2-3 segundos, sin tapar el combate. Usá los textos con humor de descriptions.json donde quepan. Aplica a: reliquias de jefe, vestimenta de élite y cualquier pickup futuro. Capturas del popup con una reliquia y una pieza de vestimenta. git commit. Arnés al final.
+
 ## RECORDATORIOS PARA FASES FUTURAS
+
+- **MODO INFINITO (pedido de Lau, 17/07 — diseñar en detalle cuando lo llamemos)**: al ganar la ronda 20, opción de seguir en modo infinito ("¿Cuántas rondas aguantás?"). Razón de diseño: las reliquias de los jefes de ronda 20 (Bujía, Reloj) hoy no tienen sentido porque el juego termina ahí — con el infinito, ese drop se vuelve el combustible del endgame. Boceto: spawns y HP enemigos crecen exponencialmente por ronda (sin tope), bosses aleatorios cada 5 rondas, la muerte es inevitable y el score es "ronda máxima alcanzada" (guardada por personaje y dificultad, visible en colección/casa). Recompensas meta escalando para que valga la pena. PENDIENTE DE DISEÑO FINO.
 
 - **Meta-economía por dificultad** (nota de Code en 17.2): los Materiales no escalan con la dificultad. Agregar knob: +15% de drops meta por nivel de dificultad — así subir de dif rinde también en la casa, no solo en desbloqueos. Micro-tarea para una fase futura.
 - Si el arranque meta se siente lento jugando: subir `mat_per_wave_slope` un toque.

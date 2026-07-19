@@ -199,6 +199,36 @@ INICIO COMÚN de cada prompt: "Same asset sheet format and exact same style: six
 **vestimenta_h** (Gaucho + Futbolista): 1) black gaucho beret, 2) traditional gaucho poncho with stripes, 3) bombacha de campo loose field trousers, 4) sky blue and white striped football jersey, 5) black football shorts, 6) football boots with studs.
 **vestimenta_i** (Colectivero + genéricas): 1) bus driver cap with badge, 2) light blue short-sleeve shirt, 3) grey work trousers, 4) plain wool cap, 5) plain white t-shirt, 6) plain canvas sneakers.
 
+## HOJAS DE ITEMS ARGENTINOS (3 hojas — guardar como `referencias/items_argentinos_<n>.png`). La CERVEZA no va acá: descargarla de Canva (https://www.canva.com/d/GzRnJ9oowtLbOwZ) como `cerveza.png`.
+
+**items_argentinos_1:**
+> Same asset sheet format and exact same style: six ITEMS from Argentina: 1) traditional Argentine mate gourd with silver bombilla straw, 2) stainless steel thermos bottle, 3) choripan sausage sandwich with chimichurri, 4) small charcoal grill with sizzling meat, 5) Fernet bottle with dark label next to a glass of fernet with cola, 6) alfajor cookie covered in chocolate, one cut open showing dulce de leche. Two rows, clearly separated on plain light cream background, thick black ink outlines, hard cel shading, subtle pixelated touch, retro game item icon style, muted earthy palette with warm golden highlights, no text, no labels.
+
+**items_argentinos_2:**
+> Same asset sheet format and exact same style: six ITEMS from Argentina: 1) open jar of dulce de leche caramel spread with a spoon, 2) paper bag overflowing with croissant pastries, 3) worn public transport plastic card, 4) vintage glass soda siphon bottle with metal head, 5) lottery ticket stub with numbers, 6) plate of gnocchi pasta with a coin hidden under it. Two rows, clearly separated on plain light cream background, thick black ink outlines, hard cel shading, subtle pixelated touch, retro game item icon style, muted earthy palette with warm golden highlights, no text, no labels.
+
+**items_argentinos_3:**
+> Same asset sheet format and exact same style: five ITEMS from Argentina: 1) small roadside altar figurine of a gaucho saint with red ribbons and candles, 2) deck of Spanish playing cards fanned out showing swords and cups suits, 3) small antique snuff box with ornate lid, 4) grilled whole asado beef ribs on a wooden board, 5) empty green wine bottle with homemade paper label. Clearly separated on plain light cream background, thick black ink outlines, hard cel shading, subtle pixelated touch, retro game item icon style, muted earthy palette with warm golden highlights, no text, no labels.
+
+## MARCOS DE CARTA POR CALIDAD (10 plantillas — guardar como `referencias/carta_<calidad>.png`)
+
+PROMPT BASE (reemplazar [ESTILO DE CALIDAD]):
+> Same art style as before: empty vertical playing card TEMPLATE for a game shop, portrait orientation, worn cream paper in Spanish naipe style, thin black inner frame with corner marks, aged with subtle stains and worn edges, an EMPTY banner strip reserved at the top for a name, a large EMPTY center area for an item picture, and a small EMPTY band at the bottom, [ESTILO DE CALIDAD], absolutely no text, no letters, no numbers, no pictures inside — just the empty ornamental card frame, centered on plain dark grey background.
+
+Rarezas (artefactos):
+- **carta_comun**: plain undecorated simple paper frame, humble look
+- **carta_raro**: deep blue painted border trim with small ornamental corners
+- **carta_epico**: violet ornate border with decorative engraved corner flourishes
+- **carta_legendario**: luxurious golden glowing border, richly engraved corners, subtle shine
+
+Rangos (armas):
+- **carta_tierra**: rough brown earthy border, rustic rope-like trim
+- **carta_cobre**: copper metallic border with rivets, slightly oxidized
+- **carta_plata**: polished silver metallic border with clean engraving
+- **carta_oro**: classic gold border with warm engraving
+- **carta_esmeralda**: green gem-encrusted border with small emerald stones in the corners
+- **carta_rubi**: red gem border with ruby stones and the most luxurious engraving of all
+
 ## PLANTILLA CARTA DE TIENDA (naipe español — producir cuando toque la UI de tienda)
 
 > Empty Spanish playing card template (naipe español) for a video game shop UI: worn cream paper card with rounded cut corners, thin black inner frame with dashed corners, aged with stains and worn edges, empty center, small number area in top-left and bottom-right corners, flat colors, bold ink style like a traditional Argentine truco card, no text, plain background.

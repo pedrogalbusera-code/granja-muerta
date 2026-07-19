@@ -5,3 +5,7 @@ GranjaMuerta/.godot/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Python cache
+GranjaMuerta/tools/__pycache__/
+__pycache__/
