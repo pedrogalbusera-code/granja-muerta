@@ -80,6 +80,7 @@ var elite_modifiers: Array = []
 var elite_modifiers_by_id: Dictionary = {}
 var bosses: Dictionary = {}
 var boss_relics: Dictionary = {}        # boss_id -> def de reliquia
+var _icon_alias: Dictionary = {}        # id de item -> id del archivo de ícono a reusar
 var events: Array = []
 var descriptions: Dictionary = {}       # { weapons/artifacts/clothing/enemies/bosses: { id: desc } }
 
@@ -124,6 +125,13 @@ func _ready() -> void:
 		enemies_by_id[e["id"]] = e
 	for m in elite_modifiers:
 		elite_modifiers_by_id[m["id"]] = m
+	# Alias de ícono declarados en datos (hoy: reliquias de jefe con arte prestada).
+	for rk in boss_relics:
+		var rd = boss_relics[rk]
+		if typeof(rd) != TYPE_DICTIONARY:
+			continue                    # saltea la clave "_comment" (String) del JSON
+		if rd.has("icon"):
+			_icon_alias[str(rd.get("id", ""))] = str(rd["icon"])
 
 	# Chequeo de integridad en modo dev (GM_INTEGRITY=1): loguea items de datos que
 	# no son alcanzables en ningún pool, o sin descripción/ícono. Ver integrity_check().
@@ -500,7 +508,11 @@ func weapon_icon(id: String) -> Texture2D:
 	return _art("res://assets/iconos/arma_%s.png" % id)
 
 func artifact_icon(id: String) -> Texture2D:
-	return _art("res://assets/iconos/artefacto_%s.png" % id)
+	# Las reliquias de jefe no se llaman como su arte (silbato_capataz vs
+	# artefacto_silbato.png): el alias las resuelve acá, así el ícono real sale
+	# en TODOS lados (tarjeta de pickup, panel Tab, colección) sin tocar llamadas.
+	var file_id: String = _icon_alias.get(id, id)
+	return _art("res://assets/iconos/artefacto_%s.png" % file_id)
 
 func enemy_sprite(id: String) -> Texture2D:
 	return _art("res://assets/sprites/enemigo_%s.png" % id)

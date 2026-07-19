@@ -1,6 +1,13 @@
 # FASES DE CODE — ESTADO Y PROMPTS PENDIENTES
 
-## Estado (15/07/2026)
+## Estado (18/07/2026) — ACTUALIZADO
+
+- COMPLETO: Fases 1-16, mini-fases 17.1-17.4 (balance integral auditado), Fase 18 (marcos de carta por calidad: artefactos por rareza, armas por rango, arnés verde, AUTOTEST VICTORY), **mini-fase 17.5 = Fase 19** (tarjeta de pickup: imagen + nombre + qué hace + costo + humor).
+- PENDIENTE INMEDIATO: playtest grande de Lau con todo lo nuevo.
+- DESPUÉS (a elección de Lau): Etapa C fondo blanco (13 hojas de personajes + piloto de animación del Granjero — arte ya generado), mini-fase tipografía (cuando Lau elija fuentes), diseño del arte de LA CASA (sesión de diseño con Claude), MODO INFINITO (diseño fino pendiente), polish final (mesa de truco animada, música, build).
+- Arte menor pendiente de Lau: cerveza.png (Canva), armas_personaje_2.png (cuernos+fusil), verificar hojas vestimenta A/B/C en referencias/.
+
+## Estado histórico (15/07/2026)
 
 - Fases 1-8 (incl. 5.5): COMPLETAS. Arnés en verde (ENEMYTEST/WEAPONTEST/BOSSTEST OK, AUTOTEST VICTORY oleada 20). Ver "REPORTE FASE 8" abajo.
 - Fase 9 (integración arte del mapa): COMPLETA (15/07). Arnés en verde + capturas en `capturas_fase9/`. Ver "REPORTE FASE 9" abajo.
@@ -10,6 +17,21 @@
 - Fase 13 (coherencia visual de la arena, 100% estética): COMPLETA (16/07). Arnés en verde + antes/después en `capturas_fase13/`. Ver "REPORTE FASE 13" abajo.
 - Fase 15 (quitar el fondo crema de los sprites del MAPA, definitivo): COMPLETA (17/07). Solo el mapa. Arnés en verde + `capturas_fase15/`. Ver "REPORTE FASE 15" abajo. ESPERANDO APROBACIÓN DE LAU para seguir con personajes/enemigos/íconos.
 - Mini-fase 17.3 (más escalones de categorías + arreglo del arnés colgado): COMPLETA (18/07). Ver "REPORTE 17.3" abajo. Commits `3f8f201` (escalones) y `e9d5bcc` (arnés).
+
+## REPORTE FASE 19 / mini-fase 17.5 (tarjeta de pickup) — cerrada en 2 pasadas
+
+**Pasada 1 (commit `6d6e60d`)**: el rediseño en sí. El popup viejo tiraba stats crudas en una línea y NO mostraba los efectos especiales de las reliquias (`player_flags`) — por eso "no se entendía". Quedó como TARJETA: imagen grande + nombre (color de rareza/rango) + UNA línea de qué hace + UNA de `Costo:` + el humor de `descriptions.json`, 2.6s arriba y fade. Piezas: `EventBus.pickup_notice` pasa un Dictionary `{title,icon,effect,cost,flavor,accent}`; `GameData.pickup_lines()` separa positivos (efecto) de negativos/Enfermedad (costo) y traduce `player_flags`/`grant_structure` a frases humanas; `hud.gd _build_pickup_popup`. Aplica a reliquias, vestimenta de élite y **cualquier pickup futuro** (quien emita la señal ya hereda la tarjeta).
+
+**Pasada 2 (esta sesión)** — la tarjeta funcionaba pero la captura la delataba: mostraba el EMBLEMA de reserva, no el ícono real. Tres arreglos:
+1. **El ícono real no salía nunca en las reliquias** (causa raíz): las reliquias se llaman `silbato_capataz`/`reloj_patron` pero su arte es `artefacto_silbato.png`/`artefacto_reloj_bolsillo.png` → `artifact_icon()` devolvía null y caía al emblema. Fix DATA-DRIVEN: campo opcional `"icon"` en `boss_relics.json` + `_icon_alias` en `GameData`, resuelto DENTRO de `artifact_icon()` → el ícono real aparece en la tarjeta, el panel Tab y la colección **sin tocar una sola llamada**. Las otras 5 reliquias (jamón, cencerro, sombrero, velo, bujía) no tienen arte todavía: siguen con emblema a propósito, no es bug.
+2. **La tarjeta tapaba el combate**: un `TextureRect` sin `expand_mode` pide el tamaño NATIVO del PNG (~400px), así que `custom_minimum_size` actuaba de piso y la tarjeta crecía a ~400px de alto. `EXPAND_IGNORE_SIZE` + cuadro fijo `PICKUP_EMBLEM` (72→128) la deja compacta con el arte grande adentro.
+3. `offset_top` 88→56 (la tarjeta rozaba al jugador, que está en el centro) y el glifo ◆ del emblema ahora escala con la caja (`PICKUP_EMBLEM*0.45`) en vez de quedar fijo en 34px.
+
+**Verificación**: SAVETEST/ENEMYTEST/WEAPONTEST/BOSSTEST OK + AUTOTEST VICTORY. `GM_INTEGRITY` sin hallazgos nuevos (solo el `horquilla` intencional + 19 art gaps conocidos). Capturas `capturas_fase19/popup_reliquia.png` (Silbato del Capataz, con el silbato de verdad) y `popup_vestimenta.png` (Overol, emblema porque la vestimenta sigue 0/57 de arte).
+
+**Nota de arnés**: `run_test.ps1 -ExtraEnv` NO se puede invocar con `powershell -File` (el hashtable se stringifica y el script aborta). Hay que llamarlo en la MISMA sesión: `& tools/run_test.ps1 -Test ... -ExtraEnv @{...}`.
+
+**Deuda F19**: cuando llegue el arte de las otras 5 reliquias y de la vestimenta, alcanza con nombrar el PNG como el id (o agregarle `"icon"`) — la tarjeta lo toma sola.
 
 ## REPORTE 17.3 (escalones 2/4/6/8/10 + el arnés ya no se cuelga)
 
@@ -505,6 +527,8 @@ SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: reemplazar los marcos de
 > SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: cuando recogés un drop del piso (reliquia de jefe o pieza de élite), el popup actual muestra stats crudas y no se entiende. Rediseñalo: imagen del item (su ícono real, grande) + nombre + UNA línea clara de qué hace y UNA de su costo (ej.: "Jamón serrano del Chancho — +20 HP y cura 2/seg · Costo: +1 Enfermedad"), legible 2-3 segundos, sin tapar el combate. Usá los textos con humor de descriptions.json donde quepan. Aplica a: reliquias de jefe, vestimenta de élite y cualquier pickup futuro. Capturas del popup con una reliquia y una pieza de vestimenta. git commit. Arnés al final.
 
 ## RECORDATORIOS PARA FASES FUTURAS
+
+- **MINI-FASE TIPOGRAFÍA (cuando Lau elija las fuentes)**: propuesta — superfamilia Alegreya (OFL, diseñada en Argentina): Alegreya SC para nombres de items/armas en los naipes, Alegreya regular/italic para descripciones y códice, Alegreya Sans para botones/HUD, + una display rústica (Rye/Smokum u otra elegida por Lau, o hecha a mano con Calligraphr) para título del juego, "RONDA X" y pantallas de victoria/derrota. Lau descarga los .ttf a `assets/fonts/` → Code los asigna por rol en el theme de Godot con contorno de tinta sutil, cuidando legibilidad en tamaños chicos (colección/tooltips). Verificar tildes y ñ en todas.
 
 - **MODO INFINITO (pedido de Lau, 17/07 — diseñar en detalle cuando lo llamemos)**: al ganar la ronda 20, opción de seguir en modo infinito ("¿Cuántas rondas aguantás?"). Razón de diseño: las reliquias de los jefes de ronda 20 (Bujía, Reloj) hoy no tienen sentido porque el juego termina ahí — con el infinito, ese drop se vuelve el combustible del endgame. Boceto: spawns y HP enemigos crecen exponencialmente por ronda (sin tope), bosses aleatorios cada 5 rondas, la muerte es inevitable y el score es "ronda máxima alcanzada" (guardada por personaje y dificultad, visible en colección/casa). Recompensas meta escalando para que valga la pena. PENDIENTE DE DISEÑO FINO.
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "Reliquias de jefe (Fase 8). Una por boss (id del boss -> reliquia). Drop GARANTIZADO al matar al jefe, calidad 'boss_relic', única por run. No aparecen en la tienda (viven fuera de artifacts.json). effect: stat normal; extra_stats: contras; player_flags: comportamientos especiales; grant_structure: estructura [E] gratis.",
+  "_comment": "Reliquias de jefe (Fase 8). Una por boss (id del boss -> reliquia). Drop GARANTIZADO al matar al jefe, calidad 'boss_relic', única por run. No aparecen en la tienda (viven fuera de artifacts.json). effect: stat normal; extra_stats: contras; player_flags: comportamientos especiales; grant_structure: estructura [E] gratis. icon: OPCIONAL, id del ícono de artefacto a reusar cuando el archivo no se llama como la reliquia (ej: silbato_capataz -> artefacto_silbato.png); sin este campo la reliquia cae al emblema tintado.",
 
   "chancho": {
     "id": "jamon_serrano", "name": "Jamón serrano del Chancho", "rarity": "boss_relic", "categories": [],
@@ -8,7 +8,7 @@
     "desc": "Proteína de la buena, curada por el propio Chancho. Suma vida y regeneración."
   },
   "capataz": {
-    "id": "silbato_capataz", "name": "Silbato del Capataz", "rarity": "boss_relic", "categories": [],
+    "id": "silbato_capataz", "name": "Silbato del Capataz", "rarity": "boss_relic", "categories": [], "icon": "silbato",
     "effect": { "type": "stat", "stats": { "damage_percent": 5 } },
     "extra_stats": { "dodge": -3 },
     "player_flags": { "elite_loot_bonus": 0.75, "mark_elites": true },
@@ -43,7 +43,7 @@
     "desc": "La bujía que hacía andar a la máquina maldita. Mejora la cosecha y tu imán no descansa: los drops vuelan hacia vos sin importar la distancia; te ataca un toque más lento."
   },
   "patron": {
-    "id": "reloj_patron", "name": "Reloj de oro del Patrón", "rarity": "boss_relic", "categories": [],
+    "id": "reloj_patron", "name": "Reloj de oro del Patrón", "rarity": "boss_relic", "categories": [], "icon": "reloj_bolsillo",
     "effect": { "type": "stat", "stats": { "shop_discount": 8 } },
     "extra_stats": {},
     "player_flags": { "shop_extra_slots": 1, "shop_free_reroll": true },

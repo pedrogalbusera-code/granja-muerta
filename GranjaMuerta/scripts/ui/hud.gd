@@ -119,7 +119,7 @@ func _on_wave_started(index: int, total: int) -> void:
 	_show_message("RONDA %d" % index, Color.WHITE, false)
 
 const PICKUP_W := 360.0            # ancho fijo: el texto envuelve, no se estira ni tapa el centro
-const PICKUP_EMBLEM := 72.0        # ícono/emblema grande
+const PICKUP_EMBLEM := 128.0       # ícono/emblema grande (cuadro FIJO, ver _pickup_icon)
 
 var _pickup_popup: PanelContainer
 var _pickup_style: StyleBoxFlat
@@ -136,7 +136,7 @@ var _pickup_flavor: Label
 func _build_pickup_popup() -> void:
 	_pickup_popup = PanelContainer.new()
 	_pickup_popup.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_pickup_popup.offset_top = 88
+	_pickup_popup.offset_top = 56      # bien arriba: la tarjeta no debe llegar al jugador (centro)
 	_pickup_popup.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_pickup_popup.visible = false
 	_pickup_style = StyleBoxFlat.new()
@@ -165,13 +165,19 @@ func _build_pickup_popup() -> void:
 	_pickup_icon = TextureRect.new()
 	_pickup_icon.custom_minimum_size = Vector2(PICKUP_EMBLEM, PICKUP_EMBLEM)
 	_pickup_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	# EXPAND_IGNORE_SIZE: sin esto el TextureRect pide el tamaño NATIVO del PNG
+	# (los íconos son ~400px) y la tarjeta crece hasta tapar el combate. Así el
+	# cuadro queda fijo en PICKUP_EMBLEM y el arte se encoge dentro conservando aspecto.
+	_pickup_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_pickup_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_pickup_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	iconbox.add_child(_pickup_icon)
 	_pickup_emblem = Panel.new()
 	_pickup_emblem.custom_minimum_size = Vector2(PICKUP_EMBLEM, PICKUP_EMBLEM)
 	iconbox.add_child(_pickup_emblem)
 	_pickup_emblem_glyph = Label.new()
 	_pickup_emblem_glyph.text = "◆"
-	_pickup_emblem_glyph.add_theme_font_size_override("font_size", 34)
+	_pickup_emblem_glyph.add_theme_font_size_override("font_size", int(PICKUP_EMBLEM * 0.45))
 	_pickup_emblem_glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pickup_emblem_glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_pickup_emblem_glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
