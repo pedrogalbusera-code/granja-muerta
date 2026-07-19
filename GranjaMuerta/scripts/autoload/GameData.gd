@@ -289,9 +289,91 @@ func item_desc(kind: String, id: String) -> String:
 	if group.has(id):
 		return str(group[id])
 	for rk in boss_relics:
-		if str(boss_relics[rk].get("id", "")) == id:
-			return str(boss_relics[rk].get("desc", ""))
+		var rd = boss_relics[rk]
+		if typeof(rd) != TYPE_DICTIONARY:
+			continue                    # saltea la clave "_comment" (String) del JSON
+		if str(rd.get("id", "")) == id:
+			return str(rd.get("desc", ""))
 	return "Cosa de la granja. Nadie recuerda bien de dónde salió, pero acá está."
+
+## ---------- Popup de pickup (drop de reliquia / vestimenta / futuro) ----------
+
+## Frases humanas para los efectos ESPECIALES de reliquias (player_flags): lo que
+## el popup viejo no mostraba y por eso "no se entendía".
+const FLAG_TEXT := {
+	"elite_loot_bonus": "los élites sueltan más botín",
+	"mark_elites": "los élites quedan marcados en pantalla",
+	"crows_dont_steal": "los cuervos ya no te roban oro",
+	"has_veil": "revivís a 1 HP la 1ra muerte de cada ronda",
+	"shop_extra_slots": "+1 casillero en la tienda",
+	"shop_free_reroll": "1er reroll gratis por ronda",
+	"always_magnet": "imán permanente: los drops vuelan hacia vos",
+}
+
+## Frase amigable de UNA stat para el popup (más natural que describe_stats crudo:
+## "cura 2/seg" en vez de "+2 Regeneración", "+20 HP" en vez de "+20 HP máx").
+func friendly_stat(stat: String, amount: float) -> String:
+	var a := str(int(abs(amount))) if abs(amount) == roundf(abs(amount)) else str(snappedf(abs(amount), 0.1))
+	match stat:
+		"max_hp": return ("+" if amount >= 0.0 else "-") + a + " HP"
+		"health_regen":
+			return "cura " + a + "/seg" if amount >= 0.0 else "-" + a + "/seg de regeneración"
+		"illness": return "+" + a + " Enfermedad"
+	var info: Dictionary = STAT_INFO.get(stat, {"name": stat, "pct": false})
+	var pct := "%" if info["pct"] else ""
+	return ("+" if amount >= 0.0 else "-") + a + pct + " " + str(info["name"])
+
+## Separa un def de pickup en DOS líneas legibles: qué hace (positivos + efectos
+## especiales) y su costo (negativos + Enfermedad). Sirve para reliquias
+## (effect.stats + extra_stats + player_flags + grant_structure), vestimenta
+## (stats sueltas) y cualquier pickup futuro (structure/round/revive/etc).
+func pickup_lines(def: Dictionary) -> Dictionary:
+	var eff: Array[String] = []
+	var cost: Array[String] = []
+	# 1) Bloques de stats: effect.stats (type=stat) o stats de nivel superior (vestimenta), + extra_stats.
+	var e: Dictionary = def.get("effect", {})
+	var etype := str(e.get("type", ""))
+	var stat_dicts: Array = []
+	if etype == "stat":
+		stat_dicts.append(e.get("stats", {}))
+	elif not def.has("effect") and def.has("stats"):
+		stat_dicts.append(def.get("stats", {}))
+	stat_dicts.append(def.get("extra_stats", {}))
+	for sd in stat_dicts:
+		for k in sd:
+			var v := float(sd[k])
+			if v == 0.0:
+				continue
+			if k == "illness" or v < 0.0:
+				cost.append(friendly_stat(k, v))
+			else:
+				eff.append(friendly_stat(k, v))
+	# 2) Efectos especiales NO-stat (para pickups futuros: torreta, oro/ronda, revive...).
+	match etype:
+		"round_heal":
+			var amt = e.get("amount", 0)
+			var every := int(e.get("every", 1))
+			var full: bool = typeof(amt) == TYPE_STRING and str(amt) == "full"
+			eff.append("cura %s por ronda%s" % ["total" if full else str(amt) + " HP", "" if every <= 1 else " (cada %d)" % every])
+		"round_gold":
+			eff.append("+%d oro por ronda" % int(e.get("amount", 0)))
+		"revive":
+			eff.append("revivís 1 vez por run")
+		"block_hit":
+			eff.append("bloquea 1 golpe cada %ds" % int(e.get("cooldown", 20)))
+		"structure":
+			eff.append("suma una estructura [%s]" % str(e.get("kind", "")))
+		"streak", "round_stack", "on_kill":
+			eff.append(describe_stats(e.get("stats", {})).replace("\n", ", ") + " por ronda")
+	# 3) player_flags (reliquias): el corazón de la reliquia, antes invisible.
+	for f in def.get("player_flags", {}):
+		if FLAG_TEXT.has(f):
+			eff.append(str(FLAG_TEXT[f]))
+	# 4) Estructura de regalo (Sombrero).
+	if def.has("grant_structure"):
+		eff.append("+1 estructura [%s]" % str(def["grant_structure"].get("kind", "")))
+	var effect_line := ", ".join(eff) if not eff.is_empty() else "—"
+	return { "effect": effect_line.substr(0, 1).to_upper() + effect_line.substr(1), "cost": ", ".join(cost) }
 
 ## ---------- Categorías (escalones) ----------
 

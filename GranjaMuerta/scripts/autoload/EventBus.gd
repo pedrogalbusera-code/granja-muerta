@@ -31,6 +31,6 @@ signal run_started
 signal player_hit(amount: float)          # el jugador recibió daño (no bloqueado) — resetea rachas
 signal player_damaged(amount: float, is_dot: bool)   # daño recibido para número flotante rojo (incluye Enfermedad/veneno)
 signal player_healed(amount: float)                  # curación recibida para número flotante verde (regen/robo/comidas)
-signal pickup_notice(name: String, icon: Texture2D, detail: String)  # qué agarraste (drop de élite/jefe): nombre, foto y qué suma
+signal pickup_notice(card: Dictionary)  # qué agarraste (drop de élite/jefe): tarjeta {title, icon, effect, cost, flavor, accent}
 signal artifacts_changed
 signal clothing_changed

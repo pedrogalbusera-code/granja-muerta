@@ -25,11 +25,14 @@ func _process(delta: float) -> void:
 	if global_position.distance_to(p.global_position) < COLLECT_DIST:
 		p.equip_clothing(piece_id, rank)
 		var d := GameData.clothing_def(piece_id)
-		# Detalle: qué suma (stats) + categorías. La vestimenta aún no tiene arte -> icono null.
-		var detail := GameData.describe_stats(d.get("stats", {})).replace("\n", " · ")
-		var cats: Array = d.get("categories", [])
-		if not cats.is_empty():
-			detail += "\n" + ", ".join(cats)
-		EventBus.pickup_notice.emit("%s (%s)" % [d.get("name", "?"), GameData.rank_name(rank)],
-			GameData.item_icon(piece_id, "clothing"), detail)
+		# Tarjeta rica (F19): imagen (o emblema del rango) + qué hace + costo + humor.
+		var lines := GameData.pickup_lines(d)
+		EventBus.pickup_notice.emit({
+			"title": "%s (%s)" % [d.get("name", "?"), GameData.rank_name(rank)],
+			"icon": GameData.item_icon(piece_id, "clothing"),   # null hasta que haya arte
+			"effect": lines["effect"],
+			"cost": lines["cost"],
+			"flavor": GameData.item_desc("clothing", piece_id),
+			"accent": GameData.rank_color(rank),
+		})
 		queue_free()

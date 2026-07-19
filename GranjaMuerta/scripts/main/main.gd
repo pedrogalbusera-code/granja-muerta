@@ -70,15 +70,30 @@ func _screenshot_run() -> void:
 		print("SHOT build saved")
 		get_tree().quit()
 		return
-	# GM_PICKUP (Fase 12): dispara el popup de pickup de élite para capturarlo.
+	# GM_PICKUP (Fase 12/19): dispara la tarjeta de pickup para capturarla.
+	# GM_PICKUP=relic -> reliquia de jefe; cualquier otro valor -> vestimenta de élite.
 	if OS.has_environment("GM_PICKUP") and GameState.player != null:
-		var d := GameData.clothing_def("granjero_overol")
-		var detail := GameData.describe_stats(d.get("stats", {})).replace("\n", " · ")
-		var cats: Array = d.get("categories", [])
-		if not cats.is_empty():
-			detail += "\n" + ", ".join(cats)
-		EventBus.pickup_notice.emit("%s (%s)" % [d.get("name", "?"), GameData.rank_name(3)],
-			GameData.item_icon("granjero_overol", "clothing"), detail)
+		if OS.get_environment("GM_PICKUP") == "relic":
+			var r := GameData.boss_relics.get("capataz", {}) as Dictionary
+			var rid := str(r.get("id", ""))
+			var rl := GameData.pickup_lines(r)
+			EventBus.pickup_notice.emit({
+				"title": "★ " + str(r.get("name", "Reliquia")),
+				"icon": GameData.artifact_icon(rid),
+				"effect": rl["effect"], "cost": rl["cost"],
+				"flavor": GameData.item_desc("artifacts", rid),
+				"accent": Color(1.0, 0.82, 0.3),
+			})
+		else:
+			var d := GameData.clothing_def("granjero_overol")
+			var lines := GameData.pickup_lines(d)
+			EventBus.pickup_notice.emit({
+				"title": "%s (%s)" % [d.get("name", "?"), GameData.rank_name(3)],
+				"icon": GameData.item_icon("granjero_overol", "clothing"),
+				"effect": lines["effect"], "cost": lines["cost"],
+				"flavor": GameData.item_desc("clothing", "granjero_overol"),
+				"accent": GameData.rank_color(3),
+			})
 		await get_tree().create_timer(0.5).timeout
 		for _i in 3:
 			await RenderingServer.frame_post_draw

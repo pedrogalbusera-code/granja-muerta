@@ -31,12 +31,15 @@ func _process(delta: float) -> void:
 		if not relic_def.is_empty() and not Artifacts.owns(str(relic_def.get("id", ""))):
 			Artifacts.add(relic_def)
 			EventBus.boss_relic_collected.emit(str(relic_def.get("name", "Reliquia")))
-			# Popup rico igual que los drops de élite: foto (si hay) + qué suma.
-			var eff: Dictionary = relic_def.get("effect", {}).get("stats", {})
-			var detail := GameData.describe_stats(eff).replace("\n", " · ")
-			var extra: Dictionary = relic_def.get("extra_stats", {})
-			if not extra.is_empty():
-				detail += (" · " if detail != "" else "") + GameData.describe_stats(extra).replace("\n", " · ")
-			EventBus.pickup_notice.emit("★ %s" % relic_def.get("name", "Reliquia"),
-				GameData.artifact_icon(str(relic_def.get("id", ""))), detail)
+			# Tarjeta rica (F19): imagen + nombre + qué hace + costo + humor de la reliquia.
+			var id := str(relic_def.get("id", ""))
+			var lines := GameData.pickup_lines(relic_def)
+			EventBus.pickup_notice.emit({
+				"title": "★ " + str(relic_def.get("name", "Reliquia")),
+				"icon": GameData.artifact_icon(id),
+				"effect": lines["effect"],
+				"cost": lines["cost"],
+				"flavor": GameData.item_desc("artifacts", id),   # cae a la desc de la reliquia
+				"accent": RELIC_COLOR,
+			})
 		queue_free()

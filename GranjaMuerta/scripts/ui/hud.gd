@@ -35,8 +35,8 @@ func _ready() -> void:
 	EventBus.boss_health_changed.connect(_on_boss_health)
 	EventBus.boss_died.connect(_on_boss_died)
 	EventBus.event_started.connect(func(n): _show_message("¡%s!" % n, Color(0.7, 0.85, 1.0), false))
-# La reliquia de jefe ahora usa el popup rico de pickup_notice (foto + qué suma),
-# igual que los drops de élite. Ya no duplicamos con un mensaje central.
+# La reliquia de jefe usa la tarjeta rica de pickup_notice (imagen + qué hace +
+# costo + humor), igual que los drops de élite. Ya no duplicamos con mensaje central.
 	EventBus.tier_activated.connect(func(t):
 		if OS.has_environment("GM_SHOT"): return   # en capturas el banner se congela (pausa)
 		_show_message(t, Color(0.7, 1.0, 0.5), false, 2.0))
@@ -118,60 +118,128 @@ func _on_wave_started(index: int, total: int) -> void:
 	wave_label.text = "Ronda  %d / %d" % [index, total]
 	_show_message("RONDA %d" % index, Color.WHITE, false)
 
-var _pickup_popup: PanelContainer
-var _pickup_icon: TextureRect
-var _pickup_label: Label
-var _pickup_detail: Label
+const PICKUP_W := 360.0            # ancho fijo: el texto envuelve, no se estira ni tapa el centro
+const PICKUP_EMBLEM := 72.0        # ícono/emblema grande
 
-## Mini-popup "¡Agarraste: X!" con ícono (F10-9), 2 seg.
+var _pickup_popup: PanelContainer
+var _pickup_style: StyleBoxFlat
+var _pickup_name: Label
+var _pickup_icon: TextureRect
+var _pickup_emblem: Panel          # placeholder cuando el item no tiene arte todavía
+var _pickup_emblem_glyph: Label
+var _pickup_effect: Label
+var _pickup_cost: Label
+var _pickup_flavor: Label
+
+## Tarjeta de pickup (F19): imagen grande + nombre + qué hace + costo + humor.
+## Se alimenta de un Dictionary {title, icon, effect, cost, flavor, accent}.
 func _build_pickup_popup() -> void:
 	_pickup_popup = PanelContainer.new()
 	_pickup_popup.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_pickup_popup.offset_top = 96
+	_pickup_popup.offset_top = 88
 	_pickup_popup.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_pickup_popup.visible = false
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.1, 0.12, 0.16, 0.9)
-	style.set_border_width_all(2)
-	style.border_color = Color(0.6, 0.85, 1.0)
-	style.set_corner_radius_all(6)
-	style.set_content_margin_all(8)
-	_pickup_popup.add_theme_stylebox_override("panel", style)
-	# Título arriba ("¡Agarraste: X!"), y debajo foto + qué suma (stats/categorías).
+	_pickup_style = StyleBoxFlat.new()
+	_pickup_style.bg_color = Color(0.08, 0.1, 0.14, 0.92)
+	_pickup_style.set_border_width_all(2)
+	_pickup_style.border_color = Color(0.6, 0.85, 1.0)
+	_pickup_style.set_corner_radius_all(8)
+	_pickup_style.set_content_margin_all(12)
+	_pickup_popup.add_theme_stylebox_override("panel", _pickup_style)
+
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 5)
+	vb.add_theme_constant_override("separation", 6)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	_pickup_popup.add_child(vb)
-	_pickup_label = Label.new()
-	_pickup_label.add_theme_font_size_override("font_size", 17)
-	_pickup_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(_pickup_label)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_child(hb)
+
+	# Nombre (color de rareza/rango, con contorno para despegarlo del combate).
+	_pickup_name = _mk_label(19, Color.WHITE)
+	_pickup_name.add_theme_constant_override("outline_size", 4)
+	_pickup_name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	vb.add_child(_pickup_name)
+
+	# Imagen grande: ícono real si existe; si no, un emblema tintado (rombo, como el drop).
+	var iconbox := CenterContainer.new()
+	iconbox.custom_minimum_size = Vector2(PICKUP_W, PICKUP_EMBLEM)
+	vb.add_child(iconbox)
 	_pickup_icon = TextureRect.new()
-	_pickup_icon.custom_minimum_size = Vector2(48, 48)
+	_pickup_icon.custom_minimum_size = Vector2(PICKUP_EMBLEM, PICKUP_EMBLEM)
 	_pickup_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hb.add_child(_pickup_icon)
-	_pickup_detail = Label.new()
-	_pickup_detail.add_theme_font_size_override("font_size", 13)
-	_pickup_detail.add_theme_color_override("font_color", Color(0.8, 0.9, 1.0))
-	_pickup_detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hb.add_child(_pickup_detail)
+	iconbox.add_child(_pickup_icon)
+	_pickup_emblem = Panel.new()
+	_pickup_emblem.custom_minimum_size = Vector2(PICKUP_EMBLEM, PICKUP_EMBLEM)
+	iconbox.add_child(_pickup_emblem)
+	_pickup_emblem_glyph = Label.new()
+	_pickup_emblem_glyph.text = "◆"
+	_pickup_emblem_glyph.add_theme_font_size_override("font_size", 34)
+	_pickup_emblem_glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pickup_emblem_glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_pickup_emblem_glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pickup_emblem.add_child(_pickup_emblem_glyph)
+
+	# Línea 1: qué hace (clara, brillante). Línea 2: costo (rojo suave). Línea 3: humor (tenue).
+	_pickup_effect = _mk_label(15, Color(0.82, 0.95, 0.85))
+	vb.add_child(_pickup_effect)
+	_pickup_cost = _mk_label(14, Color(1.0, 0.62, 0.55))
+	vb.add_child(_pickup_cost)
+	_pickup_flavor = _mk_label(12, Color(0.66, 0.7, 0.8))
+	vb.add_child(_pickup_flavor)
+
 	$Root.add_child(_pickup_popup)
 
-func _on_pickup_notice(name: String, icon: Texture2D, detail: String = "") -> void:
+## Label centrado que envuelve dentro del ancho fijo de la tarjeta.
+func _mk_label(size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(PICKUP_W, 0)
+	return l
+
+## Primera oración del humor, acotada para que la tarjeta no crezca de más.
+func _short_flavor(text: String) -> String:
+	if text == "":
+		return ""
+	var t := text.strip_edges()
+	var dot := t.find(". ")
+	if dot > 0 and dot < 96:
+		t = t.substr(0, dot + 1)
+	if t.length() > 104:
+		t = t.substr(0, 101).strip_edges() + "…"
+	return t
+
+func _on_pickup_notice(card: Dictionary) -> void:
 	if _pickup_popup == null:
 		return
-	_pickup_label.text = "¡Agarraste: %s!" % name
+	var accent: Color = card.get("accent", Color(0.6, 0.85, 1.0))
+	var icon: Texture2D = card.get("icon", null)
+	_pickup_name.text = str(card.get("title", "?"))
+	_pickup_name.add_theme_color_override("font_color", accent.lerp(Color.WHITE, 0.35))
+	_pickup_style.border_color = accent
+	# Imagen: real si hay arte; si no, emblema tintado.
 	_pickup_icon.texture = icon
-	_pickup_icon.visible = icon != null   # sin foto (vestimenta sin arte): centra el texto
-	_pickup_detail.text = detail
-	_pickup_detail.visible = detail != ""
+	_pickup_icon.visible = icon != null
+	_pickup_emblem.visible = icon == null
+	if icon == null:
+		var emb := StyleBoxFlat.new()
+		emb.bg_color = accent.darkened(0.35)
+		emb.set_border_width_all(2)
+		emb.border_color = accent
+		emb.set_corner_radius_all(10)
+		_pickup_emblem.add_theme_stylebox_override("panel", emb)
+		_pickup_emblem_glyph.add_theme_color_override("font_color", accent.lerp(Color.WHITE, 0.5))
+	_pickup_effect.text = str(card.get("effect", ""))
+	var cost := str(card.get("cost", ""))
+	_pickup_cost.text = "Costo: " + cost
+	_pickup_cost.visible = cost != ""
+	var flavor := _short_flavor(str(card.get("flavor", "")))
+	_pickup_flavor.text = flavor
+	_pickup_flavor.visible = flavor != ""
 	_pickup_popup.visible = true
 	_pickup_popup.modulate = Color(1, 1, 1, 1)
 	var tw := _pickup_popup.create_tween()
-	tw.tween_interval(2.0)
+	tw.tween_interval(2.6)
 	tw.tween_property(_pickup_popup, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(func(): _pickup_popup.visible = false)
 
