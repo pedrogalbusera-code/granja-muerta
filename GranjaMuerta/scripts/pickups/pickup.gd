@@ -58,8 +58,17 @@ func _process(delta: float) -> void:
 
 	if _magnet or dist < range or player.always_magnet:   # Bujía: imán permanente
 		_magnet = true
-		var pull: float = 260.0 + (range - dist) * 2.0
-		global_position += to_p.normalized() * minf(pull, 650.0) * delta
+		# El tiron es mas fuerte cuanto MAS CERCA esta el drop, con piso y techo.
+		# El piso (260) es imprescindible: sin el, un drop magnetizado que quedo LEJOS
+		# (dist > range+130) daba pull NEGATIVO y el iman se volvia un EMPUJADOR — se
+		# alejaba, dist crecia, pull se hacia mas negativo: runaway exponencial hasta
+		# desbordar el float (dist=inf -> pull=-inf -> normalized()*(-inf) = NaN). El
+		# drop quedaba en NaN, imposible de recolectar (dist=NaN nunca es < COLLECT_DIST)
+		# y escupiendo "Vector2 cannot be normalized" cada frame para siempre.
+		# Se llega ahi porque _magnet es pegajoso y la Bujia (always_magnet) mete en esta
+		# rama a TODOS los drops sin mirar la distancia. Ver tools/nan_repro.gd.
+		var pull: float = clampf(260.0 + (range - dist) * 2.0, 260.0, 650.0)
+		global_position += to_p.normalized() * pull * delta
 
 	if dist < COLLECT_DIST:
 		_collect()

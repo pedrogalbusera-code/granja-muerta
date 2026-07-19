@@ -18,6 +18,31 @@
 - Fase 15 (quitar el fondo crema de los sprites del MAPA, definitivo): COMPLETA (17/07). Solo el mapa. Arnés en verde + `capturas_fase15/`. Ver "REPORTE FASE 15" abajo. ESPERANDO APROBACIÓN DE LAU para seguir con personajes/enemigos/íconos.
 - Mini-fase 17.3 (más escalones de categorías + arreglo del arnés colgado): COMPLETA (18/07). Ver "REPORTE 17.3" abajo. Commits `3f8f201` (escalones) y `e9d5bcc` (arnés).
 
+## BUG DEL IMÁN DE DROPS (inf/NaN) — el `pull` sin piso se volvía un EMPUJADOR
+
+**Síntoma**: una run completa escupía miles de `WARNING: Vector2 cannot be normalized, the elements must be finite` desde `pickup.gd` (una corrida real: **21.916** warnings de UN SOLO drop). Aparecía ~1 de cada 3 runs.
+
+**NO era** (las tres hipótesis obvias, las tres descartadas con evidencia):
+- *División por distancia cero*: todos esos sitios ya estaban guardados (`dist > 1.0`, `dl > 0.01`).
+- *Normalizar un vector nulo*: Godot devuelve `(0,0)` en silencio para eso. El texto del warning dice "must be finite" → solo salta con NaN/inf.
+- *El `lerp` sin clamp de la línea 55* (era la sospecha más linda: es el ÚNICO lerp sin clamp del proyecto y está justo arriba). Falso: con un frame de 200ms el peso es 1.2 y el lerp ACHICA el vector (×0.2); para crecer haría falta >333ms sostenidos ~250 frames seguidos. Quedó sin tocar.
+
+**Causa raíz real** (`pickup.gd` `_process`): `pull` tenía techo (`minf(..., 650)`) pero **NO piso**.
+```
+var pull: float = 260.0 + (range - dist) * 2.0     # <- podía ser NEGATIVO
+```
+Con un drop magnetizado a `dist > range + 130`, `pull` se vuelve negativo y **el imán pasa a empujar**. Es auto-alimentado: empuja → `dist` crece → `pull` más negativo → acelera. A los ~20s (1173 frames) la posición desborda el float: `length()` → `inf` → `pull` → `-inf` → `normalized()` da `(0,0)` y `(0,0) * -inf` = **NaN**. Desde ahí el drop es un zombi: nunca se recolecta (`dist=NaN` nunca es `< COLLECT_DIST`) y tira el warning cada frame para siempre. `normalized()` era el mensajero, no el culpable — la corrupción pasaba una línea antes y ~1100 frames atrás.
+
+**Por qué era intermitente**: hay que entrar a la rama del imán estando LEJOS. `_magnet` es pegajoso (una vez true, siempre true) y sobre todo la **Bujía de la Cosechadora** (`always_magnet`) mete a TODOS los drops en la rama sin mirar distancia → correlaciona con runs que llegan a la ronda 20.
+
+**Fix**: `clampf(260.0 + (range - dist) * 2.0, 260.0, 650.0)` — mantiene la intención (tira más fuerte cuanto más cerca, con techo) y nunca se invierte.
+
+**Diagnóstico** (cómo se cazó): instrumentación temporal que imprime `self/player/dist/range/pull/born_at` en la primera ocurrencia. La línea que lo resolvió: `self=(-1.85e19, 1.06e18) self_fin=true player_fin=true dist=inf pull=-inf born_at=(-404, 135)` → ni el jugador ni el drop eran NaN al principio; el drop había VOLADO lejísimos desde una posición normal.
+
+**Repro determinista**: `tools/nan_repro.gd` (`godot --headless --path GranjaMuerta --script res://tools/nan_repro.gd`) — arranca de los valores reales del diagnóstico y muestra las dos ramas: sin clamp la posición deja de ser finita en el frame 1173; con clamp el drop se recolecta en el frame 135. Sirve para re-verificar sin esperar 15 min de AUTOTEST.
+
+**Verificación**: 4 AUTOTEST en paralelo post-fix → **0 warnings** en las 4, VICTORY oleada 20 en las 4 (antes saltaba ~1 de cada 3). OJO con el método: correr instancias de Godot EN PARALELO hace que compitan por el mismo `user://` save y ensucia stderr con errores de `SaveManager` (.tmp pisado) — es artefacto del test, no del juego; la verificación limpia se hace secuencial.
+
 ## REPORTE FASE 19 / mini-fase 17.5 (tarjeta de pickup) — cerrada en 2 pasadas
 
 **Pasada 1 (commit `6d6e60d`)**: el rediseño en sí. El popup viejo tiraba stats crudas en una línea y NO mostraba los efectos especiales de las reliquias (`player_flags`) — por eso "no se entendía". Quedó como TARJETA: imagen grande + nombre (color de rareza/rango) + UNA línea de qué hace + UNA de `Costo:` + el humor de `descriptions.json`, 2.6s arriba y fade. Piezas: `EventBus.pickup_notice` pasa un Dictionary `{title,icon,effect,cost,flavor,accent}`; `GameData.pickup_lines()` separa positivos (efecto) de negativos/Enfermedad (costo) y traduce `player_flags`/`grant_structure` a frases humanas; `hud.gd _build_pickup_popup`. Aplica a reliquias, vestimenta de élite y **cualquier pickup futuro** (quien emita la señal ya hereda la tarjeta).
