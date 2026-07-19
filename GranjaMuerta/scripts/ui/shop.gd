@@ -615,10 +615,15 @@ func _fit_desc(i: int) -> void:
 	l.visible = l.text != ""
 	if l.text == "" or box.size.x <= 1.0:
 		return
-	var budget := box.size.y - BTN_H - 2.0              # la zona de botones va anclada abajo
-	if _sub_labels[i].text != "":
-		budget -= 13.0
 	var f := _label_font(l)
+	# Presupuesto = alto del body - botones - lo que REALMENTE ocupa la línea de
+	# tipo/daño (medida, no estimada) - margen. Antes se asumían 13px fijos y en los
+	# marcos ornados, donde esa línea envuelve, la última línea quedaba cortada.
+	var budget := box.size.y - BTN_H - 4.0
+	var sub: Label = _sub_labels[i]
+	if sub.visible and sub.text != "" and f != null:
+		var sub_size: int = sub.get_theme_font_size("font_size")
+		budget -= f.get_multiline_string_size(sub.text, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, sub_size).y + 2.0
 	if f == null or budget <= 6.0:
 		return
 	for s in DESC_SIZES:
@@ -748,7 +753,9 @@ func _refresh_slot(i: int) -> void:
 		icon.texture = GameData.weapon_icon(str(def.get("id", "")))
 		if icon.texture == null:
 			icon.texture = ICON_PLACEHOLDER          # F16-1: arte pendiente
-		_desc_labels[i].text = ""   # F18-b: categorías fuera de la carta (barra + hover)
+		# F18-c: en ARMAS las categorías vuelven, en su propio renglón chico (auto-reduce
+		# con _fit_desc). En artefactos siguen fuera: ahí el marco ya carga la lectura.
+		_desc_labels[i].text = ", ".join(def.get("categories", []))
 		_desc_labels[i].add_theme_color_override("font_color", INK_SOFT)
 		ill_l.visible = GameData.weapon_illness(def) > 0.0
 		if not GameState.player.can_accept_weapon(slot["id"], rank):

@@ -105,6 +105,10 @@ func _screenshot_run() -> void:
 	# verificar que las cartas SÍ cambian de color (no todo azul).
 	if OS.has_environment("GM_SHOPMIX") and GameState.player != null:
 		GameState.add_gold(9999)
+		# PAUSA antes de forzar los slots: si el juego sigue corriendo, cualquier
+		# cambio de oro/daño dispara _refresh() y ese reclampa a _slot_count() (4),
+		# escondiendo el 5º slot -> la captura salía con una carta de menos.
+		get_tree().paused = true
 		var w := func(id, rank): return { "type": "weapon", "id": id, "rank": rank, "def": GameData.weapon_def(id) }
 		var a := func(id): return { "type": "artifact", "def": GameData.artifact_def(id) }
 		# F18: mezcla de marcos de arte -> arma Cobre(2) + arma Rubí(6) + artefacto
