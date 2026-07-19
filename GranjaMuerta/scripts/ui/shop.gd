@@ -55,6 +55,7 @@ var _body_boxes: Array = []     # VBox de contenido (stats/botones) por slot
 
 # --- Marcos de arte de carta (Fase 18): reemplazan el filete/adornos dibujados ---
 const RANK_KEY := ["tierra", "cobre", "plata", "oro", "esmeralda", "rubi"]   # rango 1..6 -> plantilla
+const BTN_H := 42.0             # alto reservado abajo del body para Comprar + Lock
 var _marcos: Dictionary = {}    # key (rareza/rango) -> Texture2D del marco
 var _layouts: Dictionary = {}   # key -> { name/icon/body: rect en fracciones del naipe }
 var _show_corner_rank := false  # número de rango en esquina: OFF por defecto (el MARCO ya
@@ -422,7 +423,8 @@ func _build_slots() -> void:
 		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_l.clip_text = true
+		# SIN clip_text: recortaba el nombre en vez de dejarlo envolver. Entra por
+		# auto-reducción de fuente (_set_card_name).
 		name_l.add_theme_color_override("font_color", INK)
 		name_l.add_theme_color_override("font_outline_color", Color(0.96, 0.93, 0.84, 0.85))
 		name_l.add_theme_constant_override("outline_size", 3)
@@ -437,26 +439,43 @@ func _build_slots() -> void:
 		panel.add_child(icon)
 
 		# BODY: tipo/rareza + stats + botones, en la banda de contenido del pergamino.
+		# Va dentro de un contenedor con RECORTE: si algún texto excepcional pasa del
+		# alto disponible, se corta ADENTRO de la carta en vez de derramarse sobre los
+		# adornos del marco o fuera del naipe.
+		var body_clip := Control.new()
+		body_clip.clip_contents = true
+		body_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(body_clip)
+
+		# Texto arriba (se recorta si sobra) y BOTONES anclados abajo: así el botón
+		# de comprar NUNCA queda fuera del recorte, pase lo que pase con el texto.
+		# La zona de texto tiene su PROPIO recorte: si una descripción excepcional
+		# no entra ni con la fuente mínima, se corta ahí y jamás invade los botones.
+		var text_clip := Control.new()
+		text_clip.clip_contents = true
+		text_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		text_clip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		text_clip.offset_bottom = -BTN_H
+		body_clip.add_child(text_clip)
+
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 1)
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(v)
+		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		text_clip.add_child(v)
 
-		var ill_l := Label.new()
-		ill_l.add_theme_font_size_override("font_size", 11)
-		ill_l.add_theme_color_override("font_color", Color(0.45, 0.65, 0.2))
-		ill_l.add_theme_color_override("font_outline_color", Color(0.96, 0.93, 0.84, 0.8))
-		ill_l.add_theme_constant_override("outline_size", 2)
-		ill_l.text = "☠ Enfermedad"
-		ill_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		ill_l.visible = false
-		ill_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		v.add_child(ill_l)
+		var btn_box := VBoxContainer.new()
+		btn_box.add_theme_constant_override("separation", 2)
+		btn_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		btn_box.offset_top = -BTN_H
+		btn_box.offset_bottom = 0
+		body_clip.add_child(btn_box)
 
 		var sub_l := Label.new()
 		sub_l.add_theme_font_size_override("font_size", 11)
 		sub_l.add_theme_color_override("font_color", INK_SOFT)
 		sub_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sub_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # idem: no empujar el ancho
 		sub_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(sub_l)
 
@@ -468,21 +487,25 @@ func _build_slots() -> void:
 		desc_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(desc_l)
 
+		# Botones: LLENAN el ancho del body y recortan el texto. Con un ancho mínimo
+		# propio empujaban el VBox y se salían del pergamino en los marcos ornados.
 		var buy_b := Button.new()
-		buy_b.add_theme_font_size_override("font_size", 11)
-		buy_b.custom_minimum_size = Vector2(76, 21)
-		buy_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		buy_b.add_theme_font_size_override("font_size", 10)
+		buy_b.custom_minimum_size = Vector2(0, 20)
+		buy_b.clip_text = true
+		buy_b.size_flags_horizontal = Control.SIZE_FILL
 		buy_b.pressed.connect(func(): _on_buy(idx))
-		v.add_child(buy_b)
+		btn_box.add_child(buy_b)
 
 		var lock_b := Button.new()
 		lock_b.toggle_mode = true
 		lock_b.text = "Lock"
 		lock_b.add_theme_font_size_override("font_size", 10)
-		lock_b.custom_minimum_size = Vector2(76, 18)
-		lock_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		lock_b.custom_minimum_size = Vector2(0, 18)
+		lock_b.clip_text = true
+		lock_b.size_flags_horizontal = Control.SIZE_FILL
 		lock_b.pressed.connect(func(): _on_lock(idx))
-		v.add_child(lock_b)
+		btn_box.add_child(lock_b)
 
 		# Badge de TIPO (arma/artefacto/item) arriba-izq, ENCIMA del marco.
 		var type_badge := Label.new()
@@ -494,6 +517,21 @@ func _build_slots() -> void:
 		type_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_child(type_badge)
 		_type_badges.append(type_badge)
+
+		# Indicador de ENFERMEDAD: badge ☠ arriba-derecha, ENCIMA del marco (antes
+		# se comía un renglón del body y apretaba las stats en los marcos ornados).
+		var ill_l := Label.new()
+		ill_l.add_theme_font_size_override("font_size", 14)
+		ill_l.add_theme_color_override("font_color", Color(0.45, 0.72, 0.2))
+		ill_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+		ill_l.add_theme_constant_override("outline_size", 3)
+		ill_l.text = "☠"
+		ill_l.tooltip_text = "Suma Enfermedad"
+		ill_l.position = Vector2(CARD_W - 24, 5)
+		ill_l.z_index = 3
+		ill_l.visible = false
+		ill_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(ill_l)
 
 		# Emblema de rango (número) / rareza (pip) en la esquina sup-der (opcional).
 		var rank_l := _make_rank_label()
@@ -513,7 +551,7 @@ func _build_slots() -> void:
 		_lock_buttons.append(lock_b)
 		_icons.append(icon)
 		_illness_marks.append(ill_l)
-		_body_boxes.append(v)
+		_body_boxes.append(body_clip)
 
 ## Carga los 10 marcos de arte y el layout por plantilla (Fase 18).
 func _load_frames() -> void:
@@ -536,6 +574,58 @@ func _place(node: Control, r) -> void:
 	node.position = Vector2(float(r[0]) * CARD_W, float(r[1]) * CARD_H)
 	node.size = Vector2(float(r[2]) * CARD_W, float(r[3]) * CARD_H)
 	node.custom_minimum_size = Vector2(float(r[2]) * CARD_W, 0.0)
+
+## Nombre de la carta con AUTO-REDUCCIÓN de fuente: baja el tamaño hasta que el
+## texto (envuelto al ancho del banner) entra en la franja. Así los nombres largos
+## ("Cuchillo afilado en la vereda") nunca se salen del pergamino ni se recortan.
+const NAME_SIZES := [12, 11, 10, 9, 8, 7]
+
+func _set_card_name(i: int, text: String) -> void:
+	var l: Label = _name_labels[i]
+	l.text = text
+	var box := l.size
+	if box.x <= 1.0 or box.y <= 1.0:
+		return
+	var f := _label_font(l)
+	if f == null:
+		return
+	for s in NAME_SIZES:
+		var m := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, box.x, s)
+		if m.y <= box.y and m.x <= box.x + 0.5:
+			l.add_theme_font_size_override("font_size", s)
+			return
+	l.add_theme_font_size_override("font_size", NAME_SIZES[NAME_SIZES.size() - 1])
+
+## Fuente efectiva de un Label (con fallback del tema por si no hay override).
+func _label_font(l: Label) -> Font:
+	var f := l.get_theme_font("font")
+	return f if f != null else ThemeDB.fallback_font
+
+## Auto-reducción de la línea de stats para que entre en lo que queda del body
+## (alto del body menos los botones y las líneas fijas). Evita el derrame en los
+## marcos ornados, donde el pergamino es angosto y el texto envuelve en más líneas.
+const DESC_SIZES := [10, 9, 8, 7]
+
+func _fit_desc(i: int) -> void:
+	var l: Label = _desc_labels[i]
+	var box: Control = _body_boxes[i]
+	# Un Label VACÍO igual ocupa un renglón en el VBox y empuja las stats fuera del
+	# recorte: si no hay texto, se oculta (un Control oculto no ocupa lugar).
+	_sub_labels[i].visible = _sub_labels[i].text != ""
+	l.visible = l.text != ""
+	if l.text == "" or box.size.x <= 1.0:
+		return
+	var budget := box.size.y - BTN_H - 2.0              # la zona de botones va anclada abajo
+	if _sub_labels[i].text != "":
+		budget -= 13.0
+	var f := _label_font(l)
+	if f == null or budget <= 6.0:
+		return
+	for s in DESC_SIZES:
+		if f.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, s).y <= budget:
+			l.add_theme_font_size_override("font_size", s)
+			return
+	l.add_theme_font_size_override("font_size", DESC_SIZES[DESC_SIZES.size() - 1])
 
 ## Fija el marco (textura) y reubica nombre/ícono/body según la plantilla `key`.
 func _apply_frame(i: int, key: String) -> void:
@@ -621,7 +711,7 @@ func _refresh_slot(i: int) -> void:
 	var ill_l: Label = _illness_marks[i]
 	if slot == null:
 		_apply_frame(i, "common")
-		_name_labels[i].text = "— Vendido —"
+		_set_card_name(i, "— Vendido —")
 		_sub_labels[i].text = ""
 		_desc_labels[i].text = ""
 		_buy_buttons[i].text = "—"
@@ -649,7 +739,7 @@ func _refresh_slot(i: int) -> void:
 		var col := _card_color(GameData.rank_color(rank))
 		_apply_frame(i, RANK_KEY[clampi(rank - 1, 0, 5)])     # MARCO por RANGO (Tierra->Rubí)
 		_style_card(i, "weapon", col, _weapon_level(rank))
-		_name_labels[i].text = str(def.get("name", "?"))
+		_set_card_name(i, str(def.get("name", "?")))
 		_set_rank_corners(i, rank)
 		# F10-6: tipo de arma + atributo principal (NO el rango: ya lo da el color).
 		var dmg := int(round(float(def.get("damage", 0)) * GameData.rank_mult(rank) * float(GameData.run_config.get("weapon_damage_mult", 1.0))))
@@ -658,7 +748,7 @@ func _refresh_slot(i: int) -> void:
 		icon.texture = GameData.weapon_icon(str(def.get("id", "")))
 		if icon.texture == null:
 			icon.texture = ICON_PLACEHOLDER          # F16-1: arte pendiente
-		_desc_labels[i].text = ", ".join(def.get("categories", []))
+		_desc_labels[i].text = ""   # F18-b: categorías fuera de la carta (barra + hover)
 		_desc_labels[i].add_theme_color_override("font_color", INK_SOFT)
 		ill_l.visible = GameData.weapon_illness(def) > 0.0
 		if not GameState.player.can_accept_weapon(slot["id"], rank):
@@ -666,16 +756,17 @@ func _refresh_slot(i: int) -> void:
 		else:
 			_buy_buttons[i].text = "Comprar (%d)" % price
 		_buy_buttons[i].disabled = not _can_buy(i) or GameState.gold < price
+		_fit_desc(i)
 	elif slot["type"] == "artifact":
 		var adef: Dictionary = slot["def"]
 		var rarity: String = adef.get("rarity", "common")
 		var col: Color = _card_color(RARITY_COLOR.get(rarity, Color.WHITE))
 		_apply_frame(i, rarity)                                  # MARCO por RAREZA
 		_style_card(i, "artifact", col, _rarity_level(rarity))
-		_name_labels[i].text = str(adef.get("name", "?"))
+		_set_card_name(i, str(adef.get("name", "?")))
 		# Artefactos: RAREZA, no rango -> pip de color en la esquina en vez de numero.
 		_set_corner_emblem(i, _rarity_emblem(rarity), col.lightened(0.4))
-		_sub_labels[i].text = "Artefacto · " + RARITY_NAME.get(rarity, rarity)
+		_sub_labels[i].text = ""   # F18-b: el marco ya dice la rareza y el badge ✦ el tipo
 		_sub_labels[i].add_theme_color_override("font_color", col)
 		icon.texture = GameData.artifact_icon(str(adef.get("id", "")))   # Fase 11
 		if icon.texture == null:
@@ -686,20 +777,22 @@ func _refresh_slot(i: int) -> void:
 		ill_l.visible = GameData.artifact_illness(adef) > 0.0
 		_buy_buttons[i].text = "Comprar (%d)" % price
 		_buy_buttons[i].disabled = GameState.gold < price
+		_fit_desc(i)
 	else:
 		var item: Dictionary = slot["item"]
 		var rarity: String = item.get("rarity", "common")
 		var col: Color = _card_color(RARITY_COLOR.get(rarity, Color.WHITE))
 		_apply_frame(i, rarity)                                  # MARCO por RAREZA (mejora de stats)
 		_style_card(i, "item", col, _rarity_level(rarity))
-		_name_labels[i].text = str(item.get("name", "?"))
+		_set_card_name(i, str(item.get("name", "?")))
 		_set_corner_emblem(i, _rarity_emblem(rarity), col.lightened(0.4))
-		_sub_labels[i].text = RARITY_NAME.get(rarity, rarity)
+		_sub_labels[i].text = ""   # F18-b: idem, la rareza la comunica el marco
 		_sub_labels[i].add_theme_color_override("font_color", col)
 		_desc_labels[i].text = GameData.describe_stats(item.get("stats", {})).replace("\n", " · ")
 		ill_l.visible = float((item.get("stats", {}) as Dictionary).get("illness", 0.0)) > 0.0
 		_buy_buttons[i].text = "Comprar (%d)" % price
 		_buy_buttons[i].disabled = GameState.gold < price
+		_fit_desc(i)
 
 # ---------- Panel de detalle (hover) ----------
 

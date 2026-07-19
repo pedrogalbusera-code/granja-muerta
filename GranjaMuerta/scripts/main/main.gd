@@ -109,10 +109,22 @@ func _screenshot_run() -> void:
 		var a := func(id): return { "type": "artifact", "def": GameData.artifact_def(id) }
 		# F18: mezcla de marcos de arte -> arma Cobre(2) + arma Rubí(6) + artefacto
 		# común + raro + legendario. Cubre el mínimo pedido (común/raro/Cobre/Rubí).
-		shop.force_open([
+		var mix := [
 			w.call("m4a1", 2), w.call("mg42", 6),
 			a.call("gallina_ponedora"), a.call("perro_ovejero"), a.call("cerebro_frasco"),
-		])
+		]
+		# GM_SHOPLONG (F18-b): caso PEOR -> los 5 nombres más largos del juego sobre
+		# los marcos ORNADOS (legendario/épico/rubí/esmeralda/oro), para verificar
+		# que el nombre auto-reduce y que stats/precio no se cortan a la derecha.
+		if OS.has_environment("GM_SHOPLONG"):
+			mix = [
+				a.call("amuleto_gauchito"),       # legendario · "Amuleto del Gauchito Gil"
+				a.call("licor_casero"),           # épico      · "Licor casero del granjero"
+				w.call("cuchillo_turro", 6),      # rubí       · "Cuchillo afilado en la vereda"
+				w.call("pistola_laser", 5),       # esmeralda  · "Pistola de laboratorio láser"
+				w.call("escopeta_abuelo", 4),     # oro        · "Escopeta recortada del 45"
+			]
+		shop.force_open(mix)
 		await get_tree().create_timer(0.4).timeout
 		shop._on_slot_hover(0)                   # muestra el tooltip simplificado (arma m4a1)
 		# GM_SHOPBUY: compra un artefacto y captura durante el parpadeo verde +1.
