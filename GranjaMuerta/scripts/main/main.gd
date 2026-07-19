@@ -107,10 +107,10 @@ func _screenshot_run() -> void:
 		GameState.add_gold(9999)
 		var w := func(id, rank): return { "type": "weapon", "id": id, "rank": rank, "def": GameData.weapon_def(id) }
 		var a := func(id): return { "type": "artifact", "def": GameData.artifact_def(id) }
-		# Arma Tierra(1, marrón) + arma Rubí(6, rojo) + artefacto común(gris) +
-		# raro(azul) + legendario(dorado): 5 colores distintos de un vistazo.
+		# F18: mezcla de marcos de arte -> arma Cobre(2) + arma Rubí(6) + artefacto
+		# común + raro + legendario. Cubre el mínimo pedido (común/raro/Cobre/Rubí).
 		shop.force_open([
-			w.call("m4a1", 1), w.call("mg42", 6),
+			w.call("m4a1", 2), w.call("mg42", 6),
 			a.call("gallina_ponedora"), a.call("perro_ovejero"), a.call("cerebro_frasco"),
 		])
 		await get_tree().create_timer(0.4).timeout
