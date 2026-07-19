@@ -158,6 +158,7 @@ FLAG_POWER = {
     "has_veil": 15.0,           # revive por ronda -> fuerte
     "shop_extra_slots": 8.0,    # +1 slot de tienda
     "shop_free_reroll": 7.0,    # 1er reroll gratis/ronda
+    "always_magnet": 5.0,       # iman permanente (QoL + no perder drops)
 }
 
 
@@ -215,6 +216,7 @@ RUNTIME = {
         "has_veil":         "player.gd:648 (die -> 1 HP, 1/ronda)",
         "shop_extra_slots": "shop.gd:115 (slot extra)",
         "shop_free_reroll": "shop.gd:341 (reroll gratis)",
+        "always_magnet":    "pickup.gd:59 (iman permanente, Bujia)",
     },
 }
 

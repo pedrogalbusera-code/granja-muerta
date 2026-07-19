@@ -4,15 +4,15 @@
   "chancho": {
     "id": "jamon_serrano", "name": "Jamón serrano del Chancho", "rarity": "boss_relic", "categories": [],
     "effect": { "type": "stat", "stats": { "max_hp": 20, "health_regen": 2 } },
-    "extra_stats": { "illness": 1 },
-    "desc": "Proteína de la buena, curada por el propio Chancho. Suma vida y regeneración; el colesterol viene de regalo."
+    "extra_stats": {},
+    "desc": "Proteína de la buena, curada por el propio Chancho. Suma vida y regeneración."
   },
   "capataz": {
     "id": "silbato_capataz", "name": "Silbato del Capataz", "rarity": "boss_relic", "categories": [],
-    "effect": { "type": "stat", "stats": {} },
+    "effect": { "type": "stat", "stats": { "damage_percent": 5 } },
     "extra_stats": { "dodge": -3 },
-    "player_flags": { "elite_loot_bonus": 0.5, "mark_elites": true },
-    "desc": "El silbato con el que ordenaba a los peones. Los élites sueltan más y quedan marcados; ellos también te escuchan venir."
+    "player_flags": { "elite_loot_bonus": 0.75, "mark_elites": true },
+    "desc": "El silbato con el que ordenaba a los peones. Pegás más fuerte, los élites sueltan más y quedan marcados; ellos también te escuchan venir."
   },
   "vaca_gigante": {
     "id": "cencerro_colosal", "name": "Cencerro Colosal", "rarity": "boss_relic", "categories": [],
@@ -22,30 +22,31 @@
   },
   "espantapajaros_vivo": {
     "id": "sombrero_espantapajaros", "name": "Sombrero del Espantapájaros", "rarity": "boss_relic", "categories": [],
-    "effect": { "type": "stat", "stats": {} },
-    "extra_stats": { "luck": -2 },
+    "effect": { "type": "stat", "stats": { "luck": 6, "dodge": 4 } },
+    "extra_stats": {},
     "player_flags": { "crows_dont_steal": true },
     "grant_structure": { "kind": "decoy", "hp": 60 },
-    "desc": "Un sombrero de paja con actitud. Los cuervos ya no te chorean el oro y tenés un espantapájaros propio; da un poco de mala espina."
+    "desc": "Un sombrero de paja con actitud. Suma suerte y esquiva, los cuervos ya no te chorean el oro y tenés un espantapájaros propio de yapa."
   },
   "novia_silo": {
     "id": "velo_novia", "name": "Velo de la Novia", "rarity": "boss_relic", "categories": [],
     "effect": { "type": "stat", "stats": { "dodge": 12 } },
     "extra_stats": {},
     "player_flags": { "has_veil": true },
-    "desc": "El velo de la que espera en el silo. Esquivás más y la primera muerte de cada ronda te deja en 1 HP; a cambio, la horda te tiene cariño."
+    "desc": "El velo de la que espera en el silo. Esquivás más y la primera muerte de cada ronda te deja en 1 HP."
   },
   "cosechadora": {
     "id": "bujia_cosechadora", "name": "Bujía de la Cosechadora", "rarity": "boss_relic", "categories": [],
-    "effect": { "type": "stat", "stats": { "harvest": 3 } },
-    "extra_stats": { "attack_speed": -5 },
-    "desc": "La bujía que hacía andar a la máquina maldita. Mejora la cosecha y junta los drops sola al final; te ataca un toque más lento."
+    "effect": { "type": "stat", "stats": { "harvest": 5 } },
+    "extra_stats": { "attack_speed": -2 },
+    "player_flags": { "always_magnet": true },
+    "desc": "La bujía que hacía andar a la máquina maldita. Mejora la cosecha y tu imán no descansa: los drops vuelan hacia vos sin importar la distancia; te ataca un toque más lento."
   },
   "patron": {
     "id": "reloj_patron", "name": "Reloj de oro del Patrón", "rarity": "boss_relic", "categories": [],
-    "effect": { "type": "stat", "stats": {} },
-    "extra_stats": { "shop_discount": -5 },
+    "effect": { "type": "stat", "stats": { "shop_discount": 8 } },
+    "extra_stats": {},
     "player_flags": { "shop_extra_slots": 1, "shop_free_reroll": true },
-    "desc": "El reloj del dueño de la estancia. La tienda te muestra un slot extra y el primer reroll de cada ronda es gratis; el lujo se paga un poco más caro."
+    "desc": "El reloj del dueño de la estancia. La tienda te muestra un slot extra, el primer reroll de cada ronda es gratis y todo sale un poco más barato."
   }
 }

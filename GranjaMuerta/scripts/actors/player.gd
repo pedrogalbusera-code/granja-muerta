@@ -33,6 +33,7 @@ var has_veil: bool = false             # Velo: sobrevivís en 1 HP la 1ra muerte
 var _veil_ready: bool = false
 var shop_extra_slots: int = 0          # Reloj: +1 slot en la tienda
 var shop_free_reroll: bool = false     # Reloj: primer reroll gratis por ronda
+var always_magnet: bool = false        # Bujía: imán permanente, todos los drops vuelan hacia vos
 var _weapon_rank_bonus: Dictionary = {}  # Abuelo: +rango a una clase
 var _tier_seen: Dictionary = {}          # escalones de categoría ya activados esta run (para el popup)
 
@@ -452,6 +453,7 @@ func apply_relic_flags(flags: Dictionary) -> void:
 	has_veil = has_veil or bool(flags.get("has_veil", false))
 	shop_extra_slots += int(flags.get("shop_extra_slots", 0))
 	shop_free_reroll = shop_free_reroll or bool(flags.get("shop_free_reroll", false))
+	always_magnet = always_magnet or bool(flags.get("always_magnet", false))
 
 func _on_wave_started(_n: int, _t: int) -> void:
 	_free_hit_ready = _equipped_set() == "turro"

@@ -17,8 +17,9 @@
   { "id": "s_belt",   "name": "Cinturón",     "rarity": "rare",   "price": 26, "weight": 6,  "stats": { "knockback": 25, "damage_percent": 4 }, "categories": ["PESADO"] },
   { "id": "s_badge",  "name": "Placa policial","rarity": "rare",  "price": 27, "weight": 5,  "stats": { "crit_chance": 4, "armor": 3 }, "categories": ["LEY"] },
 
-  { "id": "s_epicdmg","name": "Munición HP",  "rarity": "epic",   "price": 52, "weight": 6,  "stats": { "damage_percent": 18, "ranged_damage": 5 }, "categories": ["MILITAR"] },
-  { "id": "s_epiccrit","name": "Ojo del halcón","rarity": "epic", "price": 55, "weight": 5,  "stats": { "crit_chance": 8, "crit_damage": 25 }, "categories": ["PRECISO"] },
-  { "id": "s_epicfast","name": "Turbo",       "rarity": "epic",   "price": 50, "weight": 5,  "stats": { "attack_speed": 14, "move_speed": 6 } },
+  { "id": "s_epicdmg","name": "Munición HP",  "rarity": "epic",   "price": 52, "weight": 6,  "stats": { "damage_percent": 18, "ranged_damage": 5, "move_speed": -4 }, "categories": ["MILITAR"] },
+  { "id": "s_epiccrit","name": "Ojo del halcón","rarity": "epic", "price": 52, "weight": 5,  "stats": { "crit_chance": 8, "crit_damage": 12, "move_speed": -4 }, "categories": ["PRECISO"] },
+  { "id": "s_epiccd", "name": "Catalejo",     "rarity": "epic",   "price": 52, "weight": 5,  "stats": { "crit_damage": 15, "attack_speed": -3 }, "categories": ["PRECISO"] },
+  { "id": "s_epicfast","name": "Turbo",       "rarity": "epic",   "price": 50, "weight": 5,  "stats": { "attack_speed": 14, "move_speed": 6, "max_hp": -8 } },
   { "id": "s_epictank","name": "Armadura pesada","rarity": "epic","price": 54, "weight": 4,  "stats": { "max_hp": 25, "armor": 6, "move_speed": -4 }, "categories": ["MILITAR", "PESADO"] }
 ]

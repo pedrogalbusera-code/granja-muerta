@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 	var dist := to_p.length()
 	var range: float = player.stats.pickup_range_px()
 
-	if _magnet or dist < range:
+	if _magnet or dist < range or player.always_magnet:   # Bujía: imán permanente
 		_magnet = true
 		var pull: float = 260.0 + (range - dist) * 2.0
 		global_position += to_p.normalized() * minf(pull, 650.0) * delta
