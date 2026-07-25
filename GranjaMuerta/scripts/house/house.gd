@@ -24,7 +24,9 @@ var selected_diff: int = 1
 @onready var overlay: Control = $Overlay
 
 func _ready() -> void:
-	Fonts.as_display($Title)   # "LA GRANJA": el título del juego → display rústica
+	# Título del juego en la pantalla de inicio → Smokum (western), su ÚNICO uso.
+	$Title.text = "LA GRANJA MUERTA"
+	Fonts.as_game_title($Title)
 	selected_char = str(SaveManager.data.get("selected_character", "granjero"))
 	selected_diff = int(SaveManager.data.get("selected_difficulty", 1))
 	if not SaveManager.is_character_unlocked(selected_char):

@@ -265,6 +265,11 @@ func _screenshot_run() -> void:
 			wmw._start_wave(int(OS.get_environment("GM_WAVECAP")))
 		GameState.player.current_hp = 999999.0
 		GameState.player.max_hp = 999999.0
+		# GM_DMGSHOT: equipa un arma de tiro rápido para que la captura garantice números
+		# de daño flotantes (Cabin Bold + contorno). El arma inicial melee casi no dispara.
+		if OS.has_environment("GM_DMGSHOT"):
+			GameState.player.add_weapon("m4a1", 5)
+			GameState.player.add_weapon("mg42", 5)
 		await get_tree().create_timer(float(OS.get_environment("GM_WAIT")) if OS.has_environment("GM_WAIT") else 14.0).timeout
 		# Muestreo de FPS con la horda ya armada (verificación de perf).
 		var fmin := 9999.0

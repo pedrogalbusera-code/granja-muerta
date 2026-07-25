@@ -60,6 +60,19 @@ Ya no es "tierno": es **crudo pero cómico**. Los zombies son feos, babean, se l
 
 **Performance**: sprites pintados en alta resolución van a atlas de texturas; con cutout animation y pooling, 300+ enemigos no son problema en Godot.
 
+## TIPOGRAFÍA OFICIAL (elegida por Lau, 19/07)
+
+Familia base: **VOLLKORN** (serif robusta y rural, OFL) en todos sus roles + **SMOKUM** (display western) EXCLUSIVA para el título del juego.
+
+| Rol | Fuente |
+|---|---|
+| Nombres de items/armas (cartas de tienda, fichas de colección) | **Vollkorn SC** bold (versalitas) |
+| Descripciones, códice, tooltips | **Vollkorn** regular; itálica para humor/flavor |
+| HUD, botones, stats, números, panel Tab | **Cabin Condensed** (la sans compañera de la muestra 3) |
+| Números de daño flotantes | Cabin Condensed bold + contorno oscuro |
+| "RONDA X", VICTORIA/DERROTA, nombres de jefe | **Rye** (display western, legible en palabras largas — refinado por Lau el 25/07; antes decía Vollkorn SC) |
+| **TÍTULO DEL JUEGO — solo ahí** | **SMOKUM** (western, da el golpe de lejano oeste; no usarla en ningún otro lado para que no pierda fuerza) |
+
 ## LA TIENDA = LA MESA DE TRUCO (idea de Lau, 14/07/2026 — implementar al final, en la etapa de tienda/Fase 6+)
 
 Las cartas de la tienda son **naipes españoles** (referencia: foto de cartas de truco de Lau — guardar en `referencias/`). El naipe español ya ES nuestro estilo: tinta negra gruesa, colores planos (rojo/verde/turquesa/amarillo), papel crema desgastado con manchas.

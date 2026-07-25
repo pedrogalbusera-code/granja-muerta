@@ -2,51 +2,48 @@
 ##
 ## UN solo lugar decide qué fuente usa cada ROL. Ninguna escena ni script carga una
 ## fuente por su cuenta (nada de rutas .ttf hardcodeadas por ahí): o el theme global
-## (default_font = Alegreya Sans) los cubre solo, o piden un rol con los helpers
-## `as_smallcaps/as_body/as_body_italic/as_display/as_damage`.
+## (default_font = Cabin Condensed) los cubre solo, o piden un rol con los helpers
+## `as_smallcaps/as_body/as_body_italic/as_display/as_game_title/as_damage`.
 ##
-## Roles (del prompt de la fase):
-##   - smallcaps (Alegreya SC) → nombres de items/armas en cartas de tienda y fichas de
-##     colección. Versalitas: elegantes, compactas, y ocupan menos que las mayúsculas
-##     (ayudan al desborde de nombres largos).
-##   - body (Alegreya) / body_italic → descripciones, textos del códice y tooltips.
-##     La itálica es para el humor/flavor.
-##   - hud (Alegreya Sans) → HUD, botones, stats, números. Es el DEFAULT del theme, así
-##     que todo lo que no pida otro rol ya sale en Sans (lo más legible en chico).
-##   - damage (Alegreya Sans Bold + contorno de tinta) → números de daño flotantes y todo
-##     texto sobre el mundo (deben leerse sobre cualquier fondo).
-##   - display → títulos: nombre del juego, "RONDA X", VICTORIA/DERROTA, nombres de jefe.
+## Elección de Lau (ESTILO.md "TIPOGRAFÍA OFICIAL", refinada por chat 25/07):
+##   - smallcaps (Vollkorn SC bold) → nombres de items/armas: cartas de tienda, fichas de
+##     colección, pickup. Versalitas: elegantes, compactas, ayudan al desborde de nombres.
+##   - body (Vollkorn) / body_italic → descripciones, códice y tooltips. Itálica = humor/flavor.
+##   - hud (Cabin Condensed) → HUD, botones, stats, números, panel Tab. Es el DEFAULT del theme.
+##   - damage (Cabin Condensed Bold + contorno de tinta) → números de daño flotantes.
+##   - display (Rye) → "RONDA X", VICTORIA/MORISTE, nombres de jefe (legible en palabras largas).
+##   - game_title (Smokum) → SOLO el título del juego en la pantalla de inicio (western; no se
+##     usa en ningún otro lado para que no pierda fuerza).
 extends Node
 
-# Display elegida tras la comparativa Rye vs Smokum (capturas_tipografia/display_compare.png):
-# Rye — western/rústica pero LEGIBLE en palabras largas ("VICTORIA", nombres de jefe);
-# Smokum es más pesada/circense y se empasta en textos de varias letras. Cambiar una sola
-# línea acá cambia TODOS los títulos del juego.
-const DISPLAY_FILE := "res://assets/fonts/Rye-Regular.ttf"
+const DISPLAY_FILE := "res://assets/fonts/Rye-Regular.ttf"        # RONDA/victoria/jefes/menús
+const GAME_TITLE_FILE := "res://assets/fonts/Smokum-Regular.ttf"  # SOLO el título del juego
 
 # Contorno de tinta, coherente con el entintado del arte (Fase 13). Para todo texto que
 # vive sobre el mundo: números de daño, popups, nombres flotantes.
 const INK_OUTLINE := Color(0.09, 0.07, 0.06, 1.0)
 
-var body: FontFile               # Alegreya regular (serif de lectura)
-var body_italic: FontFile        # Alegreya itálica (humor/flavor)
-var body_bold: FontVariation     # Alegreya bold (para [b] en RichText)
-var smallcaps: FontFile          # Alegreya SC (versalitas — nombres)
-var smallcaps_bold: FontFile
-var hud: FontFile                # Alegreya Sans (HUD/botones/stats — DEFAULT)
-var hud_bold: FontFile           # Alegreya Sans Bold (números de daño)
-var display: FontFile            # display rústica (títulos)
+var body: FontFile               # Vollkorn regular (serif de lectura)
+var body_italic: FontFile        # Vollkorn itálica (humor/flavor)
+var body_bold: FontVariation     # Vollkorn bold (para [b] en RichText)
+var smallcaps: FontFile          # Vollkorn SC Bold (versalitas — nombres)
+var smallcaps_regular: FontFile  # Vollkorn SC Regular (por si se necesita más liviano)
+var hud: FontFile                # Cabin Condensed (HUD/botones/stats — DEFAULT)
+var hud_bold: FontFile           # Cabin Condensed Bold (números de daño)
+var display: FontFile            # Rye (títulos in-game)
+var game_title: FontFile         # Smokum (solo el título del juego)
 
 var theme: Theme
 
 func _ready() -> void:
-	body = load("res://assets/fonts/Alegreya-Variable.ttf")
-	body_italic = load("res://assets/fonts/Alegreya-Italic-Variable.ttf")
-	smallcaps = load("res://assets/fonts/AlegreyaSC-Regular.ttf")
-	smallcaps_bold = load("res://assets/fonts/AlegreyaSC-Bold.ttf")
-	hud = load("res://assets/fonts/AlegreyaSans-Regular.ttf")
-	hud_bold = load("res://assets/fonts/AlegreyaSans-Bold.ttf")
+	body = load("res://assets/fonts/Vollkorn-Variable.ttf")
+	body_italic = load("res://assets/fonts/Vollkorn-Italic-Variable.ttf")
+	smallcaps = load("res://assets/fonts/VollkornSC-Bold.ttf")
+	smallcaps_regular = load("res://assets/fonts/VollkornSC-Regular.ttf")
+	hud = load("res://assets/fonts/CabinCondensed-Regular.ttf")
+	hud_bold = load("res://assets/fonts/CabinCondensed-Bold.ttf")
 	display = load(DISPLAY_FILE)
+	game_title = load(GAME_TITLE_FILE)
 
 	# Bold del serif derivado de la variable (para negritas de RichText del panel Tab).
 	body_bold = FontVariation.new()
@@ -60,11 +57,11 @@ func _ready() -> void:
 ## la arena, la tienda y todos los overlays sin registrarlo escena por escena.
 func _build_theme() -> void:
 	theme = Theme.new()
-	# DEFAULT = Alegreya Sans: cubre HUD, botones, stats, números y todo texto sin rol.
+	# DEFAULT = Cabin Condensed: cubre HUD, botones, stats, números y todo texto sin rol.
 	theme.default_font = hud
 	theme.default_font_size = 16
 
-	# Tooltips nativos (tooltip_text de las fichas de colección) → serif Alegreya.
+	# Tooltips nativos (tooltip_text de las fichas de colección) → serif Vollkorn.
 	theme.set_font("font", "TooltipLabel", body)
 
 	# RichTextLabel (panel de build Tab, detalle de tienda): texto de lectura → serif,
@@ -94,10 +91,15 @@ func as_hud(l: Control) -> void:
 func as_hud_bold(l: Control) -> void:
 	l.add_theme_font_override(&"font", hud_bold)
 
+## Títulos in-game: RONDA X, VICTORIA/MORISTE, nombres de jefe, títulos de menú.
 func as_display(l: Control) -> void:
 	l.add_theme_font_override(&"font", display)
 
-## Números de daño / texto crudo sobre el mundo: Sans Bold + contorno de tinta grueso,
+## SOLO el título del juego en la pantalla de inicio (Smokum, western). Ningún otro uso.
+func as_game_title(l: Control) -> void:
+	l.add_theme_font_override(&"font", game_title)
+
+## Números de daño / texto crudo sobre el mundo: Cabin Bold + contorno de tinta grueso,
 ## para leerse sobre cualquier fondo (piso dorado de día, negro de noche).
 func as_damage(l: Label, outline: int = 5) -> void:
 	l.add_theme_font_override(&"font", hud_bold)

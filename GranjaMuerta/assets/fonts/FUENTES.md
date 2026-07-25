@@ -1,21 +1,24 @@
 # Fuentes de Granja Muerta — familias, roles y licencias
 
-Todas libres para uso comercial. Los archivos de licencia están en esta misma carpeta;
-**incluir la licencia correspondiente al publicar/distribuir el build.**
+Elección definitiva de Lau (ESTILO.md "TIPOGRAFÍA OFICIAL"). Todas libres para uso
+comercial; los archivos de licencia están en esta misma carpeta. **Incluir la licencia
+correspondiente al publicar/distribuir el build.**
 
-| Archivo(s)                                   | Familia         | Rol en el juego                                   | Licencia            |
-|----------------------------------------------|-----------------|---------------------------------------------------|---------------------|
-| `Alegreya-Variable.ttf`, `Alegreya-Italic-Variable.ttf` | Alegreya (serif) | Descripciones, códice, tooltips, panel Tab. Itálica = humor/flavor. | OFL 1.1 (`OFL-Alegreya.txt`) |
-| `AlegreyaSC-Regular.ttf`, `AlegreyaSC-Bold.ttf` | Alegreya SC (versalitas) | Nombres de items/armas: cartas de tienda, fichas de colección, pickup. | OFL 1.1 (`OFL-AlegreyaSC.txt`) |
-| `AlegreyaSans-Regular.ttf`, `AlegreyaSans-Bold.ttf` | Alegreya Sans | HUD, botones, stats, números. Bold = números de daño. **Default del theme.** | OFL 1.1 (`OFL-AlegreyaSans.txt`) |
-| `Rye-Regular.ttf`                            | Rye (display)   | **Títulos** (elegida): nombre del juego, RONDA X, victoria/derrota, jefes, menús. | OFL 1.1 (`OFL-Rye.txt`) |
-| `Smokum-Regular.ttf`                         | Smokum (display) | Alternativa de título (comparada, no usada por default). | Apache 2.0 (`LICENSE-Smokum-Apache.txt`) |
+| Archivo(s)                                       | Familia            | Rol en el juego                                                    | Licencia            |
+|--------------------------------------------------|--------------------|-------------------------------------------------------------------|---------------------|
+| `Vollkorn-Variable.ttf`, `Vollkorn-Italic-Variable.ttf` | Vollkorn (serif) | Descripciones, códice, tooltips, panel Tab. Itálica = humor/flavor. | OFL 1.1 (`OFL-Vollkorn.txt`) |
+| `VollkornSC-Bold.ttf`, `VollkornSC-Regular.ttf`  | Vollkorn SC (versalitas) | Nombres de items/armas: cartas de tienda, fichas de colección, pickup. | OFL 1.1 (`OFL-VollkornSC.txt`) |
+| `CabinCondensed-Regular.ttf`, `CabinCondensed-Bold.ttf` | Cabin Condensed (sans) | HUD, botones, stats, números, panel Tab. Bold = números de daño. **Default del theme.** | OFL 1.1 (`OFL-CabinCondensed.txt`) |
+| `Rye-Regular.ttf`                                | Rye (display)      | Títulos in-game: "RONDA X", VICTORIA/MORISTE, nombres de jefe, menús. | OFL 1.1 (`OFL-Rye.txt`) |
+| `Smokum-Regular.ttf`                             | Smokum (display)   | **SOLO** el título del juego en la pantalla de inicio ("LA GRANJA MUERTA"). | Apache 2.0 (`LICENSE-Smokum-Apache.txt`) |
 
 ## Notas
 
 - La asignación por rol vive en `res://scripts/autoload/Fonts.gd` (autoload `Fonts`), que
-  construye el `Theme` global. Para cambiar la display de títulos, editar `Fonts.DISPLAY_FILE`.
+  construye el `Theme` global. Roles configurables: `DISPLAY_FILE` (Rye) y `GAME_TITLE_FILE` (Smokum).
+- Vollkorn SC se usa en **bold** para los nombres (versalitas con cuerpo); regular queda de reserva.
 - Verificación de glifos del castellano rioplatense (tildes, ñ, ¿¡): `python tools/font_glyphcheck.py`.
-- Especímenes/comparativa: `python tools/type_specimen.py` → `capturas_tipografia/`.
-- Alegreya se bajó como fuente VARIABLE (un `.ttf` cubre regular y bold vía eje `wght`);
-  el bold del serif se deriva con un `FontVariation` en `Fonts.gd`. Alegreya SC y Sans son estáticas.
+- Especímenes: `python tools/type_specimen.py` → `capturas_tipografia/`.
+- Vollkorn se bajó como fuente VARIABLE (un `.ttf` cubre regular y bold vía eje `wght`); el bold
+  del serif se deriva con un `FontVariation` en `Fonts.gd`. Vollkorn SC y Cabin Condensed son estáticas.
+- Smokum es Apache-2.0 (está bajo `apache/` en el repo de Google Fonts, no `ofl/`); igual de libre/comercial.

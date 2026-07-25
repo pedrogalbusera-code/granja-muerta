@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://jbitio8jo417"
-path="res://.godot/imported/Alegreya-Variable.ttf-1b2acbd08e66a8c79c2e8a8e61e4cd9f.fontdata"
+uid="uid://qxfcl16joydb"
+path="res://.godot/imported/VollkornSC-Regular.ttf-210e57b4b2db17f32fbab820407da43d.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/Alegreya-Variable.ttf"
-dest_files=["res://.godot/imported/Alegreya-Variable.ttf-1b2acbd08e66a8c79c2e8a8e61e4cd9f.fontdata"]
+source_file="res://assets/fonts/VollkornSC-Regular.ttf"
+dest_files=["res://.godot/imported/VollkornSC-Regular.ttf-210e57b4b2db17f32fbab820407da43d.fontdata"]
 
 [params]
 

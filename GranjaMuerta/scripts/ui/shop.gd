@@ -428,7 +428,11 @@ func _build_slots() -> void:
 		# auto-reducción de fuente (_set_card_name).
 		name_l.add_theme_color_override("font_color", INK)
 		name_l.add_theme_color_override("font_outline_color", Color(0.96, 0.93, 0.84, 0.85))
-		name_l.add_theme_constant_override("outline_size", 3)
+		# Contorno 2 (era 3): Vollkorn SC Bold es un toque más alta que Alegreya SC y los
+		# nombres larguísimos ("Pistola de laboratorio láser") envolvían a 2 líneas que
+		# rebasaban el ribbon por 1px. El área útil descuenta 2·outline; con 2 recuperan
+		# el alto justo para entrar a 6px (piso legible). El halo sigue despegando del papel.
+		name_l.add_theme_constant_override("outline_size", 2)
 		name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_child(name_l)
 
