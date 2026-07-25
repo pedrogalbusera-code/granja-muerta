@@ -1,0 +1,36 @@
+Granja Muerta
+Copyright (c) 2026 Pedro Galbusera. Todos los derechos reservados.
+All rights reserved.
+
+ESPANOL
+
+El codigo fuente, el arte, los datos de diseno, la documentacion y todo otro
+material contenido en este repositorio son propiedad exclusiva de Pedro
+Galbusera y se publican unicamente con fines de consulta y revision.
+
+Queda prohibido, sin autorizacion previa y por escrito del autor:
+
+  - copiar, reproducir o distribuir el contenido de este repositorio,
+    total o parcialmente;
+  - modificar, adaptar o crear obras derivadas del mismo;
+  - utilizarlo con fines comerciales o incorporarlo a otro proyecto;
+  - compilar, publicar o distribuir el juego resultante.
+
+Se permite unicamente leer el contenido de este repositorio y citarlo con
+atribucion al autor.
+
+ENGLISH
+
+The source code, artwork, design data, documentation and any other material
+in this repository are the exclusive property of Pedro Galbusera and are
+published for reading and review purposes only.
+
+Without prior written permission from the author, you may NOT copy, reproduce,
+distribute, modify, adapt, create derivative works from, commercially exploit,
+compile, publish or redistribute this repository or the resulting game, in
+whole or in part.
+
+Reading the contents of this repository and quoting it with attribution to the
+author is permitted.
+
+Contacto / Contact: pedrogalbusera@gmail.com
