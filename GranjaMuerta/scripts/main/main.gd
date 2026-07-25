@@ -29,6 +29,8 @@ func _ready() -> void:
 		call_deferred("_screenshot_run")
 	if OS.has_environment("GM_CARDTEST"):
 		call_deferred("_run_card_test")
+	if OS.has_environment("GM_SHOPICONTEST"):
+		call_deferred("_run_shop_icon_test")
 
 ## GM_CARDTEST (Fase 20-c): renderiza TODAS las cartas (armas x6 marcos de rango,
 ## artefactos en su rareza, reliquias) por el camino REAL de la tienda y verifica que
@@ -84,6 +86,51 @@ func _run_card_test() -> void:
 		print("CARDTEST wrote %d pages" % page)
 	print("CARDTEST %s" % ("OK" if fails.size() == 0 else "FALLO"))
 	get_tree().quit(0 if fails.size() == 0 else 1)
+
+## GM_SHOPICONTEST (Fase 21.A): abre 50 tiendas seguidas (con rerolls) y verifica que
+## TODAS las cartas muestren su textura. Falla si algún arma/artefacto CON arte en disco
+## aparece con el placeholder (o sin textura) — el bug intermitente de "tienda sin
+## imágenes". Corre en el entorno REAL (todos los autoloads, audio, etc.) para cazar la
+## intermitencia de carga/caché/timing, no en un SceneTree pelado.
+const SHOPICON_OPENS := 50
+func _run_shop_icon_test() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	world.visible = false
+	# Jugador con algunas armas equipadas (así la tienda también ofrece combinar/vender)
+	# y oro infinito para no bloquear nada. La run ya viene inicializada por _on_play.
+	GameState.add_gold(9_000_000)
+	var checked := 0
+	var blank := 0            # icon.texture == null (jamás debería pasar)
+	var placeholder_bug := 0  # placeholder PESE a existir arte real -> el bug
+	var offenders := {}       # id -> veces que salió mal
+	for open_i in SHOPICON_OPENS:
+		shop.open()
+		# Un par de rerolls por apertura para muestrear más pool por tienda.
+		for _r in 3:
+			shop._on_reroll()
+		await get_tree().process_frame   # deja que _refresh() asiente el layout/íconos
+		var audit: Array = shop.debug_icon_audit()
+		for e in audit:
+			checked += 1
+			if not e["has_tex"]:
+				blank += 1
+				offenders[e["id"]] = int(offenders.get(e["id"], 0)) + 1
+			elif e["art_exists"] and e["is_placeholder"]:
+				placeholder_bug += 1
+				offenders[e["id"]] = int(offenders.get(e["id"], 0)) + 1
+		shop.close()
+	print("SHOPICONTEST opens=%d cards_checked=%d blank=%d placeholder_on_real_art=%d" % [
+		SHOPICON_OPENS, checked, blank, placeholder_bug])
+	if not offenders.is_empty():
+		print("--- ofensores (id -> veces) ---")
+		var keys: Array = offenders.keys()
+		keys.sort()
+		for k in keys:
+			print("  %s -> %d" % [k, offenders[k]])
+	var fails := blank + placeholder_bug
+	print("SHOPICONTEST %s" % ("OK" if fails == 0 else "FALLO"))
+	get_tree().quit(0 if fails == 0 else 1)
 
 ## Watchdog del AUTOTEST (17.3): una run automática que no termina (jugador inmortal
 ## que nunca llega a ganar, o un cuelgue) mataba el proceso 2 horas. Tope duro: si en

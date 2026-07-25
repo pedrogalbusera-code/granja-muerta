@@ -669,6 +669,38 @@ func debug_render_page(page: Array) -> void:
 			panel.visible = false
 	visible = true
 
+## GM_SHOPICONTEST (Fase 21.A): audita el ícono de cada slot VISIBLE tal como quedó
+## tras _refresh(). Reporta por slot: tipo, id, si el TextureRect tiene textura, si es
+## el placeholder, y si el arte REAL de ese item existe en disco (para distinguir
+## "no hay arte" (ok) de "hay arte pero no salió" (el bug)).
+func debug_icon_audit() -> Array:
+	var out: Array = []
+	for i in _slot_count():
+		var slot = _slots[i]
+		if slot == null:
+			continue
+		var icon: TextureRect = _icons[i]
+		var kind: String = slot["type"]
+		var id := ""
+		var art_exists := false
+		match kind:
+			"weapon":
+				id = str(slot["def"].get("id", ""))
+				art_exists = GameData.weapon_icon(id) != null
+			"artifact":
+				id = str(slot["def"].get("id", ""))
+				art_exists = GameData.artifact_icon(id) != null
+			_:
+				id = str(slot["item"].get("id", slot["item"].get("name", "?")))
+				art_exists = false   # los items de stats no tienen ícono propio
+		out.append({
+			"slot": i, "type": kind, "id": id,
+			"has_tex": icon.texture != null,
+			"is_placeholder": icon.texture == ICON_PLACEHOLDER,
+			"art_exists": art_exists,
+		})
+	return out
+
 ## Auto-reducción de la línea de stats para que entre en lo que queda del body
 ## (alto del body menos los botones y las líneas fijas). Evita el derrame en los
 ## marcos ornados, donde el pergamino es angosto y el texto envuelve en más líneas.
@@ -861,6 +893,13 @@ func _refresh_slot(i: int) -> void:
 		_style_card(i, "item", col, _rarity_level(rarity))
 		_set_card_name(i, str(item.get("name", "?")))
 		_set_corner_emblem(i, _rarity_emblem(rarity), col.lightened(0.4))
+		# F21.A (bug de "tienda sin imágenes"): esta rama NUNCA asignaba icon.texture
+		# —quedaba en el null del arranque de _refresh_slot— así que TODA mejora de stats
+		# salía como carta en blanco. Como su magnitud es aleatoria por slot, una tienda
+		# que roleaba varias mejoras se veía "entera sin imágenes". Las mejoras no tienen
+		# arte propio (no hay item_*.png), así que muestran el placeholder digno, igual que
+		# las armas/artefactos sin arte. Ahora ninguna carta queda sin textura.
+		icon.texture = ICON_PLACEHOLDER
 		_sub_labels[i].text = ""   # F18-b: idem, la rareza la comunica el marco
 		_sub_labels[i].add_theme_color_override("font_color", col)
 		_desc_labels[i].text = GameData.describe_stats(item.get("stats", {})).replace("\n", " · ")
