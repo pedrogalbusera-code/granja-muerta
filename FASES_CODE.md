@@ -41,7 +41,7 @@
   - `bruja_sombrero` → `bruja_panuelo` · `bruja_capa` → `bruja_chal` · `bruja_botas` → `bruja_faldas`.
   Ahora el arte de la hoja F calza 1:1 con los nombres (cero arte que mienta, mismo criterio que el Sombrero de la reliquia). Referencias sólo en `clothing.json` + `descriptions.json` (verificado por grep: nada en characters/scripts/scenes). `GM_INTEGRITY` post-cambio: `no_desc 0`, sin dangling.
 
-**Verificación**: contact sheets de los 3 bloques + capturas in-game `capturas_fase20/popup_reliquia.png` (silbato de reliquia dedicado), `popup_vestimenta.png` (overol REAL, ya no el emblema) y `arena_drops.png` (monedas y gemas sprite en el piso). Arnés: SAVETEST/ENEMYTEST OK, `GM_INTEGRITY` sin hallazgos nuevos (mismos 19 art gaps: armas + items argentinos; la vestimenta no rompió nada), AUTOTEST [pendiente al cierre].
+**Verificación**: contact sheets de los 3 bloques + capturas in-game `capturas_fase20/popup_reliquia.png` (silbato de reliquia dedicado), `popup_vestimenta.png` (overol REAL, ya no el emblema) y `arena_drops.png` (monedas y gemas sprite en el piso). Arnés: SAVETEST/ENEMYTEST OK, `GM_INTEGRITY` sin hallazgos nuevos (mismos 19 art gaps: armas + items argentinos; la vestimenta no rompió nada), **AUTOTEST VICTORY oleada 20** (kills 8539, oro 10051, nivel 17, stderr 0 líneas — corrido sobre `66e9c13`; la corrección de F es data-only y no toca el camino del autotest, cubierta por `GM_INTEGRITY`).
 
 **Deuda F20**: 3 genéricas sin arte (gorra_vieja, campera_comun, pantalon_comun) + los 19 art gaps de siempre (10 armas de personaje, 17 items argentinos, cerveza). Las 4 sobras de drops (corazón/bolsita/semilla/medallón) esperan mecánicas que las usen.
 
