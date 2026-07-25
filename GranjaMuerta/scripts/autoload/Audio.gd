@@ -53,6 +53,10 @@ var _player_ref: Node = null          # cache del jugador para distancia
 # ---------- setup ----------
 
 func _ready() -> void:
+	# El audio debe seguir sonando con el arbol PAUSADO (menu de level-up, tienda):
+	# si no, cualquier SFX disparado justo cuando se abre el menu se congela a media
+	# reproduccion. Por eso el autoload (y su pool, que hereda) va en ALWAYS.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_data()
 	_setup_buses()
 	_build_pool()
@@ -143,7 +147,10 @@ func play_weapon(def: Dictionary, pos: Vector2) -> void:
 		return                                  # descartado (igual hizo dano), silencio
 	var lead_db := float(_rules.get("leader_db", 0.0)) if _is_leader(def) else float(_rules.get("nonleader_db", -6.0))
 	_register_shot()
-	_play_entry(fam, entry, pos, 1.0, lead_db, true)
+	# Las armas son DEL JUGADOR: suenan SIEMPRE a volumen pleno, sin atenuacion por
+	# distancia (positional=false). No dependen de donde esta el enemigo (SONIDOS.md /
+	# pedido de jugabilidad). La mezcla lider/resto la da lead_db, no la distancia.
+	_play_entry(fam, entry, pos, 1.0, lead_db, false)
 
 ## Reproduce un evento logico por clave (coin, xp, level_up, etc.).
 func play_event(key: String, pos: Vector2 = Vector2.ZERO) -> void:
@@ -270,12 +277,14 @@ func _oldest(players: Array) -> AudioStreamPlayer:
 # ---------- señales de gameplay ----------
 
 func _on_damage_dealt(pos: Vector2, _amount: float, _is_crit: bool) -> void:
-	# Impacto: solo golpes CERCA del jugador (los lejanos, silencio) + cooldown agresivo.
+	# Impacto: audible en TODO el radio visible de la camara (dentro de full_px la
+	# atenuacion es 0). Fuera de pantalla se atenua SUAVE via _distance_db, y recien
+	# se descarta pasado silent_px (impacto lejano = ruido inutil). + cooldown agresivo.
 	var pl := _player()
 	if pl == null:
 		return
-	var near := float(_rules.get("distance", {}).get("full_px", 280.0)) * 0.6
-	if pos.distance_to(pl.global_position) > near:
+	var gate := float(_rules.get("distance", {}).get("silent_px", 1600.0))
+	if pos.distance_to(pl.global_position) > gate:
 		return
 	play_event("impacto", pos)
 

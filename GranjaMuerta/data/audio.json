@@ -16,7 +16,8 @@
     "leader_db": 0.0,
     "nonleader_db": -6.0,
 
-    "distance": { "full_px": 280.0, "silent_px": 1150.0, "min_db": -20.0 },
+    "_distance_comment": "Solo aplica a sonidos POSICIONALES del mundo (pops de muerte, impactos). Las ARMAS del jugador NO se atenuan (suenan siempre pleno). Viewport 1280x720 con camara zoom 1 => el jugador ve ~640px a los lados y la esquina esta a ~734px. full_px=720 => TODO lo visible suena a volumen pleno (0 dB); mas alla la caida es SUAVE hasta un piso de -9 dB en silent_px=1600 (fuera de pantalla). Antes: full_px=280 hacia que un enemigo a media pantalla ya cayera a ~-8 dB y a pantalla llena fuera casi inaudible.",
+    "distance": { "full_px": 720.0, "silent_px": 1600.0, "min_db": -9.0 },
 
     "duck": { "trigger_shots": 5, "window_ms": 350, "music_db": -3.0, "release_ms": 450 }
   },
@@ -28,8 +29,8 @@
     "meta":       { "max_voices": 3, "base_db": -1.0 },
     "pickup_big": { "max_voices": 3, "base_db": -2.0 },
     "weapon":     { "max_voices": 6, "base_db": -5.0 },
-    "zombie_pop": { "max_voices": 4, "base_db": -12.0 },
-    "impact":     { "max_voices": 3, "base_db": -13.0 },
+    "zombie_pop": { "max_voices": 4, "base_db": -11.0 },
+    "impact":     { "max_voices": 3, "base_db": -11.0 },
     "pickup":     { "max_voices": 4, "base_db": -9.0 }
   },
 

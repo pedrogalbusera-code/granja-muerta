@@ -1,20 +1,32 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-make_sfx.py — Sintetiza los SFX de la ETAPA 1 (SONIDOS.md) con numpy/scipy.
+make_sfx.py — Sintetiza TODOS los SFX del juego (SONIDOS.md) con numpy/scipy.
 
-Por que sintetico y no descargado:
-  - Los sonidos "de caricatura" del juego (el POP DE TOMATE de la muerte, ver
-    seccion ⭐ de SONIDOS.md) NO existen tal cual en bancos CC0 — el propio diseno
-    los rutea a generacion por IA. Sintetizarlos deja clavar el spec EXACTO
-    (pop: 80-150 ms, cuerpo 200-500 Hz, chasquido 2-4 kHz, sin cola, mono) y el
-    slotting de frecuencias por familia, cosa que un clip random de freesound no da.
-  - Son 100% libres de licencia (generados aca, dominio publico / CC0).
-  - Son PLACEHOLDERS a spec: se pisan por el archivo real sin tocar codigo
-    (ver "Reemplazo sin codigo" en SONIDOS.md).
+Filosofia de sintesis (reescrito en la fase 19.G-fix, "el audio suena mal"):
+  El problema del primer pase era que los sonidos salian HUECOS ("como picar en
+  Minecraft"): un solo oscilador/ruido con una envolvente exponencial pelada.
+  Un sonido creible se arma por CAPAS con roles distintos, igual que un sonido real:
+    - ATAQUE / transiente: el "click" o "crack" que le da definicion y pega. Dura
+      poquisimo (1-15 ms) pero es lo primero que oye el cerebro; sin el, todo suena
+      lejano y flojo.
+    - CUERPO: el grueso tonal/ruidoso que le da tamano y caracter (la banda de
+      frecuencia propia de cada familia — el "slotting" anti-barro de SONIDOS.md).
+    - AIRE / cola: el "swish", el puff humedo o la cola/eco. Le da vida y lo saca de
+      lo sintetico. En los pops NO hay cola (se acumularia); en armas grandes si.
+  Sobre eso: envolventes con ATAQUE SUAVE (medio coseno, no un escalon), saturacion
+  suave (tanh) para pegar y armonicos, y VARIACION entre variantes (cada archivo usa
+  otra semilla/parametros de "material", no solo pitch). El motor ademas varia pitch
+  por disparo (data/audio.json).
 
-Salida: WAV mono 44.1k en <outdir> (raw). Despues normalize_audio.py los empareja
-en loudness, recorta silencios y los pasa a .ogg dentro de assets/audio/<familia>/.
+Por que sintetico y no descargado: los sonidos "de caricatura" del juego (el POP DE
+TOMATE de la muerte) no existen tal cual en bancos CC0 — el diseno los rutea a
+generacion. Sintetizarlos clava el spec EXACTO y el slotting de frecuencias por
+familia. 100% CC0 (generados aca). Son placeholders a spec: se pisan por el archivo
+real sin tocar codigo (ver "Reemplazo sin codigo" en SONIDOS.md).
+
+Salida: WAV mono 44.1k en <outdir> (raw). Despues normalize_audio.py los empareja en
+loudness, recorta silencios y los pasa a .ogg dentro de assets/audio/<familia>/.
 
 Uso:  python tools/make_sfx.py [outdir]   (default: <temp>/gm_sfx_raw)
 """
@@ -25,39 +37,53 @@ from scipy import signal
 SR = 44100
 RNG = np.random.default_rng(20260725)   # semilla fija -> reproducible
 
-# ---------- helpers ----------
+# ---------- helpers base ----------
 
 def _t(dur):
     return np.linspace(0.0, dur, int(SR * dur), endpoint=False)
 
-def env_exp(n, attack=0.004, decay=0.10, floor=0.0):
-    """Envolvente: ataque lineal rapido + caida exponencial. n = nº de muestras."""
-    e = np.ones(n)
-    a = max(1, int(SR * attack))
-    e[:a] = np.linspace(0.0, 1.0, a)
-    dec = np.exp(-np.linspace(0.0, 1.0, n) / max(1e-4, decay))
-    e = e * dec
-    return e / max(e.max(), 1e-9)
-
-def env_ar(n, attack, release):
-    """Envolvente ataque/caida triangular suave."""
-    a = max(1, int(SR * attack)); r = max(1, int(SR * release))
-    a = min(a, n); r = min(r, n - a) if n - a > 0 else 0
-    e = np.ones(n)
-    if a: e[:a] = np.linspace(0, 1, a)
-    if r: e[n - r:] = np.linspace(1, 0, r)
-    return e
-
 def noise(n):
     return RNG.uniform(-1.0, 1.0, n)
 
+def _smooth_attack(e, attack):
+    """Aplica un ataque de MEDIO COSENO (arranque suave, sin click de escalon)."""
+    a = min(max(1, int(SR * attack)), len(e))
+    ramp = 0.5 - 0.5 * np.cos(np.linspace(0.0, math.pi, a))   # 0->1 con S-curve
+    e[:a] *= ramp
+    return e
+
+def env_perc(n, attack=0.003, decay=0.10, curve=1.0):
+    """Envolvente percusiva: ataque suave (coseno) + caida exponencial.
+    curve>1 = caida mas 'redonda' al principio (mas natural que la exp pelada)."""
+    dec = np.exp(-np.linspace(0.0, 1.0, n) / max(1e-4, decay))
+    if curve != 1.0:
+        dec = dec ** curve
+    e = _smooth_attack(dec.copy(), attack)
+    m = e.max()
+    return e / m if m > 1e-9 else e
+
+def env_ar(n, attack, release, sustain=1.0):
+    """Ataque suave + meseta + release suave (para swishes/cuerpos sostenidos)."""
+    a = min(max(1, int(SR * attack)), n)
+    r = min(max(1, int(SR * release)), max(0, n - a))
+    e = np.full(n, float(sustain))
+    if a:
+        e[:a] = np.linspace(0, 1, a) ** 1.5 * sustain
+        e[:a] = 0.5 - 0.5 * np.cos(np.linspace(0, math.pi, a))
+        e[:a] *= sustain
+    if r:
+        e[n - r:] = np.linspace(1, 0, r) ** 1.4 * sustain
+    return e
+
 def bandpass(x, lo, hi, order=2):
     lo = max(20.0, lo); hi = min(hi, SR * 0.5 - 100.0)
+    if hi <= lo:
+        hi = lo + 50.0
     b, a = signal.butter(order, [lo / (SR / 2), hi / (SR / 2)], btype="band")
     return signal.filtfilt(b, a, x)
 
 def lowpass(x, hi, order=2):
-    b, a = signal.butter(order, min(hi, SR*0.5-100) / (SR / 2), btype="low")
+    b, a = signal.butter(order, min(hi, SR * 0.5 - 100) / (SR / 2), btype="low")
     return signal.filtfilt(b, a, x)
 
 def highpass(x, lo, order=2):
@@ -66,20 +92,64 @@ def highpass(x, lo, order=2):
 
 def sine_sweep(dur, f0, f1):
     t = _t(dur)
-    # barrido exponencial de frecuencia -> "bloop" de pitch descendente
     k = (f1 / f0)
-    phase = 2 * np.pi * f0 * dur * (k ** (t / dur) - 1) / math.log(k) if k != 1 else 2*np.pi*f0*t
+    if k == 1:
+        return np.sin(2 * np.pi * f0 * t)
+    phase = 2 * np.pi * f0 * dur * (k ** (t / dur) - 1) / math.log(k)
     return np.sin(phase)
 
 def sine(dur, f):
     return np.sin(2 * np.pi * f * _t(dur))
 
+def partials(dur, f, weights, detune=0.0):
+    """Suma de armonicos con pesos (cuerpo mas rico que un seno pelado).
+    detune desafina levemente los armonicos altos -> menos 'sintetico'."""
+    n = int(SR * dur)
+    out = np.zeros(n)
+    for i, w in enumerate(weights):
+        h = i + 1
+        d = 1.0 + detune * (h - 1) * (RNG.uniform(-1, 1))
+        out[:] += w * np.sin(2 * np.pi * f * h * d * _t(dur))
+    return out
+
 def soft_clip(x, drive=1.0):
     return np.tanh(x * drive)
 
-def norm_peak(x, peak=0.9):
+def norm_peak(x, peak=0.95):
     m = np.max(np.abs(x))
     return x * (peak / m) if m > 1e-9 else x
+
+def place(dst, src, start):
+    """Suma src dentro de dst empezando en 'start' (recorta si se pasa)."""
+    a = max(0, start)
+    b = min(len(dst), start + len(src))
+    if b > a:
+        dst[a:b] += src[(a - start):(b - start)]
+    return dst
+
+def click(n_total, hi_lo=2500.0, hi_hi=6500.0, dur=0.006, decay=0.02, amp=1.0):
+    """Transiente agudo: micro-burst de ruido pasa-banda con ataque instantaneo."""
+    cn = int(SR * dur)
+    c = bandpass(noise(cn), hi_lo, hi_hi) * env_perc(cn, attack=0.0003, decay=decay)
+    out = np.zeros(n_total)
+    out[:cn] = c[:cn] * amp
+    return out
+
+def echo(x, taps):
+    """Cola/eco: suma copias retrasadas y atenuadas (para francotirador/explosivo)."""
+    out = x.copy()
+    for delay_ms, gain in taps:
+        d = int(SR * delay_ms / 1000.0)
+        pad = np.zeros(len(x) + d)
+        pad[:len(x)] = out if len(out) == len(x) else out[:len(x)]
+        # re-encuadrar: alargamos out a la longitud maxima
+        need = len(x) + d
+        if len(out) < need:
+            out = np.concatenate([out, np.zeros(need - len(out))])
+        tap = np.zeros(need)
+        tap[d:d + len(x)] = x * gain
+        out += tap
+    return out
 
 def write_wav(path, x):
     x = norm_peak(np.asarray(x, dtype=np.float64), 0.95)
@@ -91,199 +161,420 @@ def write_wav(path, x):
         f.write(b"fmt "); f.write(struct.pack("<IHHIIHH", 16, 1, 1, SR, SR * 2, 2, 16))
         f.write(b"data"); f.write(struct.pack("<I", n * 2)); f.write(pcm.tobytes())
 
-# ---------- ENEMIGOS: pop de tomate (⭐ el sonido mas importante) ----------
+# ================================================================= ENEMIGOS
+# El "pop de tomate": golpe humedo + toque de aire, cortisimo, sin graves profundos.
 
-def death_pop(body_f=340.0, decay=0.085, click_hi=3200.0, wet=0.5, seed_wobble=0.0):
-    """80-150 ms. Cuerpo 200-500 Hz con pitch drop + chasquido 2-4 kHz + puff de aire.
-    Nada de graves profundos (esos son de jefes/explosiones). Sin cola, mono."""
+def death_pop(body_f=340.0, decay=0.085, click_hi=3200.0, wet=0.5, wobble=0.0, material="normal"):
+    """80-150 ms. Cuerpo 200-500 Hz con caida de pitch (revienta y se desinfla) +
+    chasquido 2-4 kHz + puff de aire humedo. Cada variante cambia el 'material'."""
     dur = 0.11
     n = int(SR * dur)
-    # cuerpo: bloop con caida de pitch (revienta y se desinfla)
-    body = sine_sweep(dur, body_f * (1.15 + seed_wobble), body_f * 0.62)
-    body += 0.35 * sine_sweep(dur, body_f * 2.0, body_f * 1.1)   # armonico -> "gordura"
-    body *= env_exp(n, attack=0.002, decay=decay)
-    # chasquido: micro-burst de ruido 2-4 kHz en el arranque (~8 ms)
-    cl_n = int(SR * 0.012)
-    click = bandpass(noise(cl_n), click_hi * 0.7, click_hi * 1.3)
-    click *= env_exp(cl_n, attack=0.0005, decay=0.03)
-    click_full = np.zeros(n); click_full[:cl_n] = click * 0.6
-    # aire/puff humedo al final: ruido lowpass corto
-    puff = lowpass(noise(n), 1400.0) * env_ar(n, 0.03, 0.05) * wet * 0.25
-    x = body * 0.85 + click_full + puff
-    x = highpass(x, 150.0)          # sin graves profundos
-    x = soft_clip(x, 1.2)
-    return x
+    # CUERPO: bloop con caida de pitch + armonico para 'gordura' (no un seno pelado)
+    body = sine_sweep(dur, body_f * (1.18 + wobble), body_f * 0.60)
+    body += 0.40 * sine_sweep(dur, body_f * 2.0, body_f * 1.05)
+    body += 0.18 * sine_sweep(dur, body_f * 3.0, body_f * 1.6)
+    body *= env_perc(n, attack=0.0016, decay=decay, curve=1.3)
+    # ATAQUE: chasquido humedo (banda media-alta) instantaneo
+    x = body * 0.85 + click(n, click_hi * 0.6, click_hi * 1.4, dur=0.010, decay=0.03, amp=0.55)
+    # AIRE: puff humedo lowpass corto al final -> "splat" ligero
+    puff = lowpass(noise(n), 1500.0) * env_ar(n, 0.02, 0.05, 0.9) * wet * 0.30
+    if material == "aguado":
+        puff *= 1.6
+    elif material == "seco":
+        puff *= 0.4
+    elif material == "crujido":                     # un crujidito extra a mitad
+        cr = bandpass(noise(n), 1200, 3000) * env_perc(n, 0.0, 0.02) * 0.25
+        x = place(x, cr[:int(n * 0.4)], int(n * 0.35))
+    x = x + puff
+    x = highpass(x, 150.0)                           # SIN graves profundos (son de jefes)
+    return soft_clip(x, 1.25)
 
 def death_gorda():
-    """Variante multi-kill: mas grave, un pelin mas larga y con mas 'splat'."""
+    """Multi-kill / elite: mas grave, un pelin mas larga, con mas 'splat' y peso."""
     dur = 0.16
     n = int(SR * dur)
-    body = sine_sweep(dur, 260.0, 150.0) + 0.4 * sine_sweep(dur, 480.0, 260.0)
-    body *= env_exp(n, attack=0.002, decay=0.13)
-    splat = lowpass(noise(n), 900.0) * env_ar(n, 0.01, 0.09) * 0.4
-    cl_n = int(SR * 0.016)
-    click = bandpass(noise(cl_n), 1600, 2600) * env_exp(cl_n, 0.0005, 0.04)
-    cf = np.zeros(n); cf[:cl_n] = click * 0.5
-    x = highpass(body * 0.9 + splat + cf, 110.0)
-    return soft_clip(x, 1.3)
+    body = sine_sweep(dur, 260.0, 140.0) + 0.45 * sine_sweep(dur, 470.0, 250.0)
+    body += 0.2 * sine_sweep(dur, 700, 380)
+    body *= env_perc(n, attack=0.002, decay=0.13, curve=1.3)
+    splat = lowpass(noise(n), 1000.0) * env_ar(n, 0.006, 0.10, 0.9) * 0.45
+    x = body * 0.9 + splat + click(n, 1400, 2800, dur=0.014, decay=0.04, amp=0.5)
+    x = highpass(x, 120.0)
+    return soft_clip(x, 1.35)
 
 def impact(variant=0):
-    """Golpe al enemigo: muy corto, humedo, seco. 40-70 ms. Medios."""
-    dur = 0.055 + 0.012 * variant
+    """Golpe al enemigo: muy corto, humedo, seco. 45-75 ms. Medios. Transiente fuerte."""
+    dur = 0.06 + 0.012 * variant
     n = int(SR * dur)
-    thud = sine_sweep(dur, 220 - 20*variant, 120) * env_exp(n, 0.001, 0.04)
-    wet = bandpass(noise(n), 700, 2200 + 400*variant) * env_exp(n, 0.0008, 0.03) * 0.5
-    x = highpass(thud * 0.8 + wet, 130.0)
-    return soft_clip(x, 1.15)
-
-# ---------- ARMAS (slotting de frecuencias por familia) ----------
-
-def rifle_semiauto(variant=0):
-    """Rifle semiauto/asalto: disparo medio, SECO, 60-120 ms. 'chac' no trueno.
-    Medios-graves con un pico agudo. Sin cola."""
-    dur = 0.10
-    n = int(SR * dur)
-    # cuerpo del fogonazo: ruido bandpass medios-graves con caida rapidisima
-    body = bandpass(noise(n), 180, 1600) * env_exp(n, 0.0006, 0.05)
-    # pico agudo (crack) breve
-    crack = highpass(noise(n), 3500) * env_exp(n, 0.0004, 0.018) * 0.5
-    # thump grave corto (pecho del disparo) — controlado, no explosion
-    thump = sine_sweep(dur, 140, 70) * env_exp(n, 0.001, 0.03) * 0.5
-    x = body * 0.9 + crack + thump
-    x = highpass(x, 90.0)
-    return soft_clip(x, 1.6)
-
-def melee_ligero(variant=0):
-    """Melee ligero: swish corto de hoja + impacto humedo. Medios-agudos."""
-    dur = 0.11
-    n = int(SR * dur)
-    # swish: ruido con barrido de banda hacia abajo (silbido de hoja)
-    sw = noise(n)
-    sw = bandpass(sw, 1800, 6000) * (env_ar(n, 0.02, 0.06))
-    sw *= np.linspace(1.0, 0.5, n)
-    # impacto humedo al final (tick corto)
-    hit_n = int(SR * 0.03); start = n - hit_n
-    hit = bandpass(noise(hit_n), 600, 2500) * env_exp(hit_n, 0.0006, 0.02)
-    hitf = np.zeros(n); hitf[start:] = hit * 0.7
-    x = highpass(sw * 0.6 + hitf, 400.0)
+    thud = sine_sweep(dur, 230 - 20 * variant, 110) * env_perc(n, 0.0006, 0.035, 1.2)
+    wet = bandpass(noise(n), 700, 2400 + 400 * variant) * env_perc(n, 0.0004, 0.022) * 0.55
+    x = thud * 0.8 + wet + click(n, 1800, 4500, dur=0.004, decay=0.012, amp=0.5)
+    x = highpass(x, 140.0)
     return soft_clip(x, 1.2)
 
-def melee_pesado(variant=0):
-    """Melee pesado: whoosh grave + golpe seco con peso. Medios-graves."""
-    dur = 0.18
+# ================================================================= ARMAS DE FUEGO
+# Motor comun: ATAQUE (crack agudo) + CUERPO (ruido en su banda) + LOW (thump grave
+# breve) + COLA (opcional). Cada familia elige banda/graves/cola para su caracter.
+
+def gun(dur, band, decay, low_f=110.0, low_amt=0.5, low_dec=0.03,
+        crack_hi=(3500, 7000), crack_amt=0.5, crack_dec=0.016, hp=90.0,
+        drive=1.6, body_amt=0.9, tail=None, grit=0.0):
+    """Disparo generico por capas. 'tail' = lista de (delay_ms, gain) para eco/cola."""
     n = int(SR * dur)
-    whoosh = bandpass(noise(n), 250, 1400) * env_ar(n, 0.05, 0.10)
-    whoosh *= np.linspace(0.7, 1.0, n)
-    hit_n = int(SR * 0.05); start = int(n * 0.62)
-    hit = (sine_sweep(0.05, 180, 70) * env_exp(hit_n, 0.001, 0.05)
-           + lowpass(noise(hit_n), 700) * env_exp(hit_n, 0.001, 0.04) * 0.5)
-    hitf = np.zeros(n); hitf[start:start+hit_n] = hit[:min(hit_n, n-start)]
-    x = highpass(whoosh * 0.55 + hitf * 0.9, 110.0)
+    # CUERPO: ruido en la banda de la familia, caida rapidisima ('chac' no trueno)
+    body = bandpass(noise(n), band[0], band[1]) * env_perc(n, 0.0005, decay, curve=1.1)
+    body *= body_amt
+    # LOW: pecho del disparo, controlado (no explosion)
+    low = sine_sweep(dur, low_f * 1.4, low_f * 0.7) * env_perc(n, 0.001, low_dec, 1.2) * low_amt
+    # ATAQUE: crack agudo instantaneo
+    cr = click(n, crack_hi[0], crack_hi[1], dur=0.005, decay=crack_dec, amp=crack_amt)
+    x = body + low + cr
+    if grit > 0.0:                                   # suciedad low-mid (MG, escopeta)
+        x += bandpass(noise(n), 120, 700) * env_perc(n, 0.001, decay * 1.3) * grit
+    x = highpass(x, hp)
+    x = soft_clip(x, drive)
+    if tail:
+        x = echo(x, tail)
+    return x
+
+def pistola(variant=0):
+    """9mm SECO: 'pop' corto y definido, poco grave, sin cola. ~65 ms."""
+    return gun(0.065, band=(400, 2600 + 200 * variant), decay=0.045,
+               low_f=95, low_amt=0.35, low_dec=0.022,
+               crack_hi=(3800, 7500), crack_amt=0.55, crack_dec=0.012,
+               hp=110, drive=1.7, body_amt=0.85)
+
+def rifle_semiauto(variant=0):
+    """Semiauto/asalto: disparo medio SECO con mas pecho que la pistola. ~95 ms."""
+    return gun(0.095, band=(220, 2000), decay=0.058,
+               low_f=115 - 8 * variant, low_amt=0.5, low_dec=0.03,
+               crack_hi=(3200, 6800), crack_amt=0.5, crack_dec=0.016,
+               hp=95, drive=1.7, body_amt=0.9,
+               tail=[(26, 0.14)])                    # micro-slap, apenas cuerpo
+
+def rifle_cerrojo(variant=0):
+    """Cerrojo (Kar98/Mosin): disparo potente + CERROJO metalico despues. ~230 ms."""
+    dur = 0.11
+    shot = gun(dur, band=(180, 1800), decay=0.07,
+               low_f=100, low_amt=0.6, low_dec=0.045,
+               crack_hi=(2800, 6000), crack_amt=0.55, crack_dec=0.02,
+               hp=80, drive=1.7, body_amt=0.95)
+    # dos "ticks" metalicos del cerrojo (atras-adelante)
+    out = np.concatenate([shot, np.zeros(int(SR * 0.13))])
+    tick_a = bandpass(noise(int(SR * 0.02)), 2200, 5200) * env_perc(int(SR * 0.02), 0.0003, 0.014) * 0.28
+    tick_b = bandpass(noise(int(SR * 0.02)), 1800, 4200) * env_perc(int(SR * 0.02), 0.0003, 0.016) * 0.32
+    place(out, tick_a, int(SR * (dur + 0.02 + 0.01 * variant)))
+    place(out, tick_b, int(SR * (dur + 0.075)))
+    return out
+
+def subfusil(variant=0):
+    """Subfusil (PPSh/P90): disparo CHICO y rapido, mas agudo, cortisimo. ~45 ms."""
+    return gun(0.045, band=(500, 3200 + 300 * variant), decay=0.03,
+               low_f=80, low_amt=0.28, low_dec=0.016,
+               crack_hi=(4200, 8500), crack_amt=0.5, crack_dec=0.010,
+               hp=140, drive=1.6, body_amt=0.8)
+
+def ametralladora(variant=0):
+    """MG42: disparo GRUESO y sucio, low-mid pesado, cadencia brutal. ~90 ms."""
+    return gun(0.09, band=(150, 1600), decay=0.06,
+               low_f=95, low_amt=0.65, low_dec=0.04,
+               crack_hi=(2600, 6000), crack_amt=0.45, crack_dec=0.018,
+               hp=80, drive=2.0, body_amt=0.95, grit=0.4)
+
+def escopeta(variant=0):
+    """BOOM: mucho mas GRAVE y ancho, ruido broadband, cola media + bombeo. ~180 ms."""
+    boom = gun(0.15, band=(80, 1300), decay=0.11,
+               low_f=70, low_amt=0.9, low_dec=0.07,
+               crack_hi=(2000, 5000), crack_amt=0.4, crack_dec=0.02,
+               hp=45, drive=1.7, body_amt=1.0, grit=0.35)
+    out = np.concatenate([boom, np.zeros(int(SR * 0.03))])
+    # bombeo (pump) opcional: dos clicks de metal/madera 90 ms despues
+    if variant == 0:
+        pump = bandpass(noise(int(SR * 0.03)), 900, 3000) * env_perc(int(SR * 0.03), 0.0004, 0.02) * 0.25
+        place(out, pump, int(SR * 0.12))
+    return out
+
+def francotirador(variant=0):
+    """Barrett/AWM: disparo ENORME con cola/eco. Grave + slap-back. ~350 ms."""
+    return gun(0.13, band=(120, 1700), decay=0.10,
+               low_f=85, low_amt=0.95, low_dec=0.08,
+               crack_hi=(2400, 6500), crack_amt=0.6, crack_dec=0.022,
+               hp=55, drive=1.6, body_amt=1.0,
+               tail=[(90, 0.30), (200, 0.14)])       # eco de campo abierto
+
+def explosivo(variant=0):
+    """Granada/C4/RPG: detonacion GRAVE + debris. Sub profundo + crackle. ~320 ms."""
+    dur = 0.22
+    n = int(SR * dur)
+    sub = sine_sweep(dur, 90, 40) * env_perc(n, 0.003, 0.16, 1.4) * 1.0
+    body = lowpass(noise(n), 900) * env_perc(n, 0.001, 0.13) * 0.8
+    crack = click(n, 1500, 5000, dur=0.008, decay=0.03, amp=0.5)
+    x = highpass(sub + body + crack, 35.0)
+    x = soft_clip(x, 1.9)
+    # debris: crepitar de escombros que decae despues del golpe
+    debris = bandpass(noise(n), 500, 3500) * env_ar(n, 0.06, 0.14, 0.5) * 0.22
+    x = x + debris
+    return echo(x, [(120, 0.18)])
+
+def energia(variant=0):
+    """Laser/tesla/microondas: zumbido electrico sintetico, agudo. 3-8 kHz. ~120 ms."""
+    dur = 0.12
+    n = int(SR * dur)
+    # tono FM descendente (zap) + detune para 'electrico'
+    base = 900 + 120 * variant
+    zap = np.sin(2 * np.pi * (base + 300 * np.exp(-np.linspace(0, 6, n))) * _t(dur))
+    zap += 0.5 * np.sin(2 * np.pi * (base * 2.01) * _t(dur) * (1 + 0.02 * np.sin(2 * np.pi * 60 * _t(dur))))
+    zap *= env_perc(n, 0.001, 0.05)
+    fizz = highpass(noise(n), 3500) * env_perc(n, 0.0005, 0.04) * 0.35   # chispa
+    x = highpass(zap * 0.8 + fizz, 300.0)
+    return soft_clip(x, 1.5)
+
+def improvisado(variant=0):
+    """Botella/jeringa/mechero/bong: vidrio + fuego sucio. Tink agudo + hiss. ~140 ms."""
+    dur = 0.14
+    n = int(SR * dur)
+    # tink de vidrio: dos parciales altos inarmonicos con caida rapida
+    f = 2100 + 400 * variant
+    glass = (np.sin(2 * np.pi * f * _t(dur)) + 0.6 * np.sin(2 * np.pi * f * 2.76 * _t(dur))
+             + 0.3 * np.sin(2 * np.pi * f * 5.4 * _t(dur)))
+    glass *= env_perc(n, 0.0006, 0.05, 1.2)
+    hiss = bandpass(noise(n), 400, 3000) * env_ar(n, 0.01, 0.10, 0.6) * 0.3   # fuego/aire sucio
+    x = highpass(glass * 0.6 + hiss + click(n, 3000, 7000, 0.004, 0.012, 0.35), 350.0)
     return soft_clip(x, 1.3)
 
-# ---------- JUGADOR ----------
+# ================================================================= MELEE
+# swish de aire + impacto con CUERPO (transiente fuerte + ruido filtrado + decay corto)
+
+def melee_ligero(variant=0):
+    """Cuchillo/facon: swish agudo cortito + impacto humedo seco. Medios-agudos. ~100 ms."""
+    dur = 0.10
+    n = int(SR * dur)
+    hit_at = int(n * 0.5)
+    # AIRE: swish (silbido de hoja) que sube hacia el impacto
+    sw = bandpass(noise(n), 2200, 7000) * env_ar(n, 0.02, 0.05, 0.7)
+    sw *= np.linspace(0.5, 1.0, n)
+    sw[hit_at:] *= 0.3
+    # IMPACTO: tick humedo con cuerpo (banda media + transiente)
+    hn = n - hit_at
+    hit = bandpass(noise(hn), 700, 3000) * env_perc(hn, 0.0004, 0.02)
+    hit += sine_sweep(hn / SR, 320, 160) * env_perc(hn, 0.0006, 0.02) * 0.4   # cuerpo
+    x = sw * 0.45
+    place(x, hit * 0.9, hit_at)
+    place(x, click(hn, 2500, 6000, 0.004, 0.012, 0.4), hit_at)
+    x = highpass(x, 350.0)
+    return soft_clip(x, 1.25)
+
+def melee_pesado(variant=0):
+    """Hacha/maza: whoosh grave + golpe seco CON PESO. Medios-graves. ~180 ms."""
+    dur = 0.18
+    n = int(SR * dur)
+    hit_at = int(n * 0.55)
+    whoosh = bandpass(noise(n), 250, 1500) * env_ar(n, 0.05, 0.08, 0.7)
+    whoosh *= np.linspace(0.5, 1.0, n)
+    whoosh[hit_at:] *= 0.25
+    hn = n - hit_at
+    thud = sine_sweep(hn / SR, 190, 65) * env_perc(hn, 0.001, 0.05, 1.3)
+    thud += lowpass(noise(hn), 800) * env_perc(hn, 0.001, 0.035) * 0.5
+    x = whoosh * 0.5
+    place(x, thud * 0.95, hit_at)
+    place(x, click(hn, 1200, 3500, 0.006, 0.018, 0.35), hit_at)
+    x = highpass(x, 90.0)
+    return soft_clip(x, 1.35)
+
+def melee_granja(variant=0):
+    """Horquilla/guadana/pala: madera/metal viejo, rustico y torpe. ~150 ms."""
+    dur = 0.15
+    n = int(SR * dur)
+    hit_at = int(n * 0.5)
+    whoosh = bandpass(noise(n), 400, 2200) * env_ar(n, 0.04, 0.07, 0.6)
+    whoosh[hit_at:] *= 0.3
+    hn = n - hit_at
+    # golpe de metal viejo: resonancia media 'destemplada' (inarmonica) + madera lowpass
+    clank = (np.sin(2 * np.pi * 430 * _t(hn / SR)) + 0.6 * np.sin(2 * np.pi * 430 * 2.4 * _t(hn / SR)))
+    clank *= env_perc(hn, 0.0008, 0.05, 1.2)
+    wood = lowpass(noise(hn), 1200) * env_perc(hn, 0.0008, 0.03) * 0.5
+    x = whoosh * 0.4
+    place(x, (clank * 0.5 + wood) * 0.9, hit_at)
+    place(x, click(hn, 1500, 4000, 0.005, 0.014, 0.35), hit_at)
+    x = highpass(x, 150.0)
+    return soft_clip(x, 1.3)
+
+def melee_cortante(variant=0):
+    """Espada/machete: corte largo y limpio + 'shing' metalico. Medios-agudos. ~160 ms."""
+    dur = 0.16
+    n = int(SR * dur)
+    hit_at = int(n * 0.45)
+    # corte largo: barrido de banda descendente, mas 'liso' que el melee ligero
+    slice_ = bandpass(noise(n), 1800, 6500) * env_ar(n, 0.03, 0.09, 0.7)
+    slice_ *= np.linspace(0.6, 1.0, n)
+    # shing: parcial agudo metalico con cola cortita
+    hn = n - hit_at
+    shing = (np.sin(2 * np.pi * 3200 * _t(hn / SR)) + 0.5 * np.sin(2 * np.pi * 4800 * _t(hn / SR)))
+    shing *= env_perc(hn, 0.0006, 0.06) * 0.4
+    body = bandpass(noise(hn), 600, 2500) * env_perc(hn, 0.0005, 0.025) * 0.5
+    x = slice_ * 0.5
+    place(x, (shing + body) * 0.8, hit_at)
+    x = highpass(x, 400.0)
+    return soft_clip(x, 1.2)
+
+# ================================================================= JUGADOR
 
 def player_hurt(variant=0):
-    """Recibir dano: corto, grave-medio, desagradable pero breve (~180 ms)."""
+    """Recibir dano: corto, grave-medio, desagradable pero breve (~200 ms)."""
     dur = 0.20
     n = int(SR * dur)
-    tone = sine_sweep(dur, 300 - 40*variant, 150) * env_exp(n, 0.003, 0.10)
-    grit = bandpass(noise(n), 200, 1200) * env_exp(n, 0.002, 0.06) * 0.5
-    x = highpass(tone * 0.8 + grit, 90.0)
+    tone = sine_sweep(dur, 300 - 40 * variant, 150) * env_perc(n, 0.003, 0.10, 1.2)
+    tone += 0.4 * sine_sweep(dur, 150 - 20 * variant, 80) * env_perc(n, 0.003, 0.09)
+    grit = bandpass(noise(n), 200, 1300) * env_perc(n, 0.002, 0.06) * 0.5
+    x = highpass(tone * 0.8 + grit + click(n, 800, 2500, 0.004, 0.015, 0.3), 85.0)
     return soft_clip(x, 1.4)
 
 def player_death():
-    """Morir: descenso largo y triste, se desinfla (~800 ms). Evento raro."""
+    """Morir: descenso largo y triste, se desinfla (~850 ms). Evento raro."""
     dur = 0.85
     n = int(SR * dur)
-    tone = sine_sweep(dur, 330, 70) * env_exp(n, 0.01, 0.55)
-    tone += 0.4 * sine_sweep(dur, 165, 45) * env_exp(n, 0.01, 0.5)
-    air = lowpass(noise(n), 1200) * env_ar(n, 0.05, 0.6) * 0.15
-    x = highpass(tone * 0.8 + air, 60.0)
-    return soft_clip(x, 1.1)
+    tone = sine_sweep(dur, 330, 68) * env_perc(n, 0.01, 0.55)
+    tone += 0.4 * sine_sweep(dur, 165, 42) * env_perc(n, 0.01, 0.5)
+    tone += 0.15 * sine_sweep(dur, 495, 100) * env_perc(n, 0.01, 0.4)
+    air = lowpass(noise(n), 1200) * env_ar(n, 0.05, 0.55, 0.5) * 0.14
+    x = highpass(tone * 0.8 + air, 55.0)
+    return soft_clip(x, 1.15)
 
-# ---------- PICKUPS / UI / META ----------
+# ================================================================= PICKUPS / UI
+# Moneda y XP: al jugador le gustan pero sonaban ASPERAS -> ataque suave + brillo.
 
 def coin(variant=0):
-    """Moneda: 'ting' metalico corto y brillante, dos tonos (~140 ms)."""
-    dur = 0.16
+    """Moneda: 'ting' metalico corto y BRILLANTE (campanita), dos tonos. ~180 ms.
+    Ataque suavizado (no click aspero) + un armonico de brillo agradable."""
+    dur = 0.18
     n = int(SR * dur)
-    f1, f2 = (1180.0, 1760.0) if variant == 0 else (1320.0, 1980.0)
-    split = int(n * 0.42)
+    f1, f2 = (1200.0, 1800.0) if variant == 0 else (1350.0, 2020.0)
+    split = int(n * 0.38)
     x = np.zeros(n)
-    x[:split] += sine(split / SR, f1) * env_exp(split, 0.001, 0.10)
-    seg = n - split
-    x[split:] += sine(seg / SR, f2) * env_exp(seg, 0.001, 0.10)
-    x += 0.25 * sine(dur, f2 * 2.01) * env_exp(n, 0.001, 0.06)   # brillo metalico
-    return highpass(x, 500.0)
+    # dos golpes de campanita: cada uno con parciales de campana (brillo, no aspereza)
+    def bell(nn, f):
+        s = (np.sin(2 * np.pi * f * _t(nn / SR))
+             + 0.5 * np.sin(2 * np.pi * f * 2.0 * _t(nn / SR))
+             + 0.25 * np.sin(2 * np.pi * f * 3.01 * _t(nn / SR)))
+        return s * env_perc(nn, attack=0.004, decay=0.11, curve=1.1)   # ataque SUAVE
+    x[:split] += bell(split, f1)
+    x[split:] += bell(n - split, f2) * 1.05
+    # brillo: shimmer agudo suave y detuneado, pasado por lowpass para no picar
+    shimmer = (np.sin(2 * np.pi * f2 * 2.0 * _t(dur)) + 0.6 * np.sin(2 * np.pi * f2 * 3.0 * _t(dur)))
+    shimmer *= env_perc(n, attack=0.006, decay=0.09) * 0.18
+    x = x + lowpass(shimmer, 9000.0)
+    x = highpass(x, 500.0)
+    x = lowpass(x, 12000.0)                          # recorta el filo aspero de arriba
+    return x
 
 def xp_gem(variant=0):
-    """Gema XP: blip suave y cortisimo, sube un poco (~90 ms). Muy frecuente."""
-    dur = 0.09
+    """Gema XP: blip suave y cortisimo que sube, con brillo. ~100 ms. Muy frecuente."""
+    dur = 0.10
     n = int(SR * dur)
-    x = sine_sweep(dur, 620 + 40*variant, 900 + 40*variant) * env_exp(n, 0.002, 0.07)
-    x += 0.3 * sine_sweep(dur, 1240, 1800) * env_exp(n, 0.002, 0.05)
-    return highpass(x, 300.0)
+    f0 = 640 + 40 * variant
+    x = sine_sweep(dur, f0, f0 * 1.5) * env_perc(n, attack=0.005, decay=0.07, curve=1.1)
+    x += 0.35 * sine_sweep(dur, f0 * 2, f0 * 3) * env_perc(n, attack=0.006, decay=0.05) * 1.0
+    x += 0.12 * sine_sweep(dur, f0 * 3, f0 * 4.5) * env_perc(n, 0.006, 0.04)   # brillo
+    x = highpass(x, 300.0)
+    x = lowpass(x, 11000.0)                          # sin aspereza en el tope
+    return x
 
 def level_up():
-    """Subir de nivel: arpegio ascendente, celebratorio (~600 ms)."""
-    notes = [523.25, 659.25, 783.99, 1046.5]   # Do Mi Sol Do (mayor)
-    seg = 0.14
+    """Subir de nivel: arpegio ascendente celebratorio con brillo y cola. ~700 ms."""
+    notes = [523.25, 659.25, 783.99, 1046.5]         # Do Mi Sol Do (mayor)
+    seg = 0.13
     parts = []
     for i, f in enumerate(notes):
         n = int(SR * seg)
-        s = (sine(seg, f) + 0.5 * sine(seg, f * 2) + 0.25 * sine(seg, f * 3))
-        s *= env_ar(n, 0.006, seg * 0.9)
+        # timbre con parciales (mas rico) + leve vibrato -> menos sintetico
+        vib = 1.0 + 0.004 * np.sin(2 * np.pi * 6.0 * _t(seg))
+        s = (np.sin(2 * np.pi * f * _t(seg) * vib)
+             + 0.5 * np.sin(2 * np.pi * f * 2 * _t(seg))
+             + 0.28 * np.sin(2 * np.pi * f * 3 * _t(seg))
+             + 0.12 * np.sin(2 * np.pi * f * 4 * _t(seg)))
+        s *= env_ar(n, 0.008, seg * 0.85, 1.0)
         parts.append(s)
     x = np.concatenate(parts)
-    # cola de brillo
-    tail = sine(0.2, notes[-1] * 2) * env_exp(int(SR*0.2), 0.005, 0.12) * 0.4
-    x = np.concatenate([x, tail])
-    return x
+    # acorde final brillante que resuena (cola agradable)
+    tn = int(SR * 0.35)
+    chord = np.zeros(tn)
+    for f in [1046.5, 1318.5, 1568.0]:               # Do Mi Sol agudo
+        chord += np.sin(2 * np.pi * f * _t(0.35)) + 0.4 * np.sin(2 * np.pi * f * 2 * _t(0.35))
+    chord *= env_perc(tn, attack=0.006, decay=0.16) * 0.5
+    x = np.concatenate([x, np.zeros(tn)])
+    place(x, chord, len(x) - tn)
+    x = lowpass(x, 13000.0)
+    return soft_clip(x, 1.1)
 
 def shop_buy():
-    """Comprar: 'cha-ching' de confirmacion positiva (~240 ms)."""
-    a = sine(0.09, 784.0) * env_exp(int(SR*0.09), 0.002, 0.08)          # Sol
-    b = (sine(0.16, 1046.5) + 0.5*sine(0.16, 2093.0)) * env_exp(int(SR*0.16), 0.002, 0.12)  # Do agudo
-    gap = np.zeros(int(SR*0.02))
+    """Comprar: 'cha-ching' de confirmacion positiva y limpia (~260 ms)."""
+    a_n = int(SR * 0.09)
+    a = (np.sin(2 * np.pi * 784.0 * _t(0.09)) + 0.4 * np.sin(2 * np.pi * 1568 * _t(0.09)))
+    a *= env_perc(a_n, 0.004, 0.08)                  # Sol, ataque suave
+    b_n = int(SR * 0.17)
+    b = (np.sin(2 * np.pi * 1046.5 * _t(0.17)) + 0.5 * np.sin(2 * np.pi * 2093 * _t(0.17))
+         + 0.25 * np.sin(2 * np.pi * 3139 * _t(0.17)))
+    b *= env_perc(b_n, 0.004, 0.12)                  # Do agudo brillante
+    gap = np.zeros(int(SR * 0.02))
     x = np.concatenate([a, gap, b])
-    x += np.concatenate([np.zeros(int(SR*0.11)), 0.3*sine(len(x)/SR-0.11, 3140.0)*env_exp(len(x)-int(SR*0.11),0.002,0.09)])
-    return highpass(x, 350.0)
+    x = highpass(x, 350.0)
+    x = lowpass(x, 13000.0)
+    return x
 
 def wave_start():
     """Inicio de ronda: swell telegrafico grave + tambor (~600 ms)."""
     dur = 0.6
     n = int(SR * dur)
-    horn = (sine_sweep(dur, 110, 165) + 0.5*sine_sweep(dur, 220, 330)) * env_ar(n, 0.12, 0.35)
+    horn = (sine_sweep(dur, 110, 165) + 0.5 * sine_sweep(dur, 220, 330)
+            + 0.25 * sine_sweep(dur, 330, 495)) * env_ar(n, 0.12, 0.32, 1.0)
     drum_n = int(SR * 0.14)
-    drum = sine_sweep(0.14, 160, 55) * env_exp(drum_n, 0.001, 0.09)
-    drum += lowpass(noise(drum_n), 400) * env_exp(drum_n, 0.001, 0.06) * 0.5
-    x = np.zeros(n)
-    x += horn * 0.5
-    x[:drum_n] += drum * 0.9
+    drum = sine_sweep(0.14, 165, 55) * env_perc(drum_n, 0.001, 0.09, 1.2)
+    drum += lowpass(noise(drum_n), 450) * env_perc(drum_n, 0.001, 0.06) * 0.5
+    x = horn * 0.5
+    place(x, drum * 0.9, 0)
     return soft_clip(highpass(x, 45.0), 1.1)
 
 # ---------- registro de salida ----------
 
 BUILDERS = {
-    # familia/carpeta : [(nombre_archivo, fn), ...]
     "enemigos": [
-        ("muerte_1", lambda: death_pop(340, 0.085, 3200, 0.5, 0.00)),
-        ("muerte_2", lambda: death_pop(300, 0.075, 2800, 0.7, 0.05)),   # mas aguado
-        ("muerte_3", lambda: death_pop(420, 0.095, 3600, 0.3, -0.05)),  # mas seco/agudo
-        ("muerte_4", lambda: death_pop(360, 0.11, 3000, 0.55, 0.02)),   # con crujidito
+        ("muerte_1", lambda: death_pop(340, 0.085, 3200, 0.5, 0.00, "normal")),
+        ("muerte_2", lambda: death_pop(300, 0.075, 2800, 0.7, 0.05, "aguado")),
+        ("muerte_3", lambda: death_pop(420, 0.095, 3600, 0.3, -0.05, "seco")),
+        ("muerte_4", lambda: death_pop(360, 0.105, 3000, 0.55, 0.02, "crujido")),
         ("muerte_gorda", death_gorda),
         ("impacto_1", lambda: impact(0)),
         ("impacto_2", lambda: impact(1)),
         ("impacto_3", lambda: impact(2)),
     ],
     "armas": [
-        ("rifle_semiauto_a", lambda: rifle_semiauto(0)),
-        ("rifle_semiauto_b", lambda: rifle_semiauto(1)),
         ("melee_ligero_a", lambda: melee_ligero(0)),
         ("melee_ligero_b", lambda: melee_ligero(1)),
         ("melee_pesado_a", lambda: melee_pesado(0)),
         ("melee_pesado_b", lambda: melee_pesado(1)),
+        ("melee_granja_a", lambda: melee_granja(0)),
+        ("melee_granja_b", lambda: melee_granja(1)),
+        ("melee_cortante_a", lambda: melee_cortante(0)),
+        ("melee_cortante_b", lambda: melee_cortante(1)),
+        ("pistola_a", lambda: pistola(0)),
+        ("pistola_b", lambda: pistola(1)),
+        ("rifle_semiauto_a", lambda: rifle_semiauto(0)),
+        ("rifle_semiauto_b", lambda: rifle_semiauto(1)),
+        ("rifle_cerrojo_a", lambda: rifle_cerrojo(0)),
+        ("rifle_cerrojo_b", lambda: rifle_cerrojo(1)),
+        ("subfusil_a", lambda: subfusil(0)),
+        ("subfusil_b", lambda: subfusil(1)),
+        ("ametralladora_a", lambda: ametralladora(0)),
+        ("ametralladora_b", lambda: ametralladora(1)),
+        ("escopeta_a", lambda: escopeta(0)),
+        ("escopeta_b", lambda: escopeta(1)),
+        ("francotirador_a", lambda: francotirador(0)),
+        ("francotirador_b", lambda: francotirador(1)),
+        ("explosivo_a", lambda: explosivo(0)),
+        ("explosivo_b", lambda: explosivo(1)),
+        ("energia_a", lambda: energia(0)),
+        ("energia_b", lambda: energia(1)),
+        ("improvisado_a", lambda: improvisado(0)),
+        ("improvisado_b", lambda: improvisado(1)),
     ],
     "jugador": [
         ("hurt_1", lambda: player_hurt(0)),
