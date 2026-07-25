@@ -197,6 +197,27 @@ func integrity_check() -> Dictionary:
 		var id := str(e.get("id", ""))
 		if not descriptions.get("enemies", {}).has(id):
 			no_desc.append("enemigo " + id)
+		if enemy_sprite(id) == null:
+			no_icon.append("enemigo " + id)
+
+	# Vestimenta (Fase 20): cada pieza debe tener ícono. Sin arte -> emblema tintado.
+	for p in clothing:
+		var id := str(p.get("id", ""))
+		if clothing_icon(id) == null:
+			no_icon.append("vestimenta " + id)
+
+	# Jefes (Fase 20-d): cada jefe debe tener sprite. Sin arte -> placeholder polígono.
+	var seen_boss := {}
+	for wv in bosses:
+		if typeof(bosses[wv]) != TYPE_ARRAY:
+			continue                     # saltea "_comment"
+		for bd in bosses[wv]:
+			var id := str(bd.get("id", ""))
+			if id == "" or seen_boss.has(id):
+				continue
+			seen_boss[id] = true
+			if boss_sprite(id) == null:
+				no_icon.append("jefe " + id)
 
 	return {
 		"unreachable": unreachable, "no_desc": no_desc,
@@ -516,6 +537,10 @@ func artifact_icon(id: String) -> Texture2D:
 
 func enemy_sprite(id: String) -> Texture2D:
 	return _art("res://assets/sprites/enemigo_%s.png" % id)
+
+## Sprite del jefe (Fase 20-d). 7/7 con arte; null -> placeholder de polígono.
+func boss_sprite(id: String) -> Texture2D:
+	return _art("res://assets/sprites/boss_%s.png" % id)
 
 ## Ícono de vestimenta (Fase 20). 54/57 piezas con arte; las 3 genéricas sobrantes
 ## (gorra_vieja, campera_comun, pantalon_comun) devuelven null -> emblema tintado.

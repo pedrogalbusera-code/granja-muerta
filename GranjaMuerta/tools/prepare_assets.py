@@ -137,6 +137,32 @@ ICON_SHEETS = {
             ("reliquia_reloj",    0.58, 0.52, 0.82, 0.98),
         ],
     },
+    # --- Items argentinos (17, 3 hojas) -> artefacto_<id>. Cierra el gap historico
+    # (Fase 11 los daba "pendientes de las fotos de Lau"; ya estan descargados). rembg
+    # por caja une los multi-parte (fernet=botella+vaso, alfajor=galletas). ---
+    "items argentinos 1.jpg": {
+        "prefix": "artefacto",
+        "boxes": _grid6(["mate", "termo", "choripan", "parrilla", "fernet", "alfajor"],
+                        r1=(0.03, 0.49), r2=(0.50, 0.98)),
+    },
+    "items argentinos 2.jpg": {
+        "prefix": "artefacto",
+        "boxes": _grid6(["dulce_leche", "facturas", "sube", "sifon", "quiniela", "noquis"],
+                        r1=(0.03, 0.49), r2=(0.50, 0.98)),
+    },
+    # Hoja 3: layout LIBRE (no 2x3). Cajas a medida. OJO: la 5a pieza (botella de
+    # vino "Vinas de Balbo", abajo-der) NO se integra: no hay id de artefacto que le
+    # calce (vino_caja=tetra ya arteado; licor_casero=frasco de tela CONFIRMADO por
+    # Lau en F12; cerveza es otra cosa). Queda como EXTRA descartado -> va al reporte.
+    "items argentinos 3.jpg": {
+        "prefix": "artefacto",
+        "boxes": [
+            ("amuleto_gauchito", 0.03, 0.02, 0.35, 0.52),
+            ("baraja_truco",     0.33, 0.08, 0.67, 0.46),
+            ("rape_abuelo",      0.66, 0.06, 0.97, 0.34),
+            ("asado_domingo",    0.02, 0.48, 0.70, 0.95),
+        ],
+    },
     # --- Drops (6, grilla 2x3 limpia) -> drop_<x> ---
     "drops.jpeg": {
         "prefix": "drop",
@@ -638,7 +664,9 @@ def build_icon_sheets():
     """Fase 20: recorta las hojas de ICON_SHEETS con rembg por caja de celda y
     guarda a assets/iconos/<prefix>_<id>.png. Un contact sheet por bloque."""
     os.makedirs(OUT_ICONS, exist_ok=True)
-    blocks = {"reliquias jefe.jpg": "reliquias", "drops.jpeg": "drops"}
+    blocks = {"reliquias jefe.jpg": "reliquias", "drops.jpeg": "drops",
+              "items argentinos 1.jpg": "argentinos", "items argentinos 2.jpg": "argentinos",
+              "items argentinos 3.jpg": "argentinos"}
     made_by_block = {}
     for sheet_name, cfg in ICON_SHEETS.items():
         path = os.path.join(REF, sheet_name)
@@ -667,6 +695,41 @@ def build_icon_sheets():
     return made_by_block
 
 
+# --- Jefes (Fase 20-d): cada hoja es UNA imagen full-frame de un jefe (no grilla).
+# rembg de toda la imagen -> assets/sprites/boss_<id>.png. El juego les pone su
+# propia sombra, así que si rembg deja algo de la sombra/tierra bajo las patas se
+# tolera (queda pegado al piso). ---
+BOSS_SHEETS = {
+    "chancho boss.jpeg":       "chancho",
+    "boss capataz.jpg":        "capataz",
+    "boss vaca_gigante.jpg":   "vaca_gigante",
+    "boss espantapajaros.jpg": "espantapajaros_vivo",
+    "boss novia.jpg":          "novia_silo",
+    "boss cosechadora.jpg":    "cosechadora",
+    "boss patron.jpg":         "patron",
+}
+
+
+def build_boss_sprites():
+    """Recorta los 7 jefes (rembg full-frame) -> assets/sprites/boss_<id>.png + contact."""
+    os.makedirs(OUT_SPRITES, exist_ok=True)
+    made = []
+    for sheet, bid in BOSS_SHEETS.items():
+        path = os.path.join(REF, sheet)
+        if not os.path.exists(path):
+            print(f"[SKIP boss] no existe {sheet}")
+            continue
+        rgb = np.asarray(Image.open(path).convert("RGB"))
+        piece = _rembg_cut(rgb)
+        out_path = os.path.join(OUT_SPRITES, f"boss_{bid}.png")
+        Image.fromarray(piece, "RGBA").save(out_path)
+        print(f"[boss] boss_{bid}.png  {piece.shape[1]}x{piece.shape[0]}")
+        made.append((bid, out_path))
+    _contact_block("bosses", made, cell=200, cols=4)
+    print(f"\n== jefes: {len(made)} piezas ==")
+    return made
+
+
 def main():
     build_map()
     # Armas + artefactos + enemigos (todo por manifest, Fase 11)
@@ -679,6 +742,8 @@ if __name__ == "__main__":
     elif "--fase11" in sys.argv:
         extract_from_manifest()   # solo lo nuevo, sin regenerar el mapa
     elif "--icons" in sys.argv:
-        build_icon_sheets()       # Fase 20: reliquias + drops + vestimenta
+        build_icon_sheets()       # Fase 20: reliquias + drops + vestimenta + argentinos
+    elif "--bosses" in sys.argv:
+        build_boss_sprites()      # Fase 20-d: los 7 jefes
     else:
         main()

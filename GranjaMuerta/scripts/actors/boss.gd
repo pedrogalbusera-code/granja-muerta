@@ -51,6 +51,48 @@ var _trail_int: float = 0.4
 @onready var tele: Polygon2D = $Telegraph
 var _outline: Polygon2D = null      # contorno oscuro del cuerpo (Fase 13)
 
+# Sprite real del jefe (Fase 20-d). Reemplaza el placeholder de polígono si hay arte.
+# Mismo patrón que enemy.gd: shader actor_art para tint/flash/contorno. El hitbox
+# NO cambia (el arte solo se escala para leerse) -> balance idéntico.
+const BOSS_ART_OVERSIZE := 2.4      # el sprite mide ~2.4x la caja de colisión
+const BOSS_ART_OUTLINE := 1.5
+var _art: Sprite2D = null
+var _art_mat: ShaderMaterial = null
+var _use_art: bool = false
+
+## Prepara el sprite del jefe escalado a su tamaño de colisión (o deja el polígono).
+func _setup_boss_art(id: String, s: float) -> void:
+	var tex: Texture2D = GameData.boss_sprite(id)
+	_use_art = tex != null
+	body.visible = not _use_art
+	if _outline != null:
+		_outline.visible = not _use_art
+	if not _use_art:
+		return
+	if _art == null:
+		_art = Sprite2D.new()
+		_art_mat = ShaderMaterial.new()
+		_art_mat.shader = load("res://assets/shaders/actor_art.gdshader")
+		_art.material = _art_mat
+		add_child(_art)
+	_art.texture = tex
+	var box := 2.0 * s * BOSS_ART_OVERSIZE
+	var k: float = box / maxf(float(tex.get_width()), float(tex.get_height()))
+	_art.scale = Vector2.ONE * k
+	# Apoyado en el piso: los pies quedan un poco abajo del centro del hitbox.
+	_art.offset = Vector2(0, -float(tex.get_height()) * 0.5 + s * 0.5 / k)
+	_art_mat.set_shader_parameter("outline_width", BOSS_ART_OUTLINE)
+	_art_mat.set_shader_parameter("tint", Color.WHITE)
+	_set_flash(false)
+
+## Flash blanco del golpe. Sobre el Polygon2D se pintaba blanco; sobre la textura
+## hay que mezclar a blanco en el shader (igual que enemy.gd).
+func _set_flash(on: bool) -> void:
+	if _use_art:
+		_art_mat.set_shader_parameter("flash", 1.0 if on else 0.0)
+	else:
+		body.color = Color.WHITE if on else _base_color
+
 func setup(boss_def: Dictionary, hp_mult: float, modifiers: Array = []) -> void:
 	def = boss_def
 	var global_boss_mult: float = float(GameData.run_config.get("boss_hp_mult", 1.0))   # Balance Fase 8: jefes MUCHO más tanque que un élite
@@ -77,6 +119,7 @@ func setup(boss_def: Dictionary, hp_mult: float, modifiers: Array = []) -> void:
 	_timer = float(boss_def.get("pattern_interval", 2.6))
 	_apply_modifiers(modifiers)
 	body.color = _base_color
+	_setup_boss_art(str(boss_def.get("id", "")), s)   # Fase 20-d: sprite real si existe
 	EnemyPool.register_target(self)
 	var display_name := str(boss_def.get("name", "BOSS"))
 	if not modifiers.is_empty():
@@ -160,7 +203,7 @@ func _process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash -= delta
 		if _flash <= 0.0:
-			body.color = _base_color
+			_set_flash(false)
 
 # Estados: los bosses se queman pero ignoran slow/stun/haste.
 func apply_burn(dps: float, duration: float) -> void:
@@ -266,7 +309,7 @@ func take_damage(amount: float, _kb_dir: Vector2 = Vector2.ZERO, _kb_force: floa
 	if _vulnerable > 0.0:
 		dmg *= 2.0
 	hp -= dmg
-	body.color = Color.WHITE
+	_set_flash(true)
 	_flash = 0.05
 	EventBus.damage_dealt.emit(global_position, dmg, is_crit)
 	EventBus.boss_health_changed.emit(maxf(hp, 0.0), max_hp)

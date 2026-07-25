@@ -5,7 +5,7 @@
 - COMPLETO: Fases 1-16, mini-fases 17.1-17.4 (balance integral auditado), Fase 18 (marcos de carta por calidad: artefactos por rareza, armas por rango, arnés verde, AUTOTEST VICTORY), **mini-fase 17.5 = Fase 19** (tarjeta de pickup: imagen + nombre + qué hace + costo + humor).
 - PENDIENTE INMEDIATO: playtest grande de Lau con todo lo nuevo.
 - DESPUÉS (a elección de Lau): Etapa C fondo blanco (13 hojas de personajes + piloto de animación del Granjero — arte ya generado), mini-fase tipografía (cuando Lau elija fuentes), diseño del arte de LA CASA (sesión de diseño con Claude), MODO INFINITO (diseño fino pendiente), polish final (mesa de truco animada, música, build).
-- Arte menor pendiente de Lau: cerveza.png (Canva), armas_personaje_2.png (cuernos+fusil). [Fase 20: reliquias 7/7, drops 6/6 y vestimenta 54/57 YA integrados — ver REPORTE FASE 20.]
+- GAP DE ARTE REAL (F20-d, `python tools/art_coverage.py`): solo **6 ids** sin arte, TODOS sin hoja fuente (nada descargado): cuernos, fusil_asalto (armas), cerveza (Canva nunca subida), gorra_vieja/campera_comun/pantalon_comun (genéricas). TODO lo demás integrado: reliquias 7/7, drops 6/6, vestimenta 54/57, **items argentinos 16/16**, **jefes 7/7**, enemigos 12/12. "Descargado = en el juego" ✔ (0 hojas sin integrar).
 
 ## Estado histórico (15/07/2026)
 
@@ -17,6 +17,26 @@
 - Fase 13 (coherencia visual de la arena, 100% estética): COMPLETA (16/07). Arnés en verde + antes/después en `capturas_fase13/`. Ver "REPORTE FASE 13" abajo.
 - Fase 15 (quitar el fondo crema de los sprites del MAPA, definitivo): COMPLETA (17/07). Solo el mapa. Arnés en verde + `capturas_fase15/`. Ver "REPORTE FASE 15" abajo. ESPERANDO APROBACIÓN DE LAU para seguir con personajes/enemigos/íconos.
 - Mini-fase 17.3 (más escalones de categorías + arreglo del arnés colgado): COMPLETA (18/07). Ver "REPORTE 17.3" abajo. Commits `3f8f201` (escalones) y `e9d5bcc` (arnés).
+
+## REPORTE FASE 20-d (descargado = en el juego: items argentinos + jefes + guarda)
+
+**Reporte de Lau**: items sin imagen aunque el arte estaba descargado. Se cruzó TODO `referencias/` (70 archivos) contra el manifest + `ICON_SHEETS` + `BOSS_SHEETS` + `SHEETS`. Descargadas y SIN integrar: **items argentinos 1/2/3** (17 artefactos) y **7 hojas de jefe**. (`9k.png` = foto de naipes de truco de Lau, referencia de diseño, no es hoja de items. `carta *`/`boceto` = fuentes ya convertidas a `marco_*.png`. `casa a modificar` = mockup.)
+
+**Integrado (nuevo)**:
+- **16 items argentinos** (`ICON_SHEETS`, prefijo artefacto): mate, termo, choripán, parrilla, fernet, alfajor, dulce_leche, facturas, sube, sifón, quiniela, ñoquis, amuleto_gauchito, baraja_truco, rapé, asado_domingo. rembg-por-caja unió los multi-parte (fernet=botella+vaso). La 5ª pieza de la hoja 3 (botella de vino "Viñas de Balbo") NO se integró: no hay id que le calce (vino_caja=tetra ya arteado; licor_casero=frasco de tela CONFIRMADO por Lau en F12; cerveza es otra cosa) → extra descartado.
+- **7 jefes** (`build_boss_sprites`, rembg full-frame → `assets/sprites/boss_<id>.png`): chancho, capataz, vaca_gigante, espantapajaros_vivo, novia_silo, cosechadora, patron. `boss.gd` ahora usa el sprite real (mismo patrón que enemy.gd: shader `actor_art` para tint/flash/contorno, creado EN CÓDIGO — sin tocar Boss.tscn); el hitbox NO cambia (`BOSS_ART_OVERSIZE` solo escala el arte) → balance idéntico. Sin arte cae al polígono placeholder. Reemplaza el cuadrado/círculo de la Fase 13.
+
+**El gap REAL restante = 6 ids, TODOS sin hoja fuente** (nada que integrar, no es bug):
+- `cuernos`, `fusil_asalto` (armas): no están en 'armas personaje' ni en ninguna hoja.
+- `cerveza` (artefacto): iba de Canva (cerveza.png) y nunca se subió.
+- `gorra_vieja`, `campera_comun`, `pantalon_comun` (vestimenta genérica de relleno): ninguna hoja las trae.
+Cobertura: Armas 59/61 · Artefactos 113/114 · Vestimenta 54/57 · Enemigos 12/12 · **Jefes 7/7** · Reliquias 7/7.
+
+**Guarda "descargado = en el juego, SIEMPRE"** (dos chequeos complementarios):
+1. `tools/art_coverage.py`: cruza `referencias/` + ids de datos vs arte integrado. Reporta hojas descargadas sin integrar (hoy **0**) y cada id sin arte con su POR QUÉ. Corre offline; es el guard de que no quede arte descargado afuera.
+2. `GM_INTEGRITY` (in-game) extendido: ahora chequea también **vestimenta** y **jefes** (antes solo armas/artefactos). `no_icon` = 6 (los de arriba), matchea art_coverage.
+
+**Verificación**: `GM_INTEGRITY` no_icon=6 (era 19). BOSSTEST OK (7 jefes con sprite, patrones + flash + free correctos). Contact sheets `capturas_fase20/contact_{argentinos,bosses}.png` + jefes in-game `boss_chancho.png` (sprite real, escala/contorno/piso OK). Import OK. SAVETEST OK.
 
 ## REPORTE FASE 20-c (nombres de carta rotos — auto-test de TODAS las cartas)
 
@@ -601,6 +621,22 @@ SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: reemplazar los marcos de
 **19.C — ITEMS SIN IMAGEN AUNQUE EL ARTE ESTÁ DESCARGADO (reporte de Lau)**: cruzar TODO `referencias/` contra el manifest y los datos: listar qué hojas están descargadas pero sin integrar (¿items argentinos? ¿alguna hoja de armas?), integrarlas, y que GM_INTEGRITY reporte el gap REAL restante (lista exacta de ids sin arte y por qué). Meta: que "descargado" = "en el juego", siempre.
 
 **19.D — BALANCE PASE 3 (con datos, no a ojo)**: evidencia: un jugador NUEVO (amigo de Lau) en su primera run ya limpiaba todo en ronda 15. El juego se siente más difícil que antes pero el late-game se rompe: la curva de HP enemigo es muy plana en rondas altas vs el crecimiento de la build. Sesión dedicada: instrumentar TTK (tiempo-de-matar promedio por ronda) y DPS del jugador por ronda en la run automática, graficar dónde se cruza (¿ronda 12-13?), y empinar la curva de HP/spawn de rondas 14-20 hasta que las rondas finales exijan build completa. Reportar curvas antes/después + validación de Lau jugando.
+
+**19.E — TIPOGRAFÍA DEL JUEGO (fase completa, sesión dedicada)**
+> SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: darle al juego su identidad tipográfica. Hoy usa la fuente default de Godot en todos lados y se nota. git commit "pre-tipografia" primero.
+>
+> 1. **Descargá vos las fuentes** (son OFL/libres, uso comercial permitido — no requieren acción de Lau): de Google Fonts, la superfamilia **Alegreya** (Alegreya regular/bold/italic, **Alegreya SC** versalitas, **Alegreya Sans** regular/bold) y una display rústica para títulos: bajá **Rye** y **Smokum** para comparar. Guardalas en `GranjaMuerta/assets/fonts/` con sus archivos de licencia (OFL.txt) — importante para publicar.
+> 2. **Asignación por rol** (theme de Godot, centralizado — nada de fuentes hardcodeadas por escena):
+>    - Nombres de items/armas en las cartas de tienda y fichas de colección → **Alegreya SC** (versalitas: elegantes, compactas, y ayudan al problema de desborde porque ocupan menos que mayúsculas).
+>    - Descripciones, textos del códice y tooltips → **Alegreya** regular; itálica para el texto de humor/flavor.
+>    - HUD, botones, stats, números → **Alegreya Sans** (más legible en tamaños chicos y a la distancia).
+>    - Números de daño flotantes → Alegreya Sans Bold con contorno oscuro grueso (deben leerse sobre cualquier fondo).
+>    - Títulos: nombre del juego, "RONDA X", VICTORIA/DERROTA, nombres de jefe → la display elegida (mostrame Rye vs Smokum en una captura comparativa y recomendá una).
+> 3. **Contorno de tinta**: todo texto sobre el mundo (daño, popups, nombres flotantes) con outline oscuro sutil, coherente con el estilo entintado del arte.
+> 4. **Verificación obligatoria de idioma**: probá que TILDES (á é í ó ú), Ñ y ¿¡ se rendericen bien en TODAS las fuentes y tamaños. Si alguna display no trae ñ o tildes, descartala y decímelo — el juego habla argentino.
+> 5. **Re-verificá el layout de cartas**: cambiar de fuente altera las métricas de texto → volvé a correr el chequeo de "todos los nombres entran en su rect" de la fase 19.B con las fuentes nuevas, y reajustá tamaños/auto-shrink si hace falta.
+> 6. **Legibilidad en chico**: verificá tooltips, fichas de colección (132×128) y el panel Tab — si alguna fuente se empasta en tamaño mini, usá Alegreya Sans ahí.
+> 7. Al terminar: capturas de tienda, arena con números de daño, códice y pantalla de victoria con la tipografía nueva + la comparativa de displays + arnés + SAVETEST.
 
 **Cola después (ya diseñadas, en este orden sugerido):**
 - Turro rediseñado (Lau genera `turro_poses.png` nuevo — prompt entregado) + regenerar conjunto Turro de vestimenta G para que matchee.

@@ -103,6 +103,33 @@ func _arm_autotest_watchdog() -> void:
 ## Deja spawnear la horda, tira unos drops para el "resplandor" y guarda un PNG.
 func _screenshot_run() -> void:
 	await get_tree().create_timer(2.0).timeout
+	# GM_BOSSSHOT (Fase 20-d): spawnea un jefe cerca del jugador y captura el sprite.
+	# GM_BOSSSHOT = id del jefe (chancho por defecto).
+	if OS.has_environment("GM_BOSSSHOT") and GameState.player != null and GameState.world != null:
+		var bid := OS.get_environment("GM_BOSSSHOT")
+		if bid == "1" or bid == "":
+			bid = "chancho"
+		var bdef: Dictionary = {}
+		for wv in GameData.bosses:
+			if wv == "_comment":
+				continue
+			for d in GameData.bosses[wv]:
+				if str(d.get("id", "")) == bid:
+					bdef = d
+		if not bdef.is_empty():
+			var boss := preload("res://scenes/actors/Boss.tscn").instantiate()
+			GameState.world.add_child(boss)
+			# Lejos del jugador: fuera del alcance del arma, si no el auto-ataque lo
+			# deja parpadeando en BLANCO (flash) toda la captura.
+			boss.global_position = GameState.player.global_position + Vector2(0, -300)
+			boss.setup(bdef, 1.0, [])
+			await get_tree().create_timer(0.5).timeout
+		for _i in 4:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_SHOT"))
+		print("SHOT boss saved")
+		get_tree().quit()
+		return
 	# GM_BUILD (Fase 11): abre el panel Tab con un build cargado para capturar
 	# las miniaturas de armas/artefactos/vestimenta.
 	if OS.has_environment("GM_BUILD") and GameState.player != null:
