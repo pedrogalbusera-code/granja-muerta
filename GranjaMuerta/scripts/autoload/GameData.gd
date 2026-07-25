@@ -517,12 +517,21 @@ func artifact_icon(id: String) -> Texture2D:
 func enemy_sprite(id: String) -> Texture2D:
 	return _art("res://assets/sprites/enemigo_%s.png" % id)
 
+## Ícono de vestimenta (Fase 20). 54/57 piezas con arte; las 3 genéricas sobrantes
+## (gorra_vieja, campera_comun, pantalon_comun) devuelven null -> emblema tintado.
+func clothing_icon(id: String) -> Texture2D:
+	return _art("res://assets/iconos/vestimenta_%s.png" % id)
+
+## Ícono de un drop del piso (Fase 20): moneda/gema/corazon/bolsita/semilla/medallon.
+func drop_icon(name: String) -> Texture2D:
+	return _art("res://assets/iconos/drop_%s.png" % name)
+
 ## Ícono de cualquier item del build para el panel Tab / colección.
-## La vestimenta todavía no tiene arte: devuelve null a propósito.
 func item_icon(id: String, kind: String) -> Texture2D:
 	match kind:
 		"weapon": return weapon_icon(id)
 		"artifact": return artifact_icon(id)
+		"clothing": return clothing_icon(id)
 		_: return null
 
 ## Ícono para las fichas de la colección (las secciones de la casa).
@@ -531,7 +540,8 @@ func collection_icon(cat: String, id: String) -> Texture2D:
 		"weapons": return weapon_icon(id)
 		"artifacts": return artifact_icon(id)
 		"enemies": return enemy_sprite(id)
-		_: return null      # "clothing": todavía sin arte
+		"clothing": return clothing_icon(id)   # Fase 20
+		_: return null
 
 func rank_count() -> int:
 	return (ranks.get("names", []) as Array).size()

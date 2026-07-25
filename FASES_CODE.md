@@ -5,7 +5,7 @@
 - COMPLETO: Fases 1-16, mini-fases 17.1-17.4 (balance integral auditado), Fase 18 (marcos de carta por calidad: artefactos por rareza, armas por rango, arnés verde, AUTOTEST VICTORY), **mini-fase 17.5 = Fase 19** (tarjeta de pickup: imagen + nombre + qué hace + costo + humor).
 - PENDIENTE INMEDIATO: playtest grande de Lau con todo lo nuevo.
 - DESPUÉS (a elección de Lau): Etapa C fondo blanco (13 hojas de personajes + piloto de animación del Granjero — arte ya generado), mini-fase tipografía (cuando Lau elija fuentes), diseño del arte de LA CASA (sesión de diseño con Claude), MODO INFINITO (diseño fino pendiente), polish final (mesa de truco animada, música, build).
-- Arte menor pendiente de Lau: cerveza.png (Canva), armas_personaje_2.png (cuernos+fusil), verificar hojas vestimenta A/B/C en referencias/.
+- Arte menor pendiente de Lau: cerveza.png (Canva), armas_personaje_2.png (cuernos+fusil). [Fase 20: reliquias 7/7, drops 6/6 y vestimenta 54/57 YA integrados — ver REPORTE FASE 20.]
 
 ## Estado histórico (15/07/2026)
 
@@ -17,6 +17,30 @@
 - Fase 13 (coherencia visual de la arena, 100% estética): COMPLETA (16/07). Arnés en verde + antes/después en `capturas_fase13/`. Ver "REPORTE FASE 13" abajo.
 - Fase 15 (quitar el fondo crema de los sprites del MAPA, definitivo): COMPLETA (17/07). Solo el mapa. Arnés en verde + `capturas_fase15/`. Ver "REPORTE FASE 15" abajo. ESPERANDO APROBACIÓN DE LAU para seguir con personajes/enemigos/íconos.
 - Mini-fase 17.3 (más escalones de categorías + arreglo del arnés colgado): COMPLETA (18/07). Ver "REPORTE 17.3" abajo. Commits `3f8f201` (escalones) y `e9d5bcc` (arnés).
+
+## REPORTE FASE 20 (integración de 3 bloques de arte: reliquias, drops, vestimenta)
+
+**Qué se integró** (67 piezas nuevas, todas de `referencias/`):
+- **Reliquias de jefe (7/7)**: `reliquias jefe.jpg` → `assets/iconos/artefacto_reliquia_{jamon,silbato,cencerro,sombrero,velo,bujia,reloj}.png`. Cierra el gap: las 5 que caían al emblema (jamón, cencerro, sombrero, velo, bujía) ya tienen arte; silbato/reloj dejaron de reusar el ícono del **artefacto homónimo** (`silbato`/`reloj_bolsillo` SON artefactos reales, id 114) y ahora usan su arte de reliquia propio.
+- **Drops (6/6)**: `drops.jpeg` → `assets/iconos/drop_{moneda,gema,corazon,bolsita,semilla,medallon}.png`. Reemplazan el dibujo por código de la Fase 13. In-game se usan **moneda** (GOLD) y **gema** (XP); corazón/bolsita/semilla/medallón quedan extraídos y listos pero SIN spawn (como el corazón dibujado de la F13 — no hay drop de vida/otros todavía).
+- **Vestimenta (54/57)**: 9 hojas `vestimenta A..I` → `assets/iconos/vestimenta_<clothing_id>.png`. Cierra 0/57 → **54/57**. Faltan 3 genéricas SIN hoja: `gorra_vieja`, `campera_comun`, `pantalon_comun` (la hoja I solo trae 3 de las 6 genéricas: gorro/remera/zapatillas comunes).
+
+**Pipeline nuevo** (`tools/prepare_assets.py` `build_icon_sheets()`, flag `--icons`): recorte por **rembg por caja de celda**, NO por el manifest de componentes. Por qué NO el detector:
+  1. Las hojas D-I traen **etiquetas de texto grandes** ("1) Holey Knitted Beanie") que el detector agarraría como componentes → rompe conteo/orden. Las cajas se recortan por debajo de la banda de etiqueta.
+  2. Muchas piezas son **pálidas** (velo, delantal blanco, alpargatas, chaleco de lana, botas/guante blancos, bombacha, remera): su color cae a <30 del crema y el detector (`dist>=30`) las perdería o fragmentaría. rembg es saliency → las separa igual (probado con los animales blancos de la F15).
+  3. Celdas **multi-pieza** (guantes/botas/sandalias/pantuflas ×2, herraduras) → rembg une todo el contenido de la caja.
+  Config declarativa `ICON_SHEETS` (grilla 2×3 con `_grid6`, cajas a medida para reliquias). Verificación a ojo: `capturas_fase20/contact_{reliquias,drops,vestimenta}.png` — las 67 salieron limpias (cero crema, cero halo, cero residuo de etiqueta, multi-parte completas, pálidas perfectas).
+
+**Cableado** (sin tocar llamadas existentes):
+- `GameData.clothing_icon(id)` → `vestimenta_<id>.png`; enchufado en `item_icon(kind="clothing")` y `collection_icon("clothing")` (antes devolvían null). El popup de pickup, el panel Tab y la colección ahora muestran el arte real de vestimenta.
+- `GameData.drop_icon(name)` → `drop_<name>.png`; `DropGfx._draw` dibuja el sprite si existe, con **fallback** al dibujo por código si falta el arte.
+- `boss_relics.json`: campo `icon` de las 7 → `reliquia_<x>` (resuelto por `_icon_alias`, ya existente de la Fase 19).
+
+**A CONFIRMAR por Lau (2 piezas)** — la hoja F (carnicero/bruja) NO calza 1:1 con `clothing.json`: el arte da apron/glove/boots y headwrap/shawl/skirt, pero los ids son cofia/delantal/botas y sombrero/capa/botas. Mapeo por SLOT (los correctos: `carnicero_delantal`←apron, `carnicero_botas`←boots, `bruja_sombrero`←headwrap, `bruja_capa`←shawl). Las 2 sobras son aproximaciones visibles: **`carnicero_cofia` muestra un GUANTE** y **`bruja_botas` muestra una POLLERA** (el arte no tiene cofia ni botas de bruja). Es 1 línea del `ICON_SHEETS` cambiar el mapeo, o regenerar la hoja F, si Lau prefiere otra cosa.
+
+**Verificación**: contact sheets de los 3 bloques + capturas in-game `capturas_fase20/popup_reliquia.png` (silbato de reliquia dedicado), `popup_vestimenta.png` (overol REAL, ya no el emblema) y `arena_drops.png` (monedas y gemas sprite en el piso). Arnés: SAVETEST/ENEMYTEST OK, `GM_INTEGRITY` sin hallazgos nuevos (mismos 19 art gaps: armas + items argentinos; la vestimenta no rompió nada), AUTOTEST [pendiente al cierre].
+
+**Deuda F20**: 3 genéricas sin arte (gorra_vieja, campera_comun, pantalon_comun) + los 19 art gaps de siempre (10 armas de personaje, 17 items argentinos, cerveza). Las 4 sobras de drops (corazón/bolsita/semilla/medallón) esperan mecánicas que las usen.
 
 ## BUG DEL IMÁN DE DROPS (inf/NaN) — el `pull` sin piso se volvía un EMPUJADOR
 
@@ -550,6 +574,26 @@ SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: reemplazar los marcos de
 
 **17.5 — POPUP DE PICKUP CON DESCRIPCIÓN DIGNA:**
 > SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: cuando recogés un drop del piso (reliquia de jefe o pieza de élite), el popup actual muestra stats crudas y no se entiende. Rediseñalo: imagen del item (su ícono real, grande) + nombre + UNA línea clara de qué hace y UNA de su costo (ej.: "Jamón serrano del Chancho — +20 HP y cura 2/seg · Costo: +1 Enfermedad"), legible 2-3 segundos, sin tapar el combate. Usá los textos con humor de descriptions.json donde quepan. Aplica a: reliquias de jefe, vestimenta de élite y cualquier pickup futuro. Capturas del popup con una reliquia y una pieza de vestimenta. git commit. Arnés al final.
+
+## 📋 LISTA MAESTRA DE PENDIENTES (18/07 — en orden, UNA mini-fase por sesión)
+
+**19.A — ARTE: reliquias + drops + vestimenta** (Code bloqueado esperando esta respuesta — los archivos SÍ están): "reliquias jefe.jpg" (7, orden: jamón/silbato/cencerro/sombrero/velo/bujía/reloj → campo `icon`), "drops.jpeg" (6: moneda/gema/corazón/bolsita/semilla/medallón), "vestimenta A-I.jpg" (54 piezas, orden en PROMPTS_CANVA). Contact sheets + arnés.
+
+**19.B — NOMBRES DE CARTA ROTOS (reporte de Lau jugando)**: pese al fix de Fase 18-b, en el juego real hay nombres que se salen o quedan mal puestos. NO alcanza con probar 5 nombres: renderizar TODAS las cartas del juego (armas+artefactos+reliquias, cada una en su marco) en modo headless, chequeo automático de que el texto cae dentro de su rect, y una grilla-captura con las que fallen. Arreglar el layout/auto-shrink hasta que el chequeo dé 0 fallas.
+
+**19.C — ITEMS SIN IMAGEN AUNQUE EL ARTE ESTÁ DESCARGADO (reporte de Lau)**: cruzar TODO `referencias/` contra el manifest y los datos: listar qué hojas están descargadas pero sin integrar (¿items argentinos? ¿alguna hoja de armas?), integrarlas, y que GM_INTEGRITY reporte el gap REAL restante (lista exacta de ids sin arte y por qué). Meta: que "descargado" = "en el juego", siempre.
+
+**19.D — BALANCE PASE 3 (con datos, no a ojo)**: evidencia: un jugador NUEVO (amigo de Lau) en su primera run ya limpiaba todo en ronda 15. El juego se siente más difícil que antes pero el late-game se rompe: la curva de HP enemigo es muy plana en rondas altas vs el crecimiento de la build. Sesión dedicada: instrumentar TTK (tiempo-de-matar promedio por ronda) y DPS del jugador por ronda en la run automática, graficar dónde se cruza (¿ronda 12-13?), y empinar la curva de HP/spawn de rondas 14-20 hasta que las rondas finales exijan build completa. Reportar curvas antes/después + validación de Lau jugando.
+
+**Cola después (ya diseñadas, en este orden sugerido):**
+- Turro rediseñado (Lau genera `turro_poses.png` nuevo — prompt entregado) + regenerar conjunto Turro de vestimenta G para que matchee.
+- Etapa C fondo blanco: 13 hojas de personajes + piloto de animación del Granjero (ANIMACIONES.md).
+- Mini-fase tipografía (Lau elige: Alegreya + display — ver recordatorio).
+- Arte de LA CASA (sesión de diseño Lau+Claude pendiente).
+- MODO INFINITO (diseño fino pendiente — ver recordatorio).
+- Polish final: mesa de truco animada, música, build exportada.
+
+**Arte menor pendiente de Lau**: cerveza.png (Canva), armas_personaje_2.png (cuernos+fusil), turro_poses.png nuevo.
 
 ## RECORDATORIOS PARA FASES FUTURAS
 

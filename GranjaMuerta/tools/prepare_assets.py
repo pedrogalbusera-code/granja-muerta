@@ -93,6 +93,93 @@ FLOOR = ("piso.png", "piso.png")
 
 OUT_ICONS = os.path.join(ROOT, "assets", "iconos")
 
+# ---------------------------------------------------------------------------
+# FASE 20 — HOJAS DE ÍCONOS (reliquias de jefe, drops, vestimenta).
+#
+# Por qué NO por manifest (_piece_components) como armas/artefactos:
+#   - Las hojas D-I traen ETIQUETAS de texto grandes ("1) Holey Knitted Beanie")
+#     que el detector agarra como componentes -> rompe el conteo y el orden.
+#   - Muchas piezas son PÁLIDAS (velo, delantal blanco, alpargatas, chaleco de
+#     lana, botas blancas, remera): su color cae a <30 del crema, así que el
+#     detector (dist>=30) NO las encuentra o las fragmenta.
+#   - Celdas MULTI-PIEZA (guantes x2, botas x2, sandalias, herraduras) y drops con
+#     GLOW suave (velo, gema, gota) sin contorno duro.
+# Solución: rembg POR CAJA de celda (como el mapa en Fase 15). rembg es saliency,
+# no conectividad: separa la pieza del crema aunque sea casi blanca (probado con
+# los animales blancos en F15), une las piezas de una celda multi-parte, e ignora
+# el fondo plano de la celda. Las cajas se recortan por DEBAJO de la banda de
+# etiqueta -> el texto no entra. Verificado a ojo con el contact sheet por bloque.
+#
+# Salida: assets/iconos/<prefix>_<id>.png  (prefix: artefacto | drop | vestimenta)
+# Grilla estándar 2x3: filas R1/R2, columnas C1/C2/C3 con canaletas de ~1%.
+_R1 = (0.09, 0.49); _R2 = (0.58, 0.99)          # filas con banda de etiqueta arriba (D-I)
+_R1n = (0.04, 0.51); _R2n = (0.55, 0.99)        # filas sin etiqueta grande (A, b, C)
+_C1 = (0.015, 0.335); _C2 = (0.345, 0.655); _C3 = (0.665, 0.985)
+
+
+def _grid6(order, r1=_R1, r2=_R2):
+    """6 cajas (id, x0,y0,x1,y1) para una hoja 2x3, en orden de lectura."""
+    cells = [(_C1, r1), (_C2, r1), (_C3, r1), (_C1, r2), (_C2, r2), (_C3, r2)]
+    return [(order[i], cx[0], ry[0], cx[1], ry[1]) for i, (cx, ry) in enumerate(cells)]
+
+
+ICON_SHEETS = {
+    # --- Reliquias de jefe (7, layout con celdas vacías) -> artefacto_reliquia_<x> ---
+    "reliquias jefe.jpg": {
+        "prefix": "artefacto",
+        "boxes": [
+            ("reliquia_jamon",    0.02, 0.04, 0.21, 0.52),
+            ("reliquia_silbato",  0.21, 0.04, 0.40, 0.52),
+            ("reliquia_cencerro", 0.40, 0.04, 0.59, 0.52),
+            ("reliquia_sombrero", 0.59, 0.04, 0.80, 0.52),
+            ("reliquia_velo",     0.04, 0.52, 0.38, 0.98),
+            ("reliquia_bujia",    0.40, 0.52, 0.60, 0.98),
+            ("reliquia_reloj",    0.58, 0.52, 0.82, 0.98),
+        ],
+    },
+    # --- Drops (6, grilla 2x3 limpia) -> drop_<x> ---
+    "drops.jpeg": {
+        "prefix": "drop",
+        "boxes": _grid6(["moneda", "gema", "corazon", "bolsita", "semilla", "medallon"],
+                        r1=(0.05, 0.50), r2=(0.52, 0.97)),
+    },
+    # --- Vestimenta (9 hojas x 6, orden PROMPTS_CANVA) -> vestimenta_<clothing_id> ---
+    # A/b/C sin etiqueta grande; D-I con etiquetas -> filas que las excluyen.
+    "vestimenta A.jpg": {"prefix": "vestimenta", "boxes": _grid6(
+        ["granjero_sombrero", "granjero_overol", "granjero_botas",
+         "policia_gorra", "policia_chaleco", "policia_pantalon"], _R1n, _R2n)},
+    "vestimenta b.jpg": {"prefix": "vestimenta", "boxes": _grid6(
+        ["cientifico_lentes", "cientifico_bata", "cientifico_guantes",
+         "hijo_gorra", "hijo_remera", "hijo_zapatillas"], _R1n, _R2n)},
+    "VESTIMENTA C.jpg": {"prefix": "vestimenta", "boxes": _grid6(
+        ["mujer_panuelo", "mujer_delantal", "mujer_alpargatas",
+         "vaca_cencerro", "vaca_manta", "vaca_herraduras"], _R1n, _R2n)},
+    "vestimenta D.jpg": {"prefix": "vestimenta", "boxes": _grid6(
+        ["vagabundo_gorro", "vagabundo_abrigo", "vagabundo_zapatos",
+         "militar_casco", "militar_chaleco", "militar_botas"])},
+    "vestimenta E.jpg": {"prefix": "vestimenta", "boxes": _grid6(
+        ["hippie_vincha", "hippie_poncho", "hippie_sandalias",
+         "abuelo_boina", "abuelo_chaleco", "abuelo_pantuflas"])},
+    # F: el arte (apron/glove/boots, headwrap/shawl/skirt) NO calza 1:1 con los
+    # nombres de clothing.json. Mapeo por SLOT (cabeza/cuerpo/pies), las 2 sobras
+    # (cofia<-guante, bruja botas<-pollera) van A CONFIRMAR por Lau.
+    "vestimenta F.jpg": {"prefix": "vestimenta", "boxes": _grid6(
+        ["carnicero_delantal", "carnicero_cofia", "carnicero_botas",
+         "bruja_sombrero", "bruja_capa", "bruja_botas"])},
+    "vestimenta G.jpg": {"prefix": "vestimenta", "boxes": _grid6(
+        ["turro_gorra", "turro_campera", "turro_pantalon",
+         "basurero_gorra", "basurero_mono", "basurero_guantes"])},
+    "vestimenta H.jpg": {"prefix": "vestimenta", "boxes": _grid6(
+        ["gaucho_boina", "gaucho_poncho", "gaucho_bombacha",
+         "futbolista_camiseta", "futbolista_shorts", "futbolista_botines"])},
+    "vestimenta I.jpg": {"prefix": "vestimenta", "boxes": _grid6(
+        ["colectivero_gorra", "colectivero_camisa", "colectivero_pantalon",
+         "gorro_comun", "remera_comun", "zapatillas_comunes"])},
+}
+# OJO F: carnicero piezas 1 y 2 van en orden [delantal, cofia] (no [cofia, delantal])
+# porque la caja C1 es el APRON (=delantal) y la C2 el GUANTE (que cae en cofia).
+# Ver comentario arriba.
+
 # ---- HOJAS DE ARMAS ----
 # El recorte de armas por GRILLA/CAJAS de la Fase 10 se RETIRÓ en la Fase 11:
 # las cajas fraccionarias arrastraban pedazos del arma vecina (restos sueltos en
@@ -518,6 +605,67 @@ def build_map():
     return made
 
 
+def _contact_block(block, made, cell=150, cols=6):
+    """Lámina de verificación de un BLOQUE (lista de (id, path)) sobre un damero.
+    Guarda en capturas_fase20/contact_<block>.png — cualquier crema/halo/recorte
+    malo salta a la vista."""
+    from PIL import ImageDraw
+    outdir = os.path.join(ROOT, "..", "capturas_fase20")
+    os.makedirs(outdir, exist_ok=True)
+    n = len(made)
+    rows = (n + cols - 1) // cols
+    W, H = cols * cell, rows * (cell + 16)
+    sheet = Image.new("RGB", (W, H), (40, 40, 46))
+    d = ImageDraw.Draw(sheet)
+    for y in range(0, H, 10):
+        for x in range(0, W, 10):
+            if (x // 10 + y // 10) % 2 == 0:
+                d.rectangle([x, y, x + 9, y + 9], fill=(58, 58, 66))
+    for i, (name, path) in enumerate(made):
+        im = Image.open(path).convert("RGBA")
+        im.thumbnail((cell - 10, cell - 10), Image.LANCZOS)
+        cx = (i % cols) * cell + (cell - im.width) // 2
+        cy = (i // cols) * (cell + 16) + (cell - im.height) // 2
+        sheet.paste(im, (cx, cy), im)
+        d.text(((i % cols) * cell + 4, (i // cols) * (cell + 16) + cell), name[:22], fill=(255, 235, 160))
+    dst = os.path.join(outdir, f"contact_{block}.png")
+    sheet.save(dst)
+    print(f"[contact] {block}: {n} piezas -> {dst}  ({W}x{H})")
+
+
+def build_icon_sheets():
+    """Fase 20: recorta las hojas de ICON_SHEETS con rembg por caja de celda y
+    guarda a assets/iconos/<prefix>_<id>.png. Un contact sheet por bloque."""
+    os.makedirs(OUT_ICONS, exist_ok=True)
+    blocks = {"reliquias jefe.jpg": "reliquias", "drops.jpeg": "drops"}
+    made_by_block = {}
+    for sheet_name, cfg in ICON_SHEETS.items():
+        path = os.path.join(REF, sheet_name)
+        if not os.path.exists(path):
+            print(f"[SKIP] no existe {sheet_name}")
+            continue
+        rgb = np.asarray(Image.open(path).convert("RGB"))
+        cream = _sheet_cream(rgb)
+        H, W, _ = rgb.shape
+        prefix = cfg["prefix"]
+        block = blocks.get(sheet_name, "vestimenta")
+        made = made_by_block.setdefault(block, [])
+        for pid, fx0, fy0, fx1, fy1 in cfg["boxes"]:
+            x0, y0 = int(W * fx0), int(H * fy0)
+            x1, y1 = int(W * fx1), int(H * fy1)
+            sub = rgb[y0:y1, x0:x1]
+            piece = _rembg_cut(sub)                       # RGBA recortado al contenido
+            piece, _ = _remove_bg_pockets(piece, cream)   # bolsillos de crema encerrados
+            out_path = os.path.join(OUT_ICONS, f"{prefix}_{pid}.png")
+            Image.fromarray(piece, "RGBA").save(out_path)
+            print(f"[{prefix}] {prefix}_{pid}.png  {piece.shape[1]}x{piece.shape[0]}")
+            made.append((pid, out_path))
+    for block, made in made_by_block.items():
+        _contact_block(block, made)
+    print(f"\n== iconos: {sum(len(m) for m in made_by_block.values())} piezas en {len(made_by_block)} bloques ==")
+    return made_by_block
+
+
 def main():
     build_map()
     # Armas + artefactos + enemigos (todo por manifest, Fase 11)
@@ -529,5 +677,7 @@ if __name__ == "__main__":
         build_map()               # Fase 15: SOLO el mapa (no toca íconos/enemigos)
     elif "--fase11" in sys.argv:
         extract_from_manifest()   # solo lo nuevo, sin regenerar el mapa
+    elif "--icons" in sys.argv:
+        build_icon_sheets()       # Fase 20: reliquias + drops + vestimenta
     else:
         main()

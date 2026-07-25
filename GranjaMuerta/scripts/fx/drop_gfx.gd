@@ -9,6 +9,10 @@ enum Shape { XP, GOLD, HEART }
 
 const OUTLINE := Color(0.12, 0.09, 0.07)
 
+# Fase 20: sprite real por forma (drops.jpeg). Si falta el arte -> dibujo en código.
+const ICON_NAME := { Shape.GOLD: "moneda", Shape.XP: "gema", Shape.HEART: "corazon" }
+const ICON_SIZE := 20.0     # lado mayor del sprite en px de mundo (chico, no compite)
+
 var shape: int = Shape.XP
 
 
@@ -24,6 +28,14 @@ func _circle(c: Vector2, r: float, col: Color, n: int = 20) -> void:
 	draw_colored_polygon(pts, col)
 
 func _draw() -> void:
+	# Sprite real si existe (Fase 20); si no, el dibujo en código de la Fase 13.
+	var tex: Texture2D = GameData.drop_icon(ICON_NAME.get(shape, ""))
+	if tex != null:
+		var ts := tex.get_size()
+		var sc: float = ICON_SIZE / maxf(ts.x, ts.y)
+		var w := ts.x * sc; var h := ts.y * sc
+		draw_texture_rect(tex, Rect2(-w * 0.5, -h * 0.5, w, h), false)
+		return
 	match shape:
 		Shape.GOLD:
 			# Moneda: aro oscuro + oro + rim interno + glint.
