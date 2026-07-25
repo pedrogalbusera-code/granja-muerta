@@ -100,6 +100,38 @@ La casa se puebla a medida que progresás (estilo Hades). Los personajes no habl
 
 Detalle: el personaje que estás POR usar (seleccionado) no aparece en su lugar de la casa — está "preparándose". Al volver de la run, está de nuevo en su sitio.
 
+## MATERIALES DE LATE-GAME (diseño 19/07 — solo caen en dif 5 y 6)
+
+Tres recursos nuevos que solo dropean en dificultades altas. Sirven EXCLUSIVAMENTE para los niveles MAX de cada sector (los que hoy no existen). Así el late-game tiene su propia economía y las dif 5-6 valen la pena aunque ya hayas ganado.
+
+| Material | Dónde cae | Para qué |
+|---|---|---|
+| **Chapa oxidada** | Dif 5+, de élites y estructuras rotas | Niveles MAX de Defensas, Taller y Sótano |
+| **Hueso de vaca** | Dif 5+, de jefes (además de la Reliquia) | Niveles MAX de Cocina, Huerta y Ropero |
+| **Ceniza sagrada** | Dif 6 únicamente, al ganar la run | Niveles MAX de Altarcito y Biblioteca — el recurso más raro |
+
+## QUÉ DA CADA DESBLOQUEO (tipos de recompensa — no todo es "+stat")
+
+Hasta ahora casi todas las mejoras dan stats. Se amplían a 5 TIPOS, para que reconstruir la granja se sienta como abrir el juego, no como subir números:
+
+| Tipo | Qué hace | Ejemplos |
+|---|---|---|
+| **STAT** | Bonus permanente en todas las runs | Cerco +2 armadura |
+| **ITEM INICIAL** | Empezás cada run con algo equipado | Perro guardián, comida de la Cocina |
+| **DESBLOQUEO DE POOL** | Agrega armas/artefactos al pool de la tienda para SIEMPRE | El Taller nivel alto habilita las armas CIENCIA; la Huerta habilita los artefactos de FORTUNA |
+| **PERSONAJE** | Reconstruir el sector desbloquea a quien vive ahí | Cocina→Mujer, Biblioteca→Abuelo, Altarcito→Bruja, Sótano→Turro |
+| **REGLA DE JUEGO** | Cambia una mecánica | Feria (slot extra en ronda 1), Manual (5 opciones en el primer level-up), Mapa (ver el evento que viene) |
+
+**Los niveles MAX (con materiales de late-game) siempre dan DESBLOQUEO DE POOL o REGLA**, nunca stats — son la recompensa que cambia cómo se juega, no cuánto pegás. Ejemplos propuestos:
+- Taller MAX (Chapa): las armas pueden aparecer en rango Rubí en la tienda desde la ronda 15 (antes casi imposible).
+- Defensas MAX (Chapa): empezás cada run con una estructura [E] gratis a elección.
+- Cocina MAX (Hueso): las comidas curan a full y otorgan 1 punto de escalón de categoría temporal.
+- Huerta MAX (Hueso): +1 slot de item equipable permanente.
+- Ropero MAX (Hueso): los conjuntos completos dan su bonus con 2 piezas en vez de 3.
+- Altarcito MAX (Ceniza): 1 legendario garantizado por run en la tienda.
+- Biblioteca MAX (Ceniza): elegís tu evento de ronda una vez por run.
+- Sótano MAX (Chapa): una Apuesta extra apilable.
+
 ## REGLAS ANTI-ROTURA (importante para que el juego no se trivialice)
 
 1. **Tope de poder meta**: la suma de todas las mejoras de stats no debe superar ~+30-35% de poder total. La casa te ayuda a llegar; la build gana la partida (como en Hades: el Espejo ayuda, no juega por vos).

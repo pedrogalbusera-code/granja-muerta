@@ -686,6 +686,65 @@ SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: reemplazar los marcos de
 **17.5 — POPUP DE PICKUP CON DESCRIPCIÓN DIGNA:**
 > SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: cuando recogés un drop del piso (reliquia de jefe o pieza de élite), el popup actual muestra stats crudas y no se entiende. Rediseñalo: imagen del item (su ícono real, grande) + nombre + UNA línea clara de qué hace y UNA de su costo (ej.: "Jamón serrano del Chancho — +20 HP y cura 2/seg · Costo: +1 Enfermedad"), legible 2-3 segundos, sin tapar el combate. Usá los textos con humor de descriptions.json donde quepan. Aplica a: reliquias de jefe, vestimenta de élite y cualquier pickup futuro. Capturas del popup con una reliquia y una pieza de vestimenta. git commit. Arnés al final.
 
+## 🗺️ HOJA DE RUTA VIGENTE (19/07 — leer esto primero)
+
+**EN CURSO**: 19.G Audio (Code trabajando).
+
+**COLA DE CODE, en orden:**
+1. **20.A** — stat DIFICULTAD (riesgo voluntario; el riesgo pesa más que la recompensa).
+2. **20.B** — materiales de late-game (Chapa/Hueso/Ceniza) + niveles MAX de la granja + auditoría anti-rotura obligatoria.
+3. **20.C** — auditoría de tipos de recompensa de la granja (te devuelve tabla, vos decidís).
+4. **Etapa C** — los 13 personajes con sus 4 poses + piloto de animación del Granjero (arte listo en `referencias/`; ver `ANIMACIONES.md`).
+5. **Arte de la casa** — pendiente de diseño Lau+Claude ANTES de codear.
+6. **Modo infinito** — pendiente de diseño fino.
+7. **Polish final** — mesa de truco animada, música, build exportada.
+
+**LO QUE TIENE QUE EXAMINAR LAU (jugando):**
+- **Audio** (cuando entregue la 19.G): con auriculares, ronda 12+. ¿El pop de zombie es satisfactorio y rítmico o fatiga? ¿Con 6 armas se escucha todo o es barro? ¿Los avisos (Llorona, jefe) se imponen sobre la horda?
+- **Jefes agrandados**: llegar a ronda 8. ¿El Chancho impone o quiere más tamaño? (`art_oversize` por jefe es un número).
+- **Balance general**: ¿en qué ronda te apretó? ¿Terminaste nadando en oro?
+- **Tipografía**: ¿los nombres entran bien en las cartas? ¿El título en Smokum te gusta?
+- **Cuando salga 20.B**: ¿la granja con todos los MAX te hace fuerte o invencible?
+
+**ARTE PENDIENTE DE LAU (4 imágenes, todas con prompt listo en `PROMPTS_CANVA.md`):**
+`cerveza.png` (descarga de Canva) · `armas_personaje_2.png` (cuernos+fusil) · `vestimenta_genericas.png` (3 prendas) · `turro_poses.png` (Turro rediseñado).
+
+**DECISIONES DE DISEÑO PENDIENTES DE LAU:**
+- ¿El Ropero desbloquea algún personaje? (es el único sector grande sin uno)
+- Diseñar los 15 items "rotos" desbloqueables por logros de run (ver RECORDATORIOS).
+- Diseñar el modo infinito.
+
+## 🔴 FASES 21.x — PLAYTESTING DEL 19/07 (prioridad máxima, en este orden)
+
+**21.A — BUG: ITEMS SIN IMAGEN EN LA TIENDA (intermitente)** — corta, va primero
+> SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: hay items y armas que a veces muestran su ícono y a veces no; el jugador vio tiendas enteras sin imágenes. Es INTERMITENTE, o sea que no es un ícono faltante sino un fallo de carga/caché/timing. Diagnosticá la causa raíz (¿carga diferida que a veces no llega? ¿caché que se limpia? ¿ids que no matchean solo en ciertos pools? ¿race condition al abrir la tienda?). NO lo tapes con un fallback: encontrá por qué falla. Agregá al arnés un test que abra 50 tiendas seguidas y verifique que TODAS las cartas tienen textura. Reportá la causa. git commit.
+
+**21.B — BALANCE PROFUNDO: DAÑO, CRÍTICO Y VIDA DE ENEMIGOS** — LA MÁS IMPORTANTE
+> SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN, fase entera dedicada: el juego se gana demasiado fácil. Evidencia del playtesting de Lau: mata al Chancho (ronda 8) en segundos, con 6 armas limpia todo sin esfuerzo, en ronda 9 ya tiene 50% de chance de crítico, y en ronda 11 no siente peligro. git commit "pre-balance-profundo".
+> 1. **AUDITORÍA PRIMERO, AJUSTES DESPUÉS**: instrumentá y reportá, por ronda (1 a 20, dif 1 y dif 3): DPS efectivo del jugador, HP total de la horda por ronda, TTK promedio de un enemigo común, TTK del jefe, y % de crítico acumulado del jugador. Graficá dónde el jugador "gana la carrera" — necesito ver el número, no una impresión.
+> 2. **CRÍTICO — el sospechoso principal**: 50% de chance en ronda 9 está roto. Auditá TODAS las fuentes de chance de crítico (items, escalones de categoría, level-ups, armas, personajes, vestimenta) y sumá cuánto puede acumular un jugador por ronda. Regla de diseño: la chance de crítico debe ser un objetivo de build difícil, no algo que se junta solo — ~15-20% a ronda 10 con build enfocada, 35-40% como techo de build dedicada al final. Nerfeá fuentes y/o aplicá rendimiento decreciente sobre la chance acumulada.
+> 3. **VIDA DE ENEMIGOS**: empiná la curva de HP en rondas medias-altas (10-20). Hoy es muy plana contra el crecimiento de la build.
+> 4. **JEFES**: mucha más vida. Objetivo concreto: el Chancho de ronda 8 debe tardar 40-60 segundos con build decente (hoy: segundos). Verificá también los de r14 y r20.
+> 5. **⚠️ EL HALLAZGO MÁS IMPORTANTE — ARQUETIPOS DESPAREJOS**: dos runs más de Lau mostraron que el juego NO es uniformemente fácil, es DESPAREJO: con el Granjero (melee de área) arrasa, con el Policía (pistola de objetivo único) MURIÓ AL PRINCIPIO dos veces seguidas. Causa: las armas de área escalan con la densidad de la horda (más zombies = más golpes por swing) y las de objetivo único no; al subir el spawn a 2.8×, las de área se volvieron dioses y las de single-target injugables. Auditá el DPS efectivo de cada arquetipo CONTRA HORDA REAL (no contra un enemigo): melee de arco/área, melee de estocada, single-target a distancia, perforante, escopeta/cono, explosivo, orbital, aura. Reportá la tabla. Después equilibrá SIN aplanar las identidades: las de objetivo único necesitan compensación propia (más daño por golpe, perforación, mayor velocidad de ataque o rango) y las de área un techo (menos daño por objetivo, tope de enemigos golpeados por swing, o cooldown mayor). Objetivo: que empezar con la pistola del Policía sea viable y que el melee de granja no sea automáticamente la mejor build. Verificá jugando: AUTOTEST con build forzada de cada arquetipo y reportá hasta qué ronda llega cada uno.
+> 6. **DAÑO DE ARMAS**: si tras lo anterior el jugador sigue arrasando, bajá el daño base y/o el escalado por rango.
+> 6. Objetivo de feel declarado: **que en ronda 10-12 el jugador sienta peligro real y en las últimas rondas necesite su build completa para sobrevivir**. Al terminar: reportá curvas antes/después + AUTOTEST en dif 1 (debe seguir ganable, pero ajustado) y en dif 3 (debe poder perderse).
+
+**21.C — AUDIO: DISTANCIA Y CALIDAD DE LOS SONIDOS**
+> SESIÓN NUEVA — leé FASES_CODE.md y `SONIDOS.md`. UNA SOLA MISIÓN: el sistema de audio funciona pero suena mal y la atenuación por distancia está mal calibrada. git commit "pre-audio-fix".
+> 1. **DISTANCIA (bug de jugabilidad)**: hoy si el enemigo está a ~3 "metros" no se escucha nada — las armas solo suenan si el zombie está pegado. Corregí: los sonidos de ARMAS del jugador deben escucharse SIEMPRE a volumen pleno (son TUS armas, no dependen de dónde esté el enemigo); los impactos y muertes deben oírse en todo el radio visible de la cámara, con atenuación suave solo fuera de pantalla. Revisá qué valor de atenuación quedó y reportalo.
+> 2. **CALIDAD — las armas suenan huecas ("como picar en Minecraft")**: rehacé la síntesis de las familias melee y de fuego. Melee: un "swish" de aire + impacto con cuerpo (transiente fuerte, algo de ruido filtrado, decay corto) — NO un tono hueco. Armas de fuego: transiente agudo + cuerpo grave breve + cola muy corta, con carácter distinto por familia (pistola seca, escopeta con más grave, subfusil más chico y rápido).
+> 3. **CALIDAD GENERAL**: los sonidos se escuchan crudos/sintéticos. Mejorá la síntesis con capas (ataque + cuerpo + aire), envolventes más naturales, saturación suave y variación entre repeticiones. Los de moneda y XP le gustan a Lau pero suenan ásperos: suavizá el ataque y agregales un toque de brillo agradable.
+> 4. **BUG del level-up**: el sonido de subir de nivel solo se escuchó una vez en toda la run. Diagnosticá si se está disparando siempre o si lo bloquea el cooldown/límite de voces.
+> 5. Al terminar: una hoja de audio actualizada y, si podés, un video corto de una ronda para escuchar.
+
+**21.D — AUDIO: SONIDOS Y FEEDBACK QUE FALTAN**
+> SESIÓN NUEVA — leé FASES_CODE.md y `SONIDOS.md`. UNA SOLA MISIÓN: agregar los momentos que hoy pasan en silencio.
+> 1. **Fin de ronda**: cartel de "RONDA COMPLETADA" durante 2 segundos + sonido de logro sutil (brillo corto, agradable, NADA estridente — suena 20 veces por run).
+> 2. **Subir de nivel**: sonido de power-up que se sienta como un subidón (ascendente, brillante, corto). Es uno de los mejores momentos del juego y hoy no se celebra.
+> 3. **Compra en la tienda**: sonido de CAJA REGISTRADORA — cortito pero inconfundible.
+> 4. **Escalón de categoría**: cuando comprar un item activa un escalón (2/4/6/8/10 de VICIOS, GRANJA, etc.), sonido de mejora/refuerzo, distinto al de compra y un poco más importante — es el momento en que la build crece.
+> 5. Todos con su volumen en `data/audio.json` y respetando el presupuesto de mezcla. Al terminar: describí cada sonido nuevo y dónde ajustarlo.
+
 ## 📋 LISTA MAESTRA DE PENDIENTES (18/07 — en orden, UNA mini-fase por sesión)
 
 **19.A — ✅ COMPLETA (Fase 20, commits 66e9c13 / a64356d / 435919a)**: reliquias 7/7 con arte propio, drops 6/6 (moneda y gema como sprites en arena), vestimenta 0/57 → 54/57. Hoja F corregida por contenido (ids de clothing.json alineados a PERSONAJES.md/VESTIMENTA.md, stats intactas). AUTOTEST VICTORY, stderr 0 líneas. Deuda: 3 genéricas sin hoja fuente (gorra_vieja, campera_comun, pantalon_comun) + 19 art gaps conocidos.
@@ -730,6 +789,24 @@ SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: reemplazar los marcos de
 > 4. **Mapeo en datos**: campo `sfx` por arma/enemigo (como el campo `icon`) apuntando a su FAMILIA, no a un archivo — así 65 armas usan 14 familias. Fallback silencioso si falta.
 > 5. Al terminar: video corto o descripción de una ronda con audio + arnés + SAVETEST. NO agregues música (fase aparte).
 
+**20.A — STAT "DIFICULTAD" (el ex-Peligro, riesgo voluntario)**
+> SESIÓN NUEVA — leé FASES_CODE.md y `ESTADISTICAS.md`. UNA SOLA MISIÓN: implementar la stat que estaba diseñada como "Peligro" y quedó sin hacer, RENOMBRADA a **DIFICULTAD**. Es riesgo voluntario: cada punto sube el HP y el daño de los enemigos, pero también la XP y el oro que sueltan. git commit "pre-dificultad".
+> 1. Stat nueva en el sistema (como cualquier otra, puede venir de items/apuestas/eventos): por cada punto de Dificultad → **+10% HP y +8% daño enemigo, +6% XP y +5% oro** (valores EN DATOS). IMPORTANTE (decisión de Lau): el riesgo debe pesar MÁS que la recompensa — subir Dificultad tiene que ser una decisión valiente, no una farmeada obvia. Si el AUTOTEST muestra que con 5 puntos el jugador gana igual y con más oro, endurecé más el lado del riesgo. Sin tope duro, pero avisá a partir de cuántos puntos la run se vuelve imposible.
+> 2. **Conectala a lo que ya existe y la mencionaba**: el artefacto Mutágeno inestable, el Velo de la Novia (hoy su "+1 Peligro" es flavor sin efecto — que sea real) y las Apuestas del Sótano.
+> 3. UI: visible en el panel Tab con su tooltip explicando el trade-off, y en las cartas de items que la den (con un ícono distintivo, como el ☠ de Enfermedad pero distinto: esta es riesgo BUSCADO, no castigo).
+> 4. Verificá con AUTOTEST que dif 1 con 5 puntos de Dificultad sigue siendo ganable y reportá el impacto real en XP/oro totales.
+
+**20.B — MATERIALES DE LATE-GAME + NIVELES MAX DE LA GRANJA**
+> SESIÓN NUEVA — leé FASES_CODE.md y `CASA.md` (secciones nuevas "MATERIALES DE LATE-GAME" y "QUÉ DA CADA DESBLOQUEO"). UNA SOLA MISIÓN: darle economía y recompensas al late-game. git commit "pre-lategame".
+> 1. **3 materiales nuevos** que SOLO caen en dif 5-6, con sus reglas de drop tal como están en `CASA.md`: Chapa oxidada (dif 5+, élites/estructuras), Hueso de vaca (dif 5+, jefes), Ceniza sagrada (dif 6, al ganar). Íconos: usá los drops sobrantes ya recortados (`drops.jpeg` tiene bolsita, semilla y medallón sin uso) y decime cuál asignaste a cada uno.
+> 2. **Nivel MAX por sector** (uno nuevo por sector, el más caro, que se paga con estos materiales) con las recompensas propuestas en `CASA.md` — TODAS de tipo "desbloqueo de pool" o "regla de juego", ninguna de stats. Si alguna es muy compleja de implementar, decímelo y la cambiamos por otra en vez de degradarla a +stat.
+> 3. **Recompensa meta por dificultad** (pendiente de la 17.2): +15% de Materiales/Semillas por nivel de dificultad, para que subir de dif rinda también en la casa.
+> 4. Balance: la casa completa CON niveles MAX debe seguir respetando el tope de poder meta (~+35% en stats; los desbloqueos de pool y reglas no cuentan para ese tope). Reportá la curva nueva.
+> 5. **AUDITORÍA ANTI-ROTURA DE LOS MAX (obligatoria antes de cerrar)**: ningún nivel MAX ni combinación de MAX puede volver la run trivial. Corré AUTOTEST en dif 1 y dif 6 con TODOS los MAX activos y reportá: ¿el jugador gana sin esfuerzo? Prestá atención especial a los sospechosos: Huerta MAX (+1 slot de item = poder compuesto con todo lo demás), Ropero MAX (sets con 2 piezas = casi duplica los bonus de set disponibles), Altarcito MAX (legendario garantizado por run) y Fragua (Rubí desde r15). Si alguno rompe, proponé nerf o condición extra (ej.: el legendario garantizado aparece recién en la ronda 12, el slot extra solo desde dif 3). Objetivo: la granja completa debe hacer al jugador FUERTE, nunca INVENCIBLE — la build sigue teniendo que ganarse.
+
+**20.C — TIPOS DE RECOMPENSA EN LA GRANJA (auditoría + conversión)**
+> SESIÓN NUEVA — leé FASES_CODE.md y `CASA.md` sección "QUÉ DA CADA DESBLOQUEO". UNA SOLA MISIÓN: hoy casi todas las mejoras de la casa dan solo +stat, y eso hace que reconstruir la granja se sienta plano. 1) Listame TODAS las mejoras actuales de los 9 sectores con lo que dan hoy. 2) Clasificá cada una en los 5 tipos (stat / item inicial / desbloqueo de pool / personaje / regla). 3) Proponé la conversión de al menos 8 mejoras que hoy son "+stat" y quedarían mejor como desbloqueo de pool, item inicial o regla — con el criterio de que cada sector tenga al menos UNA recompensa que no sea números. NO implementes: traeme la tabla y las propuestas, Lau decide. Después de su OK, lo aplicás.
+
 **Cola después (ya diseñadas, en este orden sugerido):**
 - Turro rediseñado (Lau genera `turro_poses.png` nuevo — prompt entregado) + regenerar conjunto Turro de vestimenta G para que matchee.
 - Etapa C fondo blanco: 13 hojas de personajes + piloto de animación del Granjero (ANIMACIONES.md).
@@ -744,6 +821,7 @@ SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: reemplazar los marcos de
 
 - **MINI-FASE TIPOGRAFÍA (cuando Lau elija las fuentes)**: propuesta — superfamilia Alegreya (OFL, diseñada en Argentina): Alegreya SC para nombres de items/armas en los naipes, Alegreya regular/italic para descripciones y códice, Alegreya Sans para botones/HUD, + una display rústica (Rye/Smokum u otra elegida por Lau, o hecha a mano con Calligraphr) para título del juego, "RONDA X" y pantallas de victoria/derrota. Lau descarga los .ttf a `assets/fonts/` → Code los asigna por rol en el theme de Godot con contorno de tinta sutil, cuidando legibilidad en tamaños chicos (colección/tooltips). Verificar tildes y ñ en todas.
 
+- **15 ITEMS "ROTOS" DESBLOQUEABLES (pedido de Lau, 19/07 — diseñar cuando lo llamemos)**: una tanda de ~15 artefactos deliberadamente PODEROSOS y únicos, por encima de la curva normal, que NO son reliquias de jefe. Cada uno se desbloquea con un logro hecho DENTRO de una run (no comprable, no meta): ej. "matá 200 zombies con una sola arma en una run", "llegá a ronda 15 sin comprar armas", "terminá una run con 6 armas del mismo rango", "activá un escalón 10 de categoría", "ganá sin recibir daño en 5 rondas seguidas". Una vez desbloqueados entran al pool general para siempre (como los artefactos de personaje). Diseño pendiente: los 15 items + sus logros + cómo se muestran en la colección (con su condición visible para perseguirla). Regla: pueden ser fuertes pero cada uno debe seguir teniendo un costo o una condición de build — nunca un "botón de ganar" como fue el Ojo del halcón.
 - **MODO INFINITO (pedido de Lau, 17/07 — diseñar en detalle cuando lo llamemos)**: al ganar la ronda 20, opción de seguir en modo infinito ("¿Cuántas rondas aguantás?"). Razón de diseño: las reliquias de los jefes de ronda 20 (Bujía, Reloj) hoy no tienen sentido porque el juego termina ahí — con el infinito, ese drop se vuelve el combustible del endgame. Boceto: spawns y HP enemigos crecen exponencialmente por ronda (sin tope), bosses aleatorios cada 5 rondas, la muerte es inevitable y el score es "ronda máxima alcanzada" (guardada por personaje y dificultad, visible en colección/casa). Recompensas meta escalando para que valga la pena. PENDIENTE DE DISEÑO FINO.
 
 - **Meta-economía por dificultad** (nota de Code en 17.2): los Materiales no escalan con la dificultad. Agregar knob: +15% de drops meta por nivel de dificultad — así subir de dif rinde también en la casa, no solo en desbloqueos. Micro-tarea para una fase futura.
