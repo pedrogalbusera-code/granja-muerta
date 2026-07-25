@@ -8,6 +8,54 @@
 - GAP DE ARTE REAL (F20-d, `python tools/art_coverage.py`): solo **6 ids** sin arte, TODOS sin hoja fuente (nada descargado): cuernos, fusil_asalto (armas), cerveza (Canva nunca subida), gorra_vieja/campera_comun/pantalon_comun (genéricas). TODO lo demás integrado: reliquias 7/7, drops 6/6, vestimenta 54/57, **items argentinos 16/16**, **jefes 7/7**, enemigos 12/12. "Descargado = en el juego" ✔ (0 hojas sin integrar).
 - **COMPLETO (25/07/2026): mini-fase TIPOGRAFÍA** — identidad tipográfica centralizada, adiós a la fuente default de Godot. Ver "REPORTE MINI-FASE TIPOGRAFÍA" abajo.
 - **COMPLETO (25/07/2026): FASE JEFES** — los 7 jefes se ven como MOLES amenazantes (arte real ya integrado en F20-d, pero chico y sin animación). Ver "REPORTE FASE JEFES" abajo.
+- **COMPLETO (25/07/2026): FASE 21.B — BALANCE PROFUNDO** (crítico, HP, jefes, arquetipos). El juego se ganaba fácil y DESPAREJO. Ver "REPORTE FASE 21.B" abajo.
+
+## REPORTE FASE 21.B (balance profundo: crítico, HP de enemigos, jefes y ARQUETIPOS)
+
+**Diagnóstico de Lau (playtesting)**: el juego se gana fácil (mata al Chancho r8 en segundos, ronda 9 ya con 50% de crítico, r11 sin peligro) y —lo peor— es DESPAREJO: con el Granjero (melee de área) arrasa, con el Policía (pistola de objetivo único) murió al principio dos veces. Marcador de restauración: commit `pre-balance-profundo`.
+
+**Método — auditoría con MODELO ANALÍTICO (`tools/balance_audit.py`), no el god-bot.** El AUTOTEST es god-mode (+200% daño, AoE, farmeo) → su DPS está inflado y NO sirve para medir dificultad (límite ya documentado en Balance pase 3). El modelo encode las FÓRMULAS REALES (`weapon.gd _roll_damage`, `wave_manager _hp_mult`, `boss.gd setup`, `stats.gd`) y modela un jugador con "build decente" y otra "enfocada al crítico" para reportar por ronda: crítico acumulado, HP de enemigo/horda/jefe, DPS, TTK, y **DPS efectivo de cada arquetipo contra la horda real**. Corre `before`/`after` para el antes/después. Números clave abajo.
+
+**1. CRÍTICO — rendimiento decreciente + nerf de fuentes.** La chance era LINEAL sin tope (`randf() < crit_chance/100`): un build enfocado llegaba a **~82% a r9** (modelo) y **>100%** al final (siempre crítico). Fix:
+  - **Soft-cap** (`stats.gd crit_chance_effective`): `eff = ceiling·raw/(raw+scale)` con `ceiling=60, scale=90` (run_config). TODAS las fuentes (categorías, level-ups, artefactos, pasiva del Policía, Karambit, `high_crit`) pasan por acá — es la ÚNICA tirada de crítico del juego (`weapon._roll_damage`).
+  - **Nerf de fuentes**: categorías LEY/PRECISO crit `4/8/14/21/30 → 4/7/11/15/20`; escalones 2darios (VICIOS-10/CIENCIA-10/FORTUNA-8/ANTIGUO-8) `8-10 → 6`; level-up "Ojo agudo" `+3 → +2`.
+  - **Resultado (modelo, build enfocada)**: r9 **82% → 25.5%**, r10 27%, techo r20 ~33% (build maxeada absoluta ~38-40%). Objetivo del prompt (15-20% a r10 enfocado, techo 35-40%) cumplido: el crítico es ahora un objetivo de build, no algo que se junta solo.
+
+**2. HP de enemigos — MID empinado.** La curva `_hp_mult` tenía una meseta aditiva en r8-14 (+0.30 sobre base ~4 = poco %) mientras la build crecía. Ahora hay UN knee (`pinch_start=8`): early aditivo r2-7, **geométrico** `×1.16/ronda` de r8 a r20 (% constante que no se aplana). Enemigo común r14 `104 → 142 HP` (+37%), r20 `343 → 345` (fin preservado), pero el MID r10-14 sube parejo. HP de horda total r14 `3869 → 5274`.
+
+**3. JEFES — mucho más tanque.** `boss_hp_mult 5 → 55` + `boss_hp_wave_geom 1.04` (escala extra por ronda de jefe compuesta, en `boss.gd`). El hitbox NO cambia. **TTK del Chancho r8 (build decente, modelo): ~seg → 44s** (objetivo 40-60 ✓). Verificado también: Vaca r14 ~40s, Cosechadora r20 ~36s. HP efectivo dif1: Chancho `3500 → 38500`, r14 `7500 → 98500`, r20 `12000 → 188000`.
+
+**4. ARQUETIPOS — EL HALLAZGO. Las armas de ÁREA tenían tope de objetivos INFINITO.** Con el spawn 2.8× (hordas densas), un arco de 360° (Guadaña) o un aura golpeaban a TODOS los enemigos en rango → su DPS escalaba con la densidad; las de objetivo único (pistola/ráfaga) pegan a UNO → planas. Medido: **ratio mejor/peor a r20 = 18.9×** (arco 20621 DPS vs pistola 1088). Fix SIN aplanar identidades:
+  - **`archetype_max_targets`** (run_config, aplicado en `weapon.gd`): tope de enemigos golpeados por activación — `melee_arc:6, melee_orbital:4, explosive:10, aura:6, flame_dot:5, shoot_pierce:10`. Siguen siendo AoE (pegan a varios) pero con techo. Cono/estocada ya estaban acotados por `projectile_count`/`pierce` (no se tocaron). Tesla ya por `chain`.
+  - **`single_target_damage_mult=1.6`** (compensación de las de objetivo único: más daño POR GOLPE, ya que no escalan con la densidad). Aplica a `shoot_single`/`shoot_burst` en `_roll_damage`.
+  - **Resultado (modelo, DPS-vs-horda r20)**: ratio **18.9× → 3.1×**. La pistola del Policía `1088 → 1701` (viable), la Guadaña `20621 → 3903` (ya no es rey automático). Las de área siguen mejores contra multitud (su identidad), las de objetivo único brillan contra blanco único/jefe (la suya). Perforante (Barrett, línea) y orbital quedan arriba (~5300) como corresponde a su identidad de "fila/área concentrada".
+
+**5. Daño base de armas (punto 6 del prompt)**: NO se bajó `weapon_damage_mult` (queda 0.8). El tope de AoE + el nerf de crítico ya recortan el DPS efectivo del jugador a la mitad (modelo: dps_hoard build decente r8 `888 → 481`); bajar el daño base encima castigaría a las de objetivo único recién compensadas.
+
+**Herramientas nuevas**: `tools/balance_audit.py` (modelo antes/después, guard de balance reproducible), `tools/archtest.ps1` + arnés in-game `GM_ARCHTEST=<arma>` (build forzada de un solo arquetipo, stats decentes NO god, mide hasta qué ronda aguanta), `tools/balance_validate.ps1` (suite integral secuencial). El watchdog del autotest ahora respeta `GM_TEST_TIMEOUT` (game-seconds) e imprime la ronda alcanzada al cortar (Godot bufferea stdout hasta salir → hay que cerrar limpio).
+
+**Verificación in-game**:
+- **Integridad**: WEAPONTEST OK (las 61 armas disparan con los topes/soft-cap, sin errores de script). Smoke GM_FAST dif1 y dif3: VICTORY oleada 20 (el flujo completo corre con todos los cambios).
+- **Ganable dif1**: AUTOTEST real (god-bot) dif1 → **VICTORY oleada 20**. Sigue ganable.
+- **dif3**: AUTOTEST real dif3 → VICTORY oleada 20. El **god-bot NO es oráculo de dificultad** (god-mode: +200% daño; su crit +30 ahora TAMBIÉN soft-capea a ~15%): no muere ni en dif3. La losabilidad real (dif3 "poder perderse") la valida Lau jugando; el modelo muestra la curva mucho más dura (crítico ~1/3, DPS ~½, HP mid empinada, jefes ~10× tanque).
+- **ARQUETIPOS (arnés nuevo `GM_ARCHTEST`, bot que KITEA con stats decentes NO god, dif1, tope ~r9)** — el hallazgo, VALIDADO jugando. Antes el Policía "moría al principio"; ahora:
+
+  | arquetipo | arma | llega a | kills |
+  |---|---|---|---|
+  | **single (Policía)** | pistola reglamentaria | **r9 vivo** | 566 |
+  | burst | M4A1 | r9 vivo | 1048 |
+  | perforante | Barrett | r9 vivo | 852 |
+  | **arco/área (Granjero)** | Guadaña | **r9 vivo** | 629 |
+  | estocada | Horquilla | r9 vivo | 367 |
+  | orbital | Maza | r9 vivo | 106 |
+  | tesla | Cañón Tesla | r9 vivo | 466 |
+  | explosivo | Granada | DIED r8 | 810 |
+  | aura | Bong | DIED r7 | 35 |
+  | cono/escopeta | Escopeta | DIED r6 | 278 |
+
+  **7/10 arquetipos llegan a r9 vivos**; la **pistola single-target del Policía (566 kills) va a la par de la Guadaña arco del Granjero (629 kills)** — exactamente el equilibrio pedido: empezar con la pistola es viable y el melee de granja ya no es la mejor build automática. Los outliers bajos: Bong (aura pura de control/slow, no es matadora solo — brilla combinada) y Escopeta (cono de rango corto 300: el bot que HUYE mantiene a los enemigos lejos, donde el cono rinde poco — artefacto del kiteo más que del arma). Ningún arquetipo domina; el ratio catastrófico 18.9× quedó en ~3× (modelo).
+
+**Deuda/notas 21.B**: (a) el god-bot no puede demostrar la losabilidad de dif3 — lo valida Lau jugando una run normal (¿siente peligro en r10-12? ¿necesita el kit completo al final?). (b) La Escopeta/Bong quedan flojas en el arnés de kiteo (por posicionamiento del bot, no necesariamente por balance real); revisar si Lau las siente débiles jugando. (c) Los knobs son triviales de tunear en `run_config.json`: `crit_softcap_*`, `hp_late_geom`, `boss_hp_mult`/`boss_hp_wave_geom`, `archetype_max_targets`, `single_target_damage_mult` — todo con antes/después reproducible en `balance_audit.py`.
 
 ## REPORTE FASE JEFES (los 7 jefes por fin se ven como moles: escala, bamboleo pesado, telegraphs legibles, códice)
 

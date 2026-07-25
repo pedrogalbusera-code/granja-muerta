@@ -52,7 +52,11 @@ var _flash_time: float = 0.0
 var _free_hit_ready: bool = false
 var _embestida_cd: float = 0.0
 
-var _autotest: bool = OS.has_environment("GM_AUTOTEST")
+# GM_ARCHTEST=<weapon_id> (Fase 21.B): build FORZADA de un solo arquetipo con stats
+# DECENTES (no god-mode) para medir hasta qué ronda aguanta cada arquetipo contra la
+# horda real. Corre por el flujo del autotest (auto tienda/level-up, auto-quit).
+var _archtest: String = OS.get_environment("GM_ARCHTEST") if OS.has_environment("GM_ARCHTEST") else ""
+var _autotest: bool = OS.has_environment("GM_AUTOTEST") or OS.has_environment("GM_ARCHTEST")
 var _enemytest: bool = OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_FPSTEST")
 var _wander_t: float = 0.0
 
@@ -85,7 +89,9 @@ func _ready() -> void:
 	EventBus.wave_started.connect(_on_wave_started)
 	_apply_character()
 	_apply_meta()
-	if _autotest:   # sobrevive para probar contenido tardío (élites/artefactos/drops)
+	if _archtest != "":
+		_force_archetype_build()
+	elif _autotest:   # sobrevive para probar contenido tardío (élites/artefactos/drops)
 		grant_stats({ "max_hp": 400, "damage_percent": 200, "armor": 25,
 			"attack_speed": 50, "move_speed": 25, "luck": 100, "crit_chance": 30 })
 	max_hp = maxf(1.0, stats.get_stat("max_hp"))
@@ -143,6 +149,25 @@ func _equip_character_set(set_id: String) -> void:
 		if str(piece.get("set", "")) == set_id:
 			equip_clothing(str(piece["id"]), STARTING_RANK)
 
+## GM_ARCHTEST (Fase 21.B): descarta las armas del personaje, equipa SOLO el arma
+## forzada y da stats DECENTES (no god-mode). Survivability moderada (para no morir por
+## el kiting tonto del bot) pero daño NORMAL, así "hasta qué ronda llega" refleja si el
+## arquetipo puede contener la horda con su DPS-vs-densidad real (no el god-mode).
+func _force_archetype_build() -> void:
+	for w in weapons:
+		w.queue_free()
+	weapons.clear()
+	cencerros.clear()
+	no_weapons = false
+	melee_only = false
+	ranged_only = false
+	no_firearms = false
+	var def := GameData.weapon_def(_archtest)
+	if not def.is_empty():
+		_make_weapon(def, STARTING_RANK)
+	grant_stats({ "max_hp": 120, "armor": 8, "health_regen": 2.0, "move_speed": 12 })
+	refresh_synergies()
+
 ## Aplica las mejoras de meta-progresión (sectores reconstruidos) como modificador.
 func _apply_meta() -> void:
 	var bonus: Dictionary = {}
@@ -191,6 +216,8 @@ func has_melee_weapon() -> bool:
 	return no_weapons   # la Vaca cuenta como melee
 
 func add_weapon(id: String, rank: int) -> String:
+	if _archtest != "" and id != _archtest:
+		return "blocked"   # GM_ARCHTEST: build de UN solo arquetipo (no mezclar armas)
 	var def := GameData.weapon_def(id)
 	if def.is_empty():
 		return "full"
@@ -456,6 +483,14 @@ func apply_relic_flags(flags: Dictionary) -> void:
 	always_magnet = always_magnet or bool(flags.get("always_magnet", false))
 
 func _on_wave_started(_n: int, _t: int) -> void:
+	# GM_ARCHTEST: la build forzada crece como una "build decente" (rango del arma hacia
+	# Rubí + un poco de daño/HP/vel por ronda), igual para todos los arquetipos.
+	if _archtest != "":
+		var target_rank: int = clampi(2 + int((_n - 1) / 3), 2, GameData.rank_count())
+		for w in weapons:
+			if w.rank < target_rank:
+				w.set_rank(target_rank)
+		grant_stats({ "damage_percent": 7, "max_hp": 6, "attack_speed": 3 })
 	_free_hit_ready = _equipped_set() == "turro"
 	if has_veil:
 		_veil_ready = true   # Velo: se rearma cada ronda
@@ -483,6 +518,11 @@ func _physics_process(delta: float) -> void:
 			# Vaca: persigue al enemigo más cercano para que la embestida conecte.
 			var t := _nearest_enemy_for_test()
 			dir = (t.global_position - global_position).normalized() if t != null else Vector2(cos(_wander_t), sin(_wander_t))
+		elif _archtest != "":
+			# GM_ARCHTEST: el bot KITEA (huye de la horda) en vez de deambular al azar,
+			# así la supervivencia depende del DPS-vs-horda del arma: un arma que adelgaza
+			# la horda mantiene despejado; una débil deja que lo rodeen y lo acorralen.
+			dir = _kite_dir()
 		else:
 			_wander_t += delta
 			dir = Vector2(cos(_wander_t * 1.3), sin(_wander_t * 0.9))
@@ -535,6 +575,28 @@ func _animate(delta: float) -> void:
 	var lean := clampf(velocity.x / 160.0, -1.0, 1.0) * P_LEAN
 	_gfx.rotation = bob * P_BOB_ANGLE + lean * _face
 	_gfx.scale = Vector2(_face * (1.0 - squash * 0.5), 1.0 + squash)
+
+## Movimiento de KITEO para GM_ARCHTEST: huye de la horda cercana (peso por 1/dist²)
+## y, si está despejado, deriva al centro para no acorralarse. Bias suave hacia el
+## centro para evitar las esquinas. Hace que la supervivencia dependa del DPS del arma.
+func _kite_dir() -> Vector2:
+	var threat := Vector2.ZERO
+	var n := 0
+	for e in EnemyPool.active_enemies():
+		if not (is_instance_valid(e) and e.visible):
+			continue
+		var to: Vector2 = global_position - e.global_position
+		var d := to.length()
+		if d < 300.0 and d > 1.0:
+			threat += (to / d) / d      # dirección de huida, peso por cercanía
+			n += 1
+	var dir: Vector2
+	if n > 0:
+		dir = threat.normalized()
+	else:
+		dir = (-global_position).normalized() if global_position.length() > 40.0 else Vector2.ZERO
+	dir += (-global_position) * 0.0009      # sesgo suave al centro (evita esquinas)
+	return dir.normalized() if dir.length() > 0.01 else Vector2.RIGHT
 
 func _nearest_enemy_for_test() -> Node:
 	var best := 1.0e20

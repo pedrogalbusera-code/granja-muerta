@@ -20,7 +20,7 @@ func _ready() -> void:
 	EventBus.player_died.connect(_on_player_died)
 	level_up_menu.upgrade_chosen.connect(_on_upgrade_chosen)
 	shop.continue_pressed.connect(_on_shop_continue)
-	if OS.has_environment("GM_AUTOTEST"):
+	if OS.has_environment("GM_AUTOTEST") or OS.has_environment("GM_ARCHTEST"):
 		level_up_menu.auto_test = true
 		shop.auto_test = true
 		EventBus.wave_started.connect(func(_n, _t): GameState.add_gold(180))
@@ -138,13 +138,18 @@ func _run_shop_icon_test() -> void:
 ## Ignora pausa/time_scale (la tienda y el fin de ronda pausan el árbol).
 const AUTOTEST_TIMEOUT_SEC := 1200.0   # 20 min duros para una run completa headless
 func _arm_autotest_watchdog() -> void:
-	var wd := get_tree().create_timer(AUTOTEST_TIMEOUT_SEC, true, false, true)
+	# 21.B: tope de tiempo de JUEGO configurable (GM_TEST_TIMEOUT). Para el ARCHTEST
+	# se usa un tope corto: la corrida se auto-cierra imprimiendo la ronda alcanzada
+	# (Godot bufferea stdout hasta salir, así que sin cierre limpio no habría salida).
+	var limit: float = AUTOTEST_TIMEOUT_SEC
+	if OS.has_environment("GM_TEST_TIMEOUT"):
+		limit = maxf(10.0, float(OS.get_environment("GM_TEST_TIMEOUT")))
+	var wd := get_tree().create_timer(limit, true, false, true)
 	wd.timeout.connect(func() -> void:
-		push_error("AUTOTEST TIMEOUT tras %ds — la run no terminó" % int(AUTOTEST_TIMEOUT_SEC))
-		print("AUTOTEST TIMEOUT wave=%d kills=%d gold=%d level=%d" % [
-			GameState.current_wave, GameState.kills, GameState.total_gold_earned, GameState.level])
-		print("AUTOTEST FALLO")
-		get_tree().quit(1))
+		push_error("%s TIMEOUT tras %ds — la run no terminó" % [_autotest_tag(), int(limit)])
+		print("%s TIMEOUT wave=%d kills=%d gold=%d level=%d" % [
+			_autotest_tag(), GameState.current_wave, GameState.kills, GameState.total_gold_earned, GameState.level])
+		get_tree().quit(0 if OS.has_environment("GM_ARCHTEST") else 1))
 
 ## Captura de arena para las fotos de fase (dif por GM_DIFF, salida por GM_SHOT).
 ## Deja spawnear la horda, tira unos drops para el "resplandor" y guarda un PNG.
@@ -504,18 +509,24 @@ func _on_shop_continue() -> void:
 # ---------- Fin de run ----------
 
 func _on_run_won() -> void:
-	if OS.has_environment("GM_AUTOTEST"):
-		print("AUTOTEST VICTORY wave=%d kills=%d gold=%d level=%d" % [GameState.current_wave, GameState.kills, GameState.total_gold_earned, GameState.level])
+	if OS.has_environment("GM_AUTOTEST") or OS.has_environment("GM_ARCHTEST"):
+		print("%s VICTORY wave=%d kills=%d gold=%d level=%d" % [_autotest_tag(), GameState.current_wave, GameState.kills, GameState.total_gold_earned, GameState.level])
 		_autotest_quit()
 		return
 	end_screen.show_summary(true)
 
 func _on_player_died() -> void:
-	if OS.has_environment("GM_AUTOTEST"):
-		print("AUTOTEST DIED wave=%d kills=%d gold=%d level=%d" % [GameState.current_wave, GameState.kills, GameState.total_gold_earned, GameState.level])
+	if OS.has_environment("GM_AUTOTEST") or OS.has_environment("GM_ARCHTEST"):
+		print("%s DIED wave=%d kills=%d gold=%d level=%d" % [_autotest_tag(), GameState.current_wave, GameState.kills, GameState.total_gold_earned, GameState.level])
 		_autotest_quit()
 		return
 	end_screen.show_summary(false)
+
+## Etiqueta del print de fin: ARCHTEST:<arma> para el test de arquetipos, si no AUTOTEST.
+func _autotest_tag() -> String:
+	if OS.has_environment("GM_ARCHTEST"):
+		return "ARCHTEST[%s]" % OS.get_environment("GM_ARCHTEST")
+	return "AUTOTEST"
 
 ## 17.3: el AUTOTEST ahora se cierra solo al terminar la run (antes el EndScreen
 ## quedaba pausado para siempre y el proceso colgaba hasta que lo mataran a mano).

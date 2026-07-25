@@ -11,14 +11,14 @@
     { "count": 4, "stats": { "damage_percent": 13, "life_steal": 6, "illness": 2 } },
     { "count": 6, "stats": { "damage_percent": 22, "life_steal": 10, "illness": 4 } },
     { "count": 8, "stats": { "damage_percent": 34, "life_steal": 15, "illness": 6, "attack_speed": 10 } },
-    { "count": 10, "stats": { "damage_percent": 50, "life_steal": 22, "illness": 9, "crit_chance": 8 } }
+    { "count": 10, "stats": { "damage_percent": 50, "life_steal": 22, "illness": 9, "crit_chance": 6 } }
   ]},
   { "id": "LEY", "name": "Ley", "color": "#4a70e0", "tiers": [
     { "count": 2, "stats": { "crit_chance": 4, "armor": 3, "luck": -3 } },
-    { "count": 4, "stats": { "crit_chance": 8, "armor": 6, "luck": -6 } },
-    { "count": 6, "stats": { "crit_chance": 14, "armor": 11, "luck": -10 } },
-    { "count": 8, "stats": { "crit_chance": 21, "armor": 17, "luck": -14, "crit_damage": 20 } },
-    { "count": 10, "stats": { "crit_chance": 30, "armor": 25, "luck": -19, "damage_percent": 15 } }
+    { "count": 4, "stats": { "crit_chance": 7, "armor": 6, "luck": -6 } },
+    { "count": 6, "stats": { "crit_chance": 11, "armor": 11, "luck": -10 } },
+    { "count": 8, "stats": { "crit_chance": 15, "armor": 17, "luck": -14, "crit_damage": 20 } },
+    { "count": 10, "stats": { "crit_chance": 20, "armor": 25, "luck": -19, "damage_percent": 15 } }
   ]},
   { "id": "MILITAR", "name": "Militar", "color": "#5a7d3a", "tiers": [
     { "count": 2, "stats": { "ranged_damage": 4, "armor": 2, "move_speed": -2 } },
@@ -31,7 +31,7 @@
     { "count": 2, "stats": { "crit_damage": 15, "knockback": 15, "attack_speed": -3 } },
     { "count": 4, "stats": { "crit_damage": 32, "knockback": 30, "attack_speed": -6 } },
     { "count": 6, "stats": { "crit_damage": 55, "knockback": 50, "attack_speed": -10 } },
-    { "count": 8, "stats": { "crit_damage": 85, "knockback": 75, "attack_speed": -14, "crit_chance": 8 } },
+    { "count": 8, "stats": { "crit_damage": 85, "knockback": 75, "attack_speed": -14, "crit_chance": 6 } },
     { "count": 10, "stats": { "crit_damage": 125, "knockback": 110, "attack_speed": -19, "damage_percent": 14 } }
   ]},
   { "id": "CIENCIA", "name": "Ciencia", "color": "#40c0d0", "tiers": [
@@ -39,7 +39,7 @@
     { "count": 4, "stats": { "elemental_damage": 9, "xp_bonus": 16, "max_hp": -10 } },
     { "count": 6, "stats": { "elemental_damage": 16, "xp_bonus": 28, "max_hp": -16 } },
     { "count": 8, "stats": { "elemental_damage": 26, "xp_bonus": 42, "max_hp": -23, "attack_speed": 10 } },
-    { "count": 10, "stats": { "elemental_damage": 40, "xp_bonus": 60, "max_hp": -31, "crit_chance": 10 } }
+    { "count": 10, "stats": { "elemental_damage": 40, "xp_bonus": 60, "max_hp": -31, "crit_chance": 6 } }
   ]},
   { "id": "PESADO", "name": "Pesado", "color": "#a0a0a0", "tiers": [
     { "count": 2, "stats": { "damage_percent": 5, "knockback": 20, "attack_speed": -3 } },
@@ -50,10 +50,10 @@
   ]},
   { "id": "PRECISO", "name": "Preciso", "color": "#e0d040", "tiers": [
     { "count": 2, "stats": { "crit_chance": 4, "attack_range": 8, "damage_percent": -3 } },
-    { "count": 4, "stats": { "crit_chance": 8, "attack_range": 16, "damage_percent": -6 } },
-    { "count": 6, "stats": { "crit_chance": 14, "attack_range": 28, "damage_percent": -10 } },
-    { "count": 8, "stats": { "crit_chance": 21, "attack_range": 42, "damage_percent": -14, "crit_damage": 30 } },
-    { "count": 10, "stats": { "crit_chance": 30, "attack_range": 60, "damage_percent": -19, "ranged_damage": 18 } }
+    { "count": 4, "stats": { "crit_chance": 7, "attack_range": 16, "damage_percent": -6 } },
+    { "count": 6, "stats": { "crit_chance": 11, "attack_range": 28, "damage_percent": -10 } },
+    { "count": 8, "stats": { "crit_chance": 15, "attack_range": 42, "damage_percent": -14, "crit_damage": 30 } },
+    { "count": 10, "stats": { "crit_chance": 20, "attack_range": 60, "damage_percent": -19, "ranged_damage": 18 } }
   ]},
   { "id": "CHATARRA", "name": "Chatarra", "color": "#b0785a", "tiers": [
     { "count": 2, "stats": { "max_hp": 10, "shop_discount": 4, "illness": 0.5 } },
@@ -66,7 +66,7 @@
     { "count": 2, "stats": { "luck": 8, "harvest": 2, "armor": -2 } },
     { "count": 4, "stats": { "luck": 16, "harvest": 4, "armor": -4 } },
     { "count": 6, "stats": { "luck": 28, "harvest": 7, "armor": -7 } },
-    { "count": 8, "stats": { "luck": 44, "harvest": 11, "armor": -10, "crit_chance": 8 } },
+    { "count": 8, "stats": { "luck": 44, "harvest": 11, "armor": -10, "crit_chance": 6 } },
     { "count": 10, "stats": { "luck": 64, "harvest": 16, "armor": -14, "damage_percent": 12 } }
   ]}
 ]

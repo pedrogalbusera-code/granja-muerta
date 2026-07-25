@@ -81,3 +81,19 @@ func dodge_chance() -> float:
 
 func crit_multiplier() -> float:
 	return 1.0 + get_stat("crit_damage") / 100.0
+
+## Chance de crítico EFECTIVA (0..1) con rendimiento decreciente (Fase 21.B).
+## La chance CRUDA (crit_chance de stats + `extra` de armas: high_crit, Karambit) se
+## comprime con eff = ceiling·raw/(raw+scale). Así stackear crítico rinde cada vez
+## menos: la chance es un objetivo de build (techo ~35-40%), no algo que se junta solo.
+## Antes era lineal sin tope y un build llegaba a 50%+ en r9 y >100% al final.
+func crit_chance_effective(extra: float = 0.0) -> float:
+	var raw := get_stat("crit_chance") + extra
+	if raw <= 0.0:
+		return 0.0
+	var ceiling: float = float(GameData.run_config.get("crit_softcap_ceiling", 0.0))
+	var scale: float = float(GameData.run_config.get("crit_softcap_scale", 0.0))
+	if ceiling <= 0.0 or scale <= 0.0:
+		return clampf(raw / 100.0, 0.0, 1.0)   # sin soft-cap configurado: lineal (compat)
+	var eff: float = ceiling * raw / (raw + scale)
+	return clampf(eff / 100.0, 0.0, 1.0)

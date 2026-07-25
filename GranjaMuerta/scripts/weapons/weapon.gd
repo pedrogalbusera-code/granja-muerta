@@ -39,6 +39,15 @@ func id() -> String:
 func categories() -> Array:
 	return def.get("categories", [])
 
+## Tope de enemigos golpeados por activación según arquetipo (Fase 21.B). Las armas
+## de ÁREA (arco/aura/explosivo/orbital/flame/perforante) tenían tope INFINITO: con
+## el spawn 2.8× escalaban con la densidad de la horda y se volvían dioses (arco 19×
+## el DPS de una pistola). El tope acota ese escalado SIN aplanar la identidad (siguen
+## pegando a varios, pero con techo). Data-driven: archetype_max_targets en run_config.
+func _max_targets(behavior: String) -> int:
+	var caps: Dictionary = GameData.run_config.get("archetype_max_targets", {})
+	return int(caps.get(behavior, 9999))
+
 func set_rank(r: int) -> void:
 	rank = r
 	if is_inside_tree():
@@ -158,7 +167,11 @@ func _do_shoot_pierce() -> bool:
 	var t := _find_target(_num("range", 560.0))
 	if t == null:
 		return false
-	_fire_projectile(_dir_to(t), _num("projectile_speed", 900.0), _num("pierce", 99.0), false, _num("range", 560.0))
+	# Fase 21.B: la perforación tiene techo (archetype_max_targets). Un rifle que
+	# atraviesa una fila entera (Barrett pierce 99) escalaba con la densidad; ahora
+	# perfora una fila LARGA pero acotada. Los de pierce bajo (Kar98k) no se tocan.
+	var pierce := minf(_num("pierce", 99.0), float(_max_targets("shoot_pierce") - 1))
+	_fire_projectile(_dir_to(t), _num("projectile_speed", 900.0), pierce, false, _num("range", 560.0))
 	return true
 
 func _do_boomerang() -> bool:
@@ -175,6 +188,8 @@ func _do_melee_arc() -> bool:
 	if facing == Vector2.ZERO:
 		return false
 	var hit := false
+	var hits := 0
+	var cap := _max_targets("melee_arc")
 	for e in _active():
 		if not _valid(e):
 			continue
@@ -185,6 +200,9 @@ func _do_melee_arc() -> bool:
 			continue
 		_hit(e, facing)
 		hit = true
+		hits += 1
+		if hits >= cap:
+			break
 	if hit:
 		_vfx_swing(facing, arc, reach)
 	return hit
@@ -224,9 +242,14 @@ func _process_orbital(delta: float) -> void:
 	_cooldown -= delta
 	if _cooldown > 0.0:
 		return
+	var hits := 0
+	var cap := _max_targets("melee_orbital")
 	for e in _active():
 		if _valid(e) and e.global_position.distance_to(center) < 30.0:
 			_hit_from(e, center)
+			hits += 1
+			if hits >= cap:
+				break
 	_cooldown = _effective_cooldown()
 
 func _do_explosive() -> bool:
@@ -235,9 +258,14 @@ func _do_explosive() -> bool:
 	if center == null:
 		return false
 	var c: Vector2 = center
+	var hits := 0
+	var cap := _max_targets("explosive")
 	for e in _active():
 		if _valid(e) and e.global_position.distance_to(c) <= radius:
 			_hit_from(e, c)   # sin auto-daño: nunca tocamos al jugador
+			hits += 1
+			if hits >= cap:
+				break
 	_vfx_explosion(c, radius)
 	return true
 
@@ -248,6 +276,8 @@ func _do_flame() -> bool:
 	if facing == Vector2.ZERO:
 		return false
 	var hit := false
+	var hits := 0
+	var cap := _max_targets("flame_dot")
 	for e in _active():
 		if not _valid(e):
 			continue
@@ -259,6 +289,9 @@ func _do_flame() -> bool:
 		_hit(e, facing)
 		e.apply_burn(_num("dot_dps", 6.0) * _rank_mult(), _num("dot_duration", 3.0))
 		hit = true
+		hits += 1
+		if hits >= cap:
+			break
 	if hit:
 		_vfx_cone(facing, arc, reach, Color(1.0, 0.55, 0.2))
 	return true
@@ -266,11 +299,16 @@ func _do_flame() -> bool:
 func _do_aura() -> bool:
 	var radius := _num("aoe_radius", 150.0)
 	var slow := _num("slow", 0.0)
+	var hits := 0
+	var cap := _max_targets("aura")
 	for e in _active():
 		if _valid(e) and GameState.player.global_position.distance_to(e.global_position) <= radius:
 			_hit_from(e, GameState.player.global_position)
 			if slow > 0.0:
 				e.apply_slow(slow, _num("slow_duration", 1.0))
+			hits += 1
+			if hits >= cap:
+				break
 	return true
 
 func _do_heal() -> bool:
@@ -347,6 +385,14 @@ func _roll_damage() -> Vector2:
 		dmg_pct = maxf(dmg_pct, 0.0)
 	var global_mult: float = float(GameData.run_config.get("weapon_damage_mult", 1.0))   # Balance Fase 8: -20% global
 	var base := (_num("damage", 10.0) * _rank_mult() * global_mult + _flat_bonus()) * (1.0 + dmg_pct / 100.0)
+	# Fase 21.B: compensación a las armas de OBJETIVO ÚNICO (pistola/ráfaga). Las de
+	# área escalan con la densidad de la horda (más zombies = más golpes); las single
+	# no, así que su daño POR GOLPE es mayor para que sean viables (empezar con la
+	# pistola del Policía) sin volverse AoE. Junto con archetype_max_targets (tope de
+	# las de área) equilibra el DPS-vs-horda entre arquetipos.
+	var beh := str(def.get("behavior", ""))
+	if beh == "shoot_single" or beh == "shoot_burst":
+		base *= float(GameData.run_config.get("single_target_damage_mult", 1.0))
 	# Hacha vikinga: +daño por vida faltante del jugador ("furia").
 	var missing: float = float(t.get("dmg_missing", 0.0))
 	if missing > 0.0:
@@ -361,11 +407,12 @@ func _roll_damage() -> Vector2:
 			if w != self and cat in w.categories():
 				base *= 1.0 + float(bic.get("mult", 0.2))
 				break
-	var crit_chance := s.get_stat("crit_chance")
-	crit_chance += float(t.get("self_crit_bonus", 0.0))   # Karambit
+	# Crítico con rendimiento decreciente (Fase 21.B): el bono de arma (Karambit /
+	# high_crit) entra como `extra` a la chance CRUDA y todo pasa por el soft-cap.
+	var crit_extra := float(t.get("self_crit_bonus", 0.0))   # Karambit
 	if str(def.get("special", "")) == "high_crit":
-		crit_chance += 15.0
-	var is_crit := randf() < crit_chance / 100.0
+		crit_extra += 15.0
+	var is_crit := randf() < s.crit_chance_effective(crit_extra)
 	if is_crit:
 		base *= s.crit_multiplier()
 	return Vector2(base, 1.0 if is_crit else 0.0)

@@ -340,20 +340,20 @@ func _current_interval() -> float:
 ## build se duplicaba (medido con GM_TTK). Geométrico = % CONSTANTE que no se aplana
 ## al crecer la base: hp_late_geom^(rondas tras pinch_end). Empinado para que las
 ## rondas finales exijan build completa (supera apenas el crecimiento de DPS medido).
+## 21.B: la curva MID (r8-14) era muy plana — el tramo aditivo +0.30 sobre una base
+## ya ~4 daba poco % por ronda mientras la build crecía. Ahora hay UN knee (pinch_start):
+## early ADITIVO r2..knee-1, y GEOMÉTRICO (% constante que no se aplana) de knee a r20.
+## Empina r10-20 sin explotar el final (validado en balance_audit.py).
 func _hp_mult(w: int) -> float:
-	var early: float = float(_cfg.get("hp_slope_early", 0.14))
-	var pinch: float = float(_cfg.get("hp_slope_pinch", 0.30))
-	var geom: float = float(_cfg.get("hp_late_geom", 1.20))
-	var p_start: int = int(_cfg.get("pinch_start", 8))
-	var p_end: int = int(_cfg.get("pinch_end", 14))
+	var early: float = float(_cfg.get("hp_slope_early", 0.15))
+	var geom: float = float(_cfg.get("hp_late_geom", 1.16))
+	var knee: int = int(_cfg.get("pinch_start", 8))
 	var m: float = 1.0
 	for i in range(2, w + 1):
-		if i < p_start:
+		if i < knee:
 			m += early
-		elif i <= p_end:
-			m += pinch
 		else:
-			m *= geom          # late-game geométrico (% constante)
+			m *= geom          # geométrico desde el knee (% constante)
 	return m
 
 func _dmg_mult(w: int) -> float:

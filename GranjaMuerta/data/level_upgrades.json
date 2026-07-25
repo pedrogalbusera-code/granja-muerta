@@ -3,7 +3,7 @@
   { "id": "atkspd",   "name": "Manos rápidas",  "stats": { "attack_speed": 5 },   "weight": 10, "color": "#ffb84a" },
   { "id": "hp",       "name": "Vitalidad",      "stats": { "max_hp": 6 },         "weight": 10, "color": "#6ad46a" },
   { "id": "speed",    "name": "Piernas ágiles", "stats": { "move_speed": 3 },     "weight": 9,  "color": "#4ad6c8" },
-  { "id": "crit",     "name": "Ojo agudo",      "stats": { "crit_chance": 3 },    "weight": 7,  "color": "#f04af0" },
+  { "id": "crit",     "name": "Ojo agudo",      "stats": { "crit_chance": 2 },    "weight": 7,  "color": "#f04af0" },
   { "id": "critdmg",  "name": "Golpe brutal",   "stats": { "crit_damage": 5 },    "weight": 6,  "color": "#f04a8a" },
   { "id": "ranged",   "name": "Puntería",       "stats": { "ranged_damage": 3 },  "weight": 8,  "color": "#ffd84a" },
   { "id": "regen",    "name": "Descanso",       "stats": { "health_regen": 0.4 }, "weight": 7,  "color": "#6ad46a" },

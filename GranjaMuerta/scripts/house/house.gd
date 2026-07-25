@@ -39,10 +39,11 @@ func _ready() -> void:
 	collection_button.pressed.connect(_open_collection)
 	_build_char_buttons()
 	_refresh()
-	if OS.has_environment("GM_AUTOTEST"):
-		_open_sectors()      # ejercita los overlays
-		_open_challenges()
-		_open_collection()
+	if OS.has_environment("GM_AUTOTEST") or OS.has_environment("GM_ARCHTEST"):
+		if OS.has_environment("GM_AUTOTEST"):
+			_open_sectors()      # ejercita los overlays
+			_open_challenges()
+			_open_collection()
 		overlay.visible = false
 		call_deferred("_on_play")
 	# Arnés de arena (17.3): ENEMY/WEAPON/BOSS/FPS test corren DENTRO de la arena

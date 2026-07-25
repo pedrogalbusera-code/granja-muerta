@@ -135,8 +135,11 @@ func _set_flash(on: bool) -> void:
 
 func setup(boss_def: Dictionary, hp_mult: float, modifiers: Array = []) -> void:
 	def = boss_def
-	var global_boss_mult: float = float(GameData.run_config.get("boss_hp_mult", 1.0))   # Balance Fase 8: jefes MUCHO más tanque que un élite
-	max_hp = float(boss_def.get("hp", 800)) * hp_mult * global_boss_mult
+	var global_boss_mult: float = float(GameData.run_config.get("boss_hp_mult", 1.0))   # Balance Fase 8/21.B: jefes MUCHO más tanque (el Chancho r8 debe durar 40-60s)
+	# 21.B: escalado extra por ronda de jefe (r8/14/20) para que los jefes tardíos no
+	# caigan más rápido que el crecimiento de la build (boss_hp_wave_geom compuesto).
+	var wave_geom: float = pow(float(GameData.run_config.get("boss_hp_wave_geom", 1.0)), maxf(0.0, float(GameState.current_wave - 8)))
+	max_hp = float(boss_def.get("hp", 800)) * hp_mult * global_boss_mult * wave_geom
 	hp = max_hp
 	_dmg_mult = float(GameData.run_config.get("boss_damage_mult", 1.0))   # Balance Fase 10: +25% daño
 	contact_damage = float(boss_def.get("contact_damage", 20)) * _dmg_mult
