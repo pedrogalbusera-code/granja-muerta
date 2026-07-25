@@ -114,6 +114,8 @@ func _connect_signals() -> void:
 	EventBus.player_died.connect(_on_player_died)
 	EventBus.level_up.connect(_on_level_up)
 	EventBus.wave_started.connect(_on_wave_started)
+	EventBus.wave_ended.connect(_on_wave_ended)
+	EventBus.tier_activated.connect(_on_tier_activated)
 
 # ---------- loop: flush de multi-kill + release del ducking ----------
 
@@ -304,6 +306,17 @@ func _on_level_up(_lvl: int) -> void:
 func _on_wave_started(_n: int, _t: int) -> void:
 	play_event("wave_start")
 
+func _on_wave_ended(wave: int) -> void:
+	# Logro sutil de fin de ronda. En la ronda FINAL manda la victoria (no lo pisamos).
+	if wave >= GameState.total_waves:
+		return
+	play_event("wave_complete")
+
+func _on_tier_activated(_text: String) -> void:
+	# Escalon de categoria (2/4/6/8/10 de VICIOS, GRANJA, etc.): la build crece.
+	# El cooldown del evento (audio.json) evita rafagas si un item cruza varios a la vez.
+	play_event("tier_up")
+
 func _play_db_event(key: String, extra_db: float) -> void:
 	if not _enabled or not _events.has(key):
 		return
@@ -492,7 +505,7 @@ func _run_audiotest() -> void:
 	_chk(st["pool"] == int(_rules.get("voices_total", 24)), "pool != voices_total (%s)" % st["pool"])
 	_chk(st["families"] == 14, "familias != 14 (%s)" % st["families"])
 	_chk(st["families_with_files"] == 14, "familias con samples != 14 (todas pobladas) (%s)" % st["families_with_files"])
-	_chk(st["events"] >= 9, "eventos < 9 (%s)" % st["events"])
+	_chk(st["events"] >= 11, "eventos < 11 (%s)" % st["events"])
 
 	# 2) Todos los .ogg de la Etapa 1 cargan (event pools + 3 familias pobladas).
 	var missing := 0

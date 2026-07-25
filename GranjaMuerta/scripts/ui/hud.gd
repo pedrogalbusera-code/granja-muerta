@@ -44,6 +44,7 @@ func _ready() -> void:
 	_build_pickup_popup()
 	EventBus.wave_started.connect(func(_n, _t): _reset_fps())
 	EventBus.wave_ended.connect(_log_fps)
+	EventBus.wave_ended.connect(_on_wave_ended_banner)
 	# Títulos sobre el mundo (nombre de jefe + banner central) → display rústica, con
 	# contorno de tinta para leerse sobre la arena. El banner reusa un solo Label para
 	# RONDA/tier/eventos: la fuente se decide por llamada en _show_message.
@@ -81,6 +82,13 @@ func _reset_fps() -> void:
 	_fps_min = 9999.0
 	_fps_sum = 0.0
 	_fps_frames = 0
+
+## Cartel de fin de ronda (2s). En la ronda FINAL manda la pantalla de victoria; en
+## capturas el banner se congela por la pausa (igual que el popup de tier).
+func _on_wave_ended_banner(wave: int) -> void:
+	if wave >= GameState.total_waves or OS.has_environment("GM_SHOT"):
+		return
+	_show_message("RONDA COMPLETADA", Color(1.0, 0.86, 0.4), false, 2.0, Fonts.display)
 
 func _log_fps(wave: int) -> void:
 	if _fps_frames <= 0:

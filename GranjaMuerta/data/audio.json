@@ -52,10 +52,17 @@
                        "files": ["pickups/xp_1.ogg", "pickups/xp_2.ogg"] },
     "level_up":      { "category": "meta", "pitch": [1.0, 1.0], "positional": false,
                        "files": ["ui/level_up.ogg"] },
-    "shop_buy":      { "category": "meta", "pitch": [0.99, 1.02], "positional": false,
+    "shop_buy":      { "category": "meta", "pitch": [0.98, 1.03], "positional": false,
                        "files": ["ui/comprar.ogg"] },
     "wave_start":    { "category": "alert", "pitch": [1.0, 1.0], "positional": false,
-                       "files": ["ui/ronda_inicio.ogg"] }
+                       "files": ["ui/ronda_inicio.ogg"] },
+
+    "wave_complete": { "category": "meta", "pitch": [1.0, 1.0], "positional": false, "gain_db": -4.0, "cooldown_ms": 400,
+                       "_nota": "Logro sutil de fin de ronda (~20x/run): va POR DEBAJO del resto de la meta (gain -4) para acompanar sin protagonizar.",
+                       "files": ["ui/ronda_completa.ogg"] },
+    "tier_up":       { "category": "meta", "pitch": [0.99, 1.02], "positional": false, "gain_db": 2.0, "cooldown_ms": 250,
+                       "_nota": "Escalon de categoria: la build crece. Un pelin MAS fuerte que la compra (gain +2) porque es un hito, no una transaccion. Cooldown corto por si un item cruza varios escalones a la vez.",
+                       "files": ["ui/escalon.ogg"] }
   },
 
   "_families_comment": "ARMAS: cada arma trae un campo 'sfx' = nombre de FAMILIA (como el campo 'icon'). 61 armas -> 14 familias, TODAS pobladas (2 variantes c/u + pitch jitter del motor = suenan vivas). 'cooldown_ms' = tope de disparos audibles/seg por familia (los descartados igual hacen dano). 'band' documenta el slot de frecuencia anti-barro. Los .ogg se pisan sin tocar codigo (ver SONIDOS.md).",

@@ -128,3 +128,16 @@ El primer pase funcionaba pero sonaba mal y la atenuación estaba mal calibrada.
 **5. Bug del level-up**: el menú de subida de nivel hace `get_tree().paused = true`; el autoload `Audio` corría en `PROCESS_MODE_INHERIT` y se **congelaba al pausar**, cortando el sonido a media reproducción. Fix: `Audio` ahora corre en `PROCESS_MODE_ALWAYS` (sigue sonando con el árbol pausado).
 
 Evidencia: hoja de contacto (`tools/audio_sheet.py`) + render offline de una ronda (`tools/audio_demo.py`) para escuchar el conjunto sin abrir el juego. Test: `GM_AUDIOTEST` (28 asserts).
+
+## ACTUALIZACIÓN — momentos que pasaban en SILENCIO (fase 19.G-fix2)
+
+Cuatro momentos importantes no sonaban (o sonaban flojos). Todos son eventos `positional:false` en categoría `meta` (base −1 dB), respetando el presupuesto de mezcla (van sobre las armas y los pops, debajo de avisos de jefe y daño al jugador). Se ajustan en `data/audio.json` (`gain_db`, `cooldown_ms`) y se re-sintetizan en `tools/make_sfx.py`.
+
+| Momento | Evento | Sonido | Volumen | Dónde suena |
+|---|---|---|---|---|
+| **Fin de ronda** | `wave_complete` | logro SUTIL: dos notas que suben (campanita suave) + chispa muy leve, ~260 ms. NADA estridente (suena ~20×/run) | `gain_db −4` (por debajo del resto de la meta) | `Audio._on_wave_ended` (skip ronda final). Cartel "RONDA COMPLETADA" 2 s en `hud._on_wave_ended_banner` + respiro de 2 s antes de la tienda en `main._begin_intermission` |
+| **Subir de nivel** | `level_up` | POWER-UP: whoosh ascendente + estallido de acorde mayor brillante, ~500 ms (antes era un arpegio lento) | `gain_db 0` | `Audio._on_level_up` |
+| **Compra** | `shop_buy` | CAJA REGISTRADORA: chunk mecánico del cajón + campanita metálica (ding!), ~170 ms | `gain_db 0` | `shop._on_buy → Audio.play_event("shop_buy")` |
+| **Escalón de categoría** | `tier_up` | MEJORA/REFUERZO: swell de "quinta de poder" que crece + acorde brillante que resuelve arriba, ~520 ms. Distinto a la compra y un pelín más fuerte (es un hito) | `gain_db +2`, `cooldown_ms 250` | `player.gd` emite `tier_activated` (1ª vez de cada escalón) → `Audio._on_tier_activated` |
+
+El respiro de 2 s entre ronda y tienda sólo corre en juego normal; en tests/capturas (`_headless_flow`) la tienda abre al toque para no alterar timings. Test: `GM_AUDIOTEST` (28 asserts, 11 eventos), smoke `GM_AUTOTEST+GM_FAST` VICTORY oleada 20 sin errores.

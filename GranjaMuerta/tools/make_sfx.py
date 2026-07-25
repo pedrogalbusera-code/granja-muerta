@@ -479,46 +479,109 @@ def xp_gem(variant=0):
     return x
 
 def level_up():
-    """Subir de nivel: arpegio ascendente celebratorio con brillo y cola. ~700 ms."""
-    notes = [523.25, 659.25, 783.99, 1046.5]         # Do Mi Sol Do (mayor)
-    seg = 0.13
-    parts = []
-    for i, f in enumerate(notes):
-        n = int(SR * seg)
-        # timbre con parciales (mas rico) + leve vibrato -> menos sintetico
-        vib = 1.0 + 0.004 * np.sin(2 * np.pi * 6.0 * _t(seg))
-        s = (np.sin(2 * np.pi * f * _t(seg) * vib)
-             + 0.5 * np.sin(2 * np.pi * f * 2 * _t(seg))
-             + 0.28 * np.sin(2 * np.pi * f * 3 * _t(seg))
-             + 0.12 * np.sin(2 * np.pi * f * 4 * _t(seg)))
-        s *= env_ar(n, 0.008, seg * 0.85, 1.0)
-        parts.append(s)
-    x = np.concatenate(parts)
-    # acorde final brillante que resuena (cola agradable)
-    tn = int(SR * 0.35)
-    chord = np.zeros(tn)
-    for f in [1046.5, 1318.5, 1568.0]:               # Do Mi Sol agudo
-        chord += np.sin(2 * np.pi * f * _t(0.35)) + 0.4 * np.sin(2 * np.pi * f * 2 * _t(0.35))
-    chord *= env_perc(tn, attack=0.006, decay=0.16) * 0.5
-    x = np.concatenate([x, np.zeros(tn)])
-    place(x, chord, len(x) - tn)
-    x = lowpass(x, 13000.0)
-    return soft_clip(x, 1.1)
+    """Subir de nivel = POWER-UP: subidon ascendente, brillante y CORTO (~500 ms).
+    No un arpegio lento: un 'whoosh' de energia que sube + resolucion brillante con
+    chispa. Uno de los mejores momentos del juego -> se tiene que sentir el subidon."""
+    dur = 0.50
+    n = int(SR * dur)
+    # 1) WHOOSH ASCENDENTE: barrido de tono que sube (energia juntandose), con armonicos
+    up = 0.28   # los primeros 280 ms suben
+    un = int(SR * up)
+    rise = (sine_sweep(up, 300, 1150) + 0.5 * sine_sweep(up, 600, 2300)
+            + 0.25 * sine_sweep(up, 900, 3450))
+    rise *= np.linspace(0.15, 1.0, un) ** 1.5 * env_ar(un, 0.02, 0.04, 1.0)
+    # chispa de ruido que sube con el whoosh (aire brillante)
+    spark = highpass(noise(un), 4000) * np.linspace(0.0, 0.5, un) * 0.3
+    x = np.zeros(n)
+    place(x, (rise * 0.6 + spark), 0)
+    # 2) RESOLUCION: acorde mayor brillante que "estalla" al llegar arriba (Do-Mi-Sol agudo)
+    hit = int(SR * (up - 0.02))
+    cn = n - hit
+    chord = np.zeros(cn)
+    for f in [1046.5, 1318.5, 1568.0, 2093.0]:
+        chord += np.sin(2 * np.pi * f * _t(cn / SR)) + 0.35 * np.sin(2 * np.pi * f * 2 * _t(cn / SR))
+    chord *= env_perc(cn, attack=0.003, decay=0.16, curve=1.1) * 0.5
+    ding = click(cn, 3000, 8000, dur=0.006, decay=0.02, amp=0.4)   # chispa del estallido
+    place(x, chord + ding, hit)
+    x = highpass(x, 250.0)
+    x = lowpass(x, 14000.0)
+    return soft_clip(x, 1.2)
 
 def shop_buy():
-    """Comprar: 'cha-ching' de confirmacion positiva y limpia (~260 ms)."""
-    a_n = int(SR * 0.09)
-    a = (np.sin(2 * np.pi * 784.0 * _t(0.09)) + 0.4 * np.sin(2 * np.pi * 1568 * _t(0.09)))
-    a *= env_perc(a_n, 0.004, 0.08)                  # Sol, ataque suave
-    b_n = int(SR * 0.17)
-    b = (np.sin(2 * np.pi * 1046.5 * _t(0.17)) + 0.5 * np.sin(2 * np.pi * 2093 * _t(0.17))
-         + 0.25 * np.sin(2 * np.pi * 3139 * _t(0.17)))
-    b *= env_perc(b_n, 0.004, 0.12)                  # Do agudo brillante
-    gap = np.zeros(int(SR * 0.02))
-    x = np.concatenate([a, gap, b])
-    x = highpass(x, 350.0)
-    x = lowpass(x, 13000.0)
-    return x
+    """Comprar = CAJA REGISTRADORA: 'ka-ching' cortito pero inconfundible (~240 ms).
+    Chunk mecanico del cajon + campanita metalica brillante (la campana de la caja)."""
+    dur = 0.24
+    n = int(SR * dur)
+    x = np.zeros(n)
+    # 1) CHUNK del cajon/teclas: golpe mecanico corto (madera/metal), transiente + cuerpo bajo
+    chunk = (sine_sweep(0.03, 240, 90) * env_perc(int(SR * 0.03), 0.0006, 0.02, 1.2) * 0.7
+             + bandpass(noise(int(SR * 0.03)), 800, 3500) * env_perc(int(SR * 0.03), 0.0004, 0.012) * 0.5)
+    place(x, chunk, 0)
+    # 2) CAMPANITA (ding! de la caja): campana metalica inarmonica, brillante, ~150 ms
+    at = int(SR * 0.045)
+    bn = n - at
+    f = 1900.0
+    bell = (np.sin(2 * np.pi * f * _t(bn / SR))
+            + 0.7 * np.sin(2 * np.pi * f * 2.76 * _t(bn / SR))   # parciales de campana (inarmonicos)
+            + 0.4 * np.sin(2 * np.pi * f * 5.40 * _t(bn / SR))
+            + 0.2 * np.sin(2 * np.pi * f * 8.93 * _t(bn / SR)))
+    bell *= env_perc(bn, attack=0.001, decay=0.11, curve=1.1)
+    place(x, bell * 0.55, at)
+    x = highpass(x, 200.0)
+    x = lowpass(x, 13500.0)
+    return soft_clip(x, 1.15)
+
+def wave_complete():
+    """Fin de ronda = LOGRO SUTIL: brillo corto, agradable, NADA estridente (~320 ms).
+    Suena ~20x por run -> tiene que acompanar, no protagonizar. Dos notas que suben
+    (una tercera mayor) con campanita suave y una chispa muy leve."""
+    dur = 0.32
+    n = int(SR * dur)
+    x = np.zeros(n)
+    def bell(nn, f, amp):
+        s = (np.sin(2 * np.pi * f * _t(nn / SR))
+             + 0.45 * np.sin(2 * np.pi * f * 2 * _t(nn / SR))
+             + 0.18 * np.sin(2 * np.pi * f * 3.01 * _t(nn / SR)))
+        return s * env_perc(nn, attack=0.006, decay=0.13, curve=1.1) * amp   # ataque suave
+    split = int(n * 0.32)
+    place(x, bell(n - split, 1046.5, 0.9), split)     # Do agudo (2da nota, la que "resuelve")
+    place(x, bell(n, 830.6, 0.7), 0)                  # Mi (1ra nota, mas suave)
+    # chispa muy leve arriba (brillo agradable, no aspero)
+    spark = lowpass(highpass(noise(n), 5000), 11000) * env_perc(n, 0.01, 0.06) * 0.10
+    x = x + spark
+    x = highpass(x, 400.0)
+    x = lowpass(x, 12000.0)
+    return x * 0.9
+
+def tier_up():
+    """Escalon de categoria = MEJORA/REFUERZO: la build crece. Distinto a la compra y
+    un poco mas IMPORTANTE (~520 ms). Swell ascendente con cuerpo (quinta de poder) +
+    acorde brillante que resuelve arriba. Mas sustancia que el 'ka-ching' de compra."""
+    dur = 0.52
+    n = int(SR * dur)
+    x = np.zeros(n)
+    # 1) SWELL de refuerzo: dos tonos (quinta: raiz + 3:2) que crecen desde abajo -> potencia
+    sw = 0.30
+    sn = int(SR * sw)
+    root = 392.0   # Sol
+    swell = (np.sin(2 * np.pi * root * _t(sw))
+             + 0.8 * np.sin(2 * np.pi * root * 1.5 * _t(sw))     # quinta -> "power chord"
+             + 0.4 * np.sin(2 * np.pi * root * 2 * _t(sw))
+             + 0.2 * np.sin(2 * np.pi * root * 3 * _t(sw)))
+    swell *= np.linspace(0.1, 1.0, sn) ** 1.3 * env_ar(sn, 0.03, 0.06, 1.0)
+    place(x, swell * 0.5, 0)
+    # 2) RESOLUCION brillante arriba (acorde mayor una octava+ arriba) -> "subio de nivel la build"
+    at = int(SR * (sw - 0.03))
+    cn = n - at
+    chord = np.zeros(cn)
+    for f in [784.0, 987.8, 1174.7, 1568.0]:          # Sol-Si-Re-Sol (mayor, brillante)
+        chord += np.sin(2 * np.pi * f * _t(cn / SR)) + 0.3 * np.sin(2 * np.pi * f * 2 * _t(cn / SR))
+    chord *= env_perc(cn, attack=0.004, decay=0.18, curve=1.1) * 0.42
+    sparkle = highpass(noise(cn), 4500) * env_perc(cn, 0.002, 0.05) * 0.14
+    place(x, chord + sparkle, at)
+    x = highpass(x, 180.0)
+    x = lowpass(x, 13500.0)
+    return soft_clip(x, 1.15)
 
 def wave_start():
     """Inicio de ronda: swell telegrafico grave + tambor (~600 ms)."""
@@ -591,6 +654,8 @@ BUILDERS = {
         ("level_up", level_up),
         ("comprar", shop_buy),
         ("ronda_inicio", wave_start),
+        ("ronda_completa", wave_complete),
+        ("escalon", tier_up),
     ],
 }
 

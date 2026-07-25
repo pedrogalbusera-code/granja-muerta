@@ -38,7 +38,8 @@ ORDER = [  # (carpeta/archivo sin ext, etiqueta)
     # --- jugador / pickups / UI ---
     ("jugador/hurt_1", "jugador dano"), ("jugador/muerte", "jugador muere"),
     ("pickups/moneda_1", "moneda"), ("pickups/xp_1", "gema XP"),
-    ("ui/level_up", "subir nivel"), ("ui/comprar", "comprar"),
+    ("ui/level_up", "subir nivel (power-up)"), ("ui/comprar", "comprar (caja reg.)"),
+    ("ui/escalon", "escalon categoria"), ("ui/ronda_completa", "ronda completada"),
     ("ui/ronda_inicio", "inicio ronda"),
 ]
 

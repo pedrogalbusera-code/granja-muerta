@@ -487,14 +487,38 @@ func _on_upgrade_chosen(values: Dictionary) -> void:
 
 # ---------- Tienda ----------
 
+const ROUND_COMPLETE_SECS := 2.0
+
 func _on_wave_ended(wave: int) -> void:
 	if wave >= GameState.total_waves:
 		return   # la victoria la maneja run_won
 	if _menu_open:
 		_after_levelups = "shop"   # esperar a que terminen los level-ups (del vacuum)
 		return
+	if _headless_flow():
+		get_tree().paused = true   # tests/capturas: sin respiro, tienda ya (no romper timings)
+		shop.open()
+		return
+	_begin_intermission()
+
+## Respiro de fin de ronda: 2s con el cartel "RONDA COMPLETADA" + logro sutil ANTES de
+## la tienda. Se mantiene el arbol SIN pausar para que el HUD anime el cartel y suene el
+## logro. Si un level-up (del vacuum de XP) interrumpe, la tienda igual abre al cerrarlo
+## (via _after_levelups) y el timer no la abre dos veces (guarda _menu_open/shop.visible).
+func _begin_intermission() -> void:
+	_after_levelups = "shop"
+	await get_tree().create_timer(ROUND_COMPLETE_SECS).timeout
+	if GameState.run_over or _menu_open or shop.visible:
+		return
+	_after_levelups = ""
 	get_tree().paused = true
 	shop.open()
+
+func _headless_flow() -> bool:
+	for e in ["GM_AUTOTEST", "GM_ARCHTEST", "GM_SHOT", "GM_FPSTEST", "GM_ENEMYTEST", "GM_BOSSTEST", "GM_WEAPONTEST", "GM_CARDTEST", "GM_SHOPICONTEST"]:
+		if OS.has_environment(e):
+			return true
+	return false
 
 func _on_shop_continue() -> void:
 	shop.close()
