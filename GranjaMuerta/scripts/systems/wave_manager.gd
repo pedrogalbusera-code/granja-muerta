@@ -27,6 +27,12 @@ var _spawned_this_wave: int = 0
 var _peak_active: int = 0
 var _peak_near: int = 0                    # pico de activos CERCA del jugador (rodeo real)
 const NEAR_RADIUS := 700.0                 # ~lo que se ve en pantalla alrededor del jugador
+# Instrumentación de BALANCE (GM_TTK): daño del jugador, HP de enemigo normal y kills
+# por ronda -> DPS y TTK para ver dónde la build supera la curva de HP (Balance pase 3).
+var _bal_dmg: float = 0.0                  # daño total que reparte el jugador esta ronda
+var _bal_kills: int = 0
+var _bal_hp_sum: float = 0.0               # suma de HP efectivo de enemigos NORMALES spawneados
+var _bal_hp_n: int = 0
 
 func _ready() -> void:
 	_cfg = GameData.run_config
@@ -34,6 +40,9 @@ func _ready() -> void:
 	EventBus.player_died.connect(_on_player_died)
 	EventBus.request_next_wave.connect(_on_request_next)
 	EventBus.boss_died.connect(_on_boss_died)
+	if OS.has_environment("GM_TTK"):   # Balance pase 3: DPS/TTK por ronda
+		EventBus.damage_dealt.connect(func(_p, a, _c): _bal_dmg += a)
+		EventBus.enemy_died.connect(func(_p, _x, _g): _bal_kills += 1)
 	if OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_FPSTEST"):
 		return   # el arné de test maneja los spawns
 	await get_tree().process_frame
@@ -67,6 +76,10 @@ func _start_wave(n: int) -> void:
 	_spawned_this_wave = 0
 	_peak_active = 0
 	_peak_near = 0
+	_bal_dmg = 0.0
+	_bal_kills = 0
+	_bal_hp_sum = 0.0
+	_bal_hp_n = 0
 	_elite_spawned = false
 	_elite_time = _wave_duration * 0.35
 	GameState.wave_time_left = _wave_duration
@@ -136,6 +149,19 @@ func _end_wave() -> void:
 		print("SPAWNLOG wave=%d dur=%.1fs spawned=%d rate=%.0f/min peak_active=%d peak_near=%d rate_mult=%.2f gold_acum=%d xp_lvl=%d" % [
 			GameState.current_wave, t, _spawned_this_wave, _spawned_this_wave / t * 60.0,
 			_peak_active, _peak_near, float(_cfg.get("spawn_rate_mult", 1.0)), GameState.total_gold_earned, GameState.level])
+	if OS.has_environment("GM_TTK"):
+		# TTK (foco) = HP_enemigo / DPS_jugador. killpower = DPS / HP = enemigos/seg que
+		# el jugador PODRÍA matar. spawn_rate = enemigos/seg que ENTRAN. Si killpower >>
+		# spawn_rate en rondas altas, la ronda es trivial: la build supera la curva de HP.
+		var t: float = maxf(0.001, _wave_time)
+		var ehp: float = _bal_hp_sum / maxf(1.0, float(_bal_hp_n))
+		var dps: float = _bal_dmg / t
+		var ttk: float = ehp / maxf(1.0, dps)
+		var killpower: float = dps / maxf(1.0, ehp)
+		var spawn_rate: float = float(_spawned_this_wave) / t
+		print("TTK wave=%d boss=%d hp_mult=%.2f enemy_hp=%.1f dps=%.0f ttk=%.2f killpower=%.2f spawn_rate=%.2f kills=%d lvl=%d" % [
+			GameState.current_wave, 1 if _is_boss_wave else 0, _hp_mult(GameState.current_wave),
+			ehp, dps, ttk, killpower, spawn_rate, _bal_kills, GameState.level])
 	# Si la ronda de boss se acabó por tiempo con el jefe VIVO, el jefe se retira
 	# (no dropea Reliquia: había que matarlo). Ocultamos su barra.
 	if _is_boss_wave and is_instance_valid(_boss):
@@ -181,6 +207,10 @@ func _spawn_group() -> void:
 	_to_spawn -= count
 	_spawned_this_wave += count
 	var mods := _mods(GameState.current_wave, false)
+	if OS.has_environment("GM_TTK"):   # HP efectivo del enemigo normal (curva de HP)
+		var eff_hp: float = float(e.get("max_hp", 20)) * float(mods.get("hp", 1.0)) * float(_cfg.get("enemy_hp_mult", 1.0))
+		_bal_hp_sum += eff_hp * count
+		_bal_hp_n += count
 	var behavior := str(e.get("behavior", "walker"))
 	var base_pos := _spawn_pos_for(behavior)
 	for i in count:
@@ -292,6 +322,10 @@ func _interval(w: int) -> float:
 ## y estirado gradualmente en los últimos TAPER_SECONDS para no terminar en multitud.
 func _current_interval() -> float:
 	var iv := _spawn_interval / maxf(0.1, float(_cfg.get("spawn_rate_mult", 1.0)))   # Fase 10: +densidad
+	# Balance pase 3: hordas más densas en el late-game (r15+) para que el rodeo no
+	# baje aunque la build mate rápido — la HP geométrica sola dejaba el mapa ralo.
+	if GameState.current_wave >= int(_cfg.get("late_spawn_from", 15)):
+		iv /= maxf(1.0, float(_cfg.get("spawn_late_mult", 1.4)))
 	if GameState.current_wave == _cursed_wave:
 		iv *= 0.5   # ronda maldita: el doble de densidad
 	var time_left := _wave_duration - _wave_time
@@ -300,10 +334,16 @@ func _current_interval() -> float:
 		iv *= lerpf(1.0, TAPER_INTERVAL_MULT, t)
 	return iv
 
+## Curva de HP del enemigo normal por ronda. Balance pase 3: el tramo LATE (post
+## pinch_end) pasó de ADITIVO a GEOMÉTRICO. Con aditivo, el mismo +0.10 sobre una
+## base ya ~4.0 daba +2%/ronda -> la HP se aplanaba en r15-20 mientras el DPS de la
+## build se duplicaba (medido con GM_TTK). Geométrico = % CONSTANTE que no se aplana
+## al crecer la base: hp_late_geom^(rondas tras pinch_end). Empinado para que las
+## rondas finales exijan build completa (supera apenas el crecimiento de DPS medido).
 func _hp_mult(w: int) -> float:
 	var early: float = float(_cfg.get("hp_slope_early", 0.14))
 	var pinch: float = float(_cfg.get("hp_slope_pinch", 0.30))
-	var late: float = float(_cfg.get("hp_slope_late", 0.10))
+	var geom: float = float(_cfg.get("hp_late_geom", 1.20))
 	var p_start: int = int(_cfg.get("pinch_start", 8))
 	var p_end: int = int(_cfg.get("pinch_end", 14))
 	var m: float = 1.0
@@ -313,7 +353,7 @@ func _hp_mult(w: int) -> float:
 		elif i <= p_end:
 			m += pinch
 		else:
-			m += late
+			m *= geom          # late-game geométrico (% constante)
 	return m
 
 func _dmg_mult(w: int) -> float:

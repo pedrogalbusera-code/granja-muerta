@@ -18,6 +18,24 @@
 - Fase 15 (quitar el fondo crema de los sprites del MAPA, definitivo): COMPLETA (17/07). Solo el mapa. Arnés en verde + `capturas_fase15/`. Ver "REPORTE FASE 15" abajo. ESPERANDO APROBACIÓN DE LAU para seguir con personajes/enemigos/íconos.
 - Mini-fase 17.3 (más escalones de categorías + arreglo del arnés colgado): COMPLETA (18/07). Ver "REPORTE 17.3" abajo. Commits `3f8f201` (escalones) y `e9d5bcc` (arnés).
 
+## REPORTE BALANCE PASE 3 (con datos: TTK/DPS medidos, late-game empinado)
+
+**Evidencia de Lau**: un jugador NUEVO limpiaba en ronda ~15. Diagnóstico: la curva de HP se aplana en rondas altas vs el crecimiento de la build.
+
+**Instrumentación** (`GM_TTK`, `wave_manager`): por ronda loguea HP efectivo del enemigo normal, DPS del jugador (daño total repartido), TTK, killpower (enemigos/seg matables), spawn_rate, kills, nivel. `tools/ttk_plot.py` grafica antes/después (PIL, sin matplotlib) → `capturas_fase20/ttk_curvas.png` + tabla.
+
+**Lo que mostró el baseline** (`ttk_before.log`): el cruce está en **r16-17**. HP enemigo r14→r20 solo **+10%** (87→96) mientras el DPS de la build **+134%** (3669→8578). killpower salta de ~40 (r8-16) a **89** (r20); el margen (spawn_rate/killpower, cuánto exige la ronda) CAE de ~0.25 a **0.17** en r17-20 → el late-game se vuelve MÁS trivial justo cuando debería endurecerse. Causa: `hp_slope_late` era ADITIVO 0.10 sobre una base ya ~4.0 = +2%/ronda.
+
+**Fix (data-driven)**:
+- **HP late-game ADITIVO → GEOMÉTRICO** (`_hp_mult`): tras `pinch_end`, `hp_late_geom`=1.22 (=+22%/ronda compuesto, NO se aplana al crecer la base). hp_mult r20: **4.54 → 13.0** (enemigos ~3× más HP al final). r14=3.94 sin cambio (el pinch queda igual).
+- **Densidad de spawn late** (`spawn_late_mult`=1.4 desde `late_spawn_from`=15): hordas +40% densas en r15-20 para que el rodeo no baje aunque la build mate rápido.
+
+**Validación con datos** (`ttk_after.log`, AUTOTEST **VICTORY** oleada 20 → sigue GANABLE con build fuerte): killpower AISLADO (mismo DPS de la build del baseline ÷ la HP nueva, para sacar el ruido) r20 **89 → 28** (−69%); el late-game queda ~28-42 (nivel del mid) en vez de explotar. Margen r20 **0.17 → ~0.68**: el jugador usa ~68% de su capacidad (antes 17%). Curvas antes/después en `capturas_fase20/ttk_curvas.png`.
+
+**LÍMITE HONESTO del método**: el bot del AUTOTEST es GOD-MODE (+200% daño, 400 HP) y su "DPS medido" está inflado por el AoE (que escala con el tamaño de la horda: más enemigos, más tanques → más daño total) y porque farmea más nivel con hordas densas. Por eso el killpower CRUDO del after también sube — hay que aislarlo con el DPS del baseline (lo que hace el chart). El bot sirve para probar que sigue GANABLE, NO para decir "es lo bastante difícil": **eso lo valida Lau jugando** una run nueva (build normal) y viendo si r16-20 ya exigen el kit completo. El knob es trivial de tunear: `hp_late_geom` (1.22) sube/baja la dureza final; `spawn_late_mult` la densidad.
+
+**PENDIENTE**: validación de Lau jugando (feel r16-20 con build normal, no god-bot).
+
 ## REPORTE FASE 20-d (descargado = en el juego: items argentinos + jefes + guarda)
 
 **Reporte de Lau**: items sin imagen aunque el arte estaba descargado. Se cruzó TODO `referencias/` (70 archivos) contra el manifest + `ICON_SHEETS` + `BOSS_SHEETS` + `SHEETS`. Descargadas y SIN integrar: **items argentinos 1/2/3** (17 artefactos) y **7 hojas de jefe**. (`9k.png` = foto de naipes de truco de Lau, referencia de diseño, no es hoja de items. `carta *`/`boceto` = fuentes ya convertidas a `marco_*.png`. `casa a modificar` = mockup.)
