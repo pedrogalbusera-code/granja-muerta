@@ -578,28 +578,89 @@ func _place(node: Control, r) -> void:
 ## Nombre de la carta con AUTO-REDUCCIÓN de fuente: baja el tamaño hasta que el
 ## texto (envuelto al ancho del banner) entra en la franja. Así los nombres largos
 ## ("Cuchillo afilado en la vereda") nunca se salen del pergamino ni se recortan.
-const NAME_SIZES := [12, 11, 10, 9, 8, 7]
+const NAME_SIZES := [12, 11, 10, 9, 8, 7, 6]
 
-func _set_card_name(i: int, text: String) -> void:
+func _set_card_name(i: int, text: String) -> bool:
 	var l: Label = _name_labels[i]
 	l.text = text
 	var box := l.size
 	if box.x <= 1.0 or box.y <= 1.0:
-		return
+		return false
 	var f := _label_font(l)
 	if f == null:
-		return
+		return false
+	# El área ÚTIL descuenta el contorno (outline_size): la tinta del contorno se
+	# extiende hacia afuera del glifo, así que si medimos a ras del rect el nombre
+	# entra "en el rect" pero el halo se derrama sobre el marco. Envolvemos y medimos
+	# contra (rect - contorno) para que glifo+contorno queden DENTRO del ribbon.
+	var pad := 2.0 * float(l.get_theme_constant("outline_size"))
+	var uw: float = maxf(4.0, box.x - pad)
+	var uh: float = maxf(4.0, box.y - pad)
 	for s in NAME_SIZES:
-		var m := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, box.x, s)
-		if m.y <= box.y and m.x <= box.x + 0.5:
+		var m := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, uw, s)
+		if m.y <= uh and m.x <= uw + 0.5:
 			l.add_theme_font_size_override("font_size", s)
-			return
+			return true
 	l.add_theme_font_size_override("font_size", NAME_SIZES[NAME_SIZES.size() - 1])
+	return false
 
 ## Fuente efectiva de un Label (con fallback del tema por si no hay override).
 func _label_font(l: Label) -> Font:
 	var f := l.get_theme_font("font")
 	return f if f != null else ThemeDB.fallback_font
+
+# --- GM_CARDTEST (Fase 20-c): verificación de que TODOS los nombres entran en su
+# banner. Usa el MISMO camino de render que la tienda real (_apply_frame + _set_card_name),
+# no una maqueta: armas en los 6 marcos de rango (el rango se rolea, el nombre debe
+# entrar en cualquiera), artefactos en su marco de rareza, reliquias en boss_relic. ---
+func debug_name_jobs() -> Array:
+	var jobs: Array = []
+	for w in GameData.weapons:
+		var nm := str(w.get("name", "?"))
+		for key in RANK_KEY:
+			jobs.append({ "name": nm, "key": str(key), "kind": "weapon" })
+	for a in GameData.artifacts:
+		jobs.append({ "name": str(a.get("name", "?")), "key": str(a.get("rarity", "common")), "kind": "artifact" })
+	for rk in GameData.boss_relics:
+		var rd = GameData.boss_relics[rk]
+		if typeof(rd) == TYPE_DICTIONARY:
+			jobs.append({ "name": str(rd.get("name", "?")), "key": "boss_relic", "kind": "relic" })
+	return jobs
+
+## Aplica marco+nombre REAL en el slot 0 y mide si el nombre cae dentro de su rect.
+func debug_check_name(key: String, name: String) -> Dictionary:
+	_apply_frame(0, key)
+	var fit := _set_card_name(0, name)
+	var l: Label = _name_labels[0]
+	var f := _label_font(l)
+	var s: int = l.get_theme_font_size("font_size")
+	var m := f.get_multiline_string_size(name, HORIZONTAL_ALIGNMENT_CENTER, l.size.x, s)
+	return { "fit": fit, "size": s, "rw": l.size.x, "rh": l.size.y, "mw": m.x, "mh": m.y }
+
+## Renderiza hasta MAX_SLOTS cartas (marco+nombre+cuerpo dummy) para la captura de fallas.
+func debug_render_page(page: Array) -> void:
+	for i in MAX_SLOTS:
+		var panel: Control = _slot_panels[i]
+		if i < page.size():
+			panel.visible = true
+			var job = page[i]
+			_papers[i].modulate = Color.WHITE
+			_apply_frame(i, str(job["key"]))
+			_style_card(i, str(job.get("kind", "artifact")), Color.WHITE, 0)
+			_set_card_name(i, str(job["name"]))
+			_icons[i].texture = ICON_PLACEHOLDER
+			_sub_labels[i].text = str(job["key"])
+			_sub_labels[i].visible = true
+			_desc_labels[i].text = ""
+			_desc_labels[i].visible = false
+			_buy_buttons[i].text = "Comprar"
+			_buy_buttons[i].disabled = false
+			_lock_buttons[i].button_pressed = false
+			_illness_marks[i].visible = false
+			_set_rank_corners(i, 0)
+		else:
+			panel.visible = false
+	visible = true
 
 ## Auto-reducción de la línea de stats para que entre en lo que queda del body
 ## (alto del body menos los botones y las líneas fijas). Evita el derrame en los

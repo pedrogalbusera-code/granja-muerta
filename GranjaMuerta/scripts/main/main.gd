@@ -27,6 +27,63 @@ func _ready() -> void:
 		_arm_autotest_watchdog()
 	if OS.has_environment("GM_SHOT"):
 		call_deferred("_screenshot_run")
+	if OS.has_environment("GM_CARDTEST"):
+		call_deferred("_run_card_test")
+
+## GM_CARDTEST (Fase 20-c): renderiza TODAS las cartas (armas x6 marcos de rango,
+## artefactos en su rareza, reliquias) por el camino REAL de la tienda y verifica que
+## cada nombre entre en su rect. Falla -> capturas de grilla (GM_CARDSHOT) + exit≠0.
+const CARDTEST_PAGE := 5
+func _run_card_test() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	world.visible = false
+	var jobs: Array = shop.debug_name_jobs()
+	var fails: Array = []
+	for job in jobs:
+		var r: Dictionary = shop.debug_check_name(str(job["key"]), str(job["name"]))
+		if not r["fit"]:
+			job["r"] = r
+			fails.append(job)
+	print("CARDTEST checked=%d fails=%d" % [jobs.size(), fails.size()])
+	# dedup por (name,key) y ordena por lo APRETADO que quedó (mh/rh) para el log/captura.
+	var uniq := {}
+	for job in jobs:
+		var r: Dictionary = shop.debug_check_name(str(job["key"]), str(job["name"]))
+		var sig := str(job["name"]) + "|" + str(job["key"])
+		if not uniq.has(sig):
+			job["r"] = r
+			job["tight"] = (r["mh"] / maxf(1.0, r["rh"]))
+			uniq[sig] = job
+	var ranked: Array = uniq.values()
+	ranked.sort_custom(func(a, b): return a["tight"] > b["tight"])
+	print("--- top 15 más apretadas (mh/rh) ---")
+	for j in ranked.slice(0, 15):
+		var r = j["r"]
+		print("  [%-10s] fit=%s size=%d rect=%dx%d meas=%dx%d tight=%.2f  \"%s\"" % [
+			j["key"], str(r["fit"]), int(r["size"]), int(r["rw"]), int(r["rh"]), int(r["mw"]), int(r["mh"]), j["tight"], j["name"]])
+	# Captura: las fallas si las hay, si no el PEOR CASO (nombre más largo) POR MARCO,
+	# así se ve un representante de cada plantilla sobre su ribbon.
+	var worst_per_key := {}
+	for j in uniq.values():
+		var k := str(j["key"])
+		if not worst_per_key.has(k) or str(j["name"]).length() > str(worst_per_key[k]["name"]).length():
+			worst_per_key[k] = j
+	var cap: Array = fails if fails.size() > 0 else worst_per_key.values()
+	if OS.has_environment("GM_CARDSHOT"):
+		var base: String = OS.get_environment("GM_CARDSHOT")
+		var page := 0
+		var idx := 0
+		while idx < cap.size():
+			shop.debug_render_page(cap.slice(idx, mini(idx + CARDTEST_PAGE, cap.size())))
+			for _f in 4:
+				await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s_%02d.png" % [base, page])
+			idx += CARDTEST_PAGE
+			page += 1
+		print("CARDTEST wrote %d pages" % page)
+	print("CARDTEST %s" % ("OK" if fails.size() == 0 else "FALLO"))
+	get_tree().quit(0 if fails.size() == 0 else 1)
 
 ## Watchdog del AUTOTEST (17.3): una run automática que no termina (jugador inmortal
 ## que nunca llega a ganar, o un cuelgue) mataba el proceso 2 horas. Tope duro: si en

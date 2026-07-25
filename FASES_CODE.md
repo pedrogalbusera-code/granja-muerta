@@ -18,6 +18,20 @@
 - Fase 15 (quitar el fondo crema de los sprites del MAPA, definitivo): COMPLETA (17/07). Solo el mapa. Arnés en verde + `capturas_fase15/`. Ver "REPORTE FASE 15" abajo. ESPERANDO APROBACIÓN DE LAU para seguir con personajes/enemigos/íconos.
 - Mini-fase 17.3 (más escalones de categorías + arreglo del arnés colgado): COMPLETA (18/07). Ver "REPORTE 17.3" abajo. Commits `3f8f201` (escalones) y `e9d5bcc` (arnés).
 
+## REPORTE FASE 20-c (nombres de carta rotos — auto-test de TODAS las cartas)
+
+**Reporte de Lau jugando**: pese al fix de la F18-b, nombres que se salían del banner o quedaban mal puestos. La F18-b "probó 5 nombres" y no alcanzó.
+
+**Herramienta nueva (lo que pidió Lau)** — `GM_CARDTEST` (`main.gd _run_card_test` + `shop.gd debug_*`): renderiza **las 487 cartas** por el camino REAL de la tienda (`_apply_frame` + `_set_card_name`, no una maqueta) — cada arma en los 6 marcos de rango (el rango se rolea), cada artefacto en su marco de rareza, cada reliquia en boss_relic — y verifica automáticamente que el nombre entre en su rect. Con `GM_CARDSHOT` saca grilla-captura (peor caso por marco / las fallas). Queda como **guarda de regresión**: si se agrega un nombre que no entra en algún banner, el test tira `FALLO` (exit≠0).
+
+**Causa raíz (por qué la F18-b no bastó)**: el chequeo "texto dentro del rect" pasaba, pero el **rect era más grande que el ribbon** del arte → el nombre entraba "en el rect" pero se derramaba sobre el marco/pergamino. Además el **contorno** (outline 3px) no se descontaba: el glifo entraba pero su halo se salía. La F18-b probó pocos nombres y ninguno destapó el gap.
+
+**Fixes**:
+1. **Rects `name` recalibrados a la BANDA PLANA ESCRIBIBLE de cada ribbon** (`data/card_layouts.json`), medidos con `tools/marco_grid.py` (montaje de los 10 marcos con grilla 0.05 → `capturas_fase20/marcos_grid.png`). Angostos a propósito: un nombre largo ENVUELVE dentro del ribbon en vez de correrse a las puntas/el marco.
+2. **`_set_card_name` descuenta el contorno** (área útil = rect − 2·outline) y **baja hasta 6px** (antes 7); envuelve y mide contra el área útil, así glifo+contorno quedan DENTRO del ribbon. Devuelve bool (entró / no entró) para el auto-test.
+
+**Verificación**: `GM_CARDTEST` = **0 fallas / 487** (armas×6 + 114 artefactos + 7 reliquias). Capturas del peor caso (nombre más largo) por cada uno de los 11 marcos: `capturas_fase20/cardkey_00..02.png` — todos sobre su banner, sin derrame. Camino REAL con datos reales (íconos/stats/precio): `shop_real_long.png` (los 5 nombres más largos en marcos ornados, `GM_SHOPMIX+GM_SHOPLONG`). SAVETEST OK. Los nombres larguísimos ("Cuchillo afilado en la vereda", 29 chars) rinden chicos (6px) pero LIMPIOS en el ribbon; achicarlos menos exigiría banners más grandes (cambio de arte, fuera de alcance).
+
 ## REPORTE FASE 20 (integración de 3 bloques de arte: reliquias, drops, vestimenta)
 
 **Qué se integró** (67 piezas nuevas, todas de `referencias/`):
@@ -580,7 +594,7 @@ SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: reemplazar los marcos de
 
 ## 📋 LISTA MAESTRA DE PENDIENTES (18/07 — en orden, UNA mini-fase por sesión)
 
-**19.A — ARTE: reliquias + drops + vestimenta** (Code bloqueado esperando esta respuesta — los archivos SÍ están): "reliquias jefe.jpg" (7, orden: jamón/silbato/cencerro/sombrero/velo/bujía/reloj → campo `icon`), "drops.jpeg" (6: moneda/gema/corazón/bolsita/semilla/medallón), "vestimenta A-I.jpg" (54 piezas, orden en PROMPTS_CANVA). Contact sheets + arnés.
+**19.A — ✅ COMPLETA (Fase 20, commits 66e9c13 / a64356d / 435919a)**: reliquias 7/7 con arte propio, drops 6/6 (moneda y gema como sprites en arena), vestimenta 0/57 → 54/57. Hoja F corregida por contenido (ids de clothing.json alineados a PERSONAJES.md/VESTIMENTA.md, stats intactas). AUTOTEST VICTORY, stderr 0 líneas. Deuda: 3 genéricas sin hoja fuente (gorra_vieja, campera_comun, pantalon_comun) + 19 art gaps conocidos.
 
 **19.B — NOMBRES DE CARTA ROTOS (reporte de Lau jugando)**: pese al fix de Fase 18-b, en el juego real hay nombres que se salen o quedan mal puestos. NO alcanza con probar 5 nombres: renderizar TODAS las cartas del juego (armas+artefactos+reliquias, cada una en su marco) en modo headless, chequeo automático de que el texto cae dentro de su rect, y una grilla-captura con las que fallen. Arreglar el layout/auto-shrink hasta que el chequeo dé 0 fallas.
 
