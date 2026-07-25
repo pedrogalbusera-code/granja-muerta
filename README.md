@@ -138,7 +138,6 @@ Todos los derechos reservados. El código está publicado para que se pueda leer
 **Pedro Galbusera** — Ituzaingó, Buenos Aires, Argentina
 
 - Mail: **pedrogalbusera@gmail.com**
-- WhatsApp: **+54 9 11 3945-9264**
 - GitHub: [@pedrogalbusera-code](https://github.com/pedrogalbusera-code)
 
 Estudiante de la Tecnicatura Universitaria en Programación (UTN Haedo). Abierto a proyectos, colaboraciones y charlas sobre dirigir IA en proyectos largos.

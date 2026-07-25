@@ -9,3 +9,6 @@ desktop.ini
 # Python cache
 GranjaMuerta/tools/__pycache__/
 __pycache__/
+
+# carpeta temporal de locks
+_to_delete_locks/
