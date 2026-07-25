@@ -160,12 +160,14 @@ ICON_SHEETS = {
     "vestimenta E.jpg": {"prefix": "vestimenta", "boxes": _grid6(
         ["hippie_vincha", "hippie_poncho", "hippie_sandalias",
          "abuelo_boina", "abuelo_chaleco", "abuelo_pantuflas"])},
-    # F: el arte (apron/glove/boots, headwrap/shawl/skirt) NO calza 1:1 con los
-    # nombres de clothing.json. Mapeo por SLOT (cabeza/cuerpo/pies), las 2 sobras
-    # (cofia<-guante, bruja botas<-pollera) van A CONFIRMAR por Lau.
+    # F: mapeo por CONTENIDO, alineado a VESTIMENTA.md/PERSONAJES.md (los ids viejos
+    # 'cofia'/'sombrero'/'capa'/'botas de bruja' eran invenciones de datos que
+    # contradecían el diseño; se corrigieron en clothing.json). Carnicero = delantal
+    # manchado / guante de malla / botas blancas; Bruja = pañuelo con cintas / chal de
+    # amuletos / faldas oscuras. El arte de la hoja calza 1:1 con estos nombres.
     "vestimenta F.jpg": {"prefix": "vestimenta", "boxes": _grid6(
-        ["carnicero_delantal", "carnicero_cofia", "carnicero_botas",
-         "bruja_sombrero", "bruja_capa", "bruja_botas"])},
+        ["carnicero_delantal", "carnicero_guante", "carnicero_botas",
+         "bruja_panuelo", "bruja_chal", "bruja_faldas"])},
     "vestimenta G.jpg": {"prefix": "vestimenta", "boxes": _grid6(
         ["turro_gorra", "turro_campera", "turro_pantalon",
          "basurero_gorra", "basurero_mono", "basurero_guantes"])},
@@ -176,9 +178,8 @@ ICON_SHEETS = {
         ["colectivero_gorra", "colectivero_camisa", "colectivero_pantalon",
          "gorro_comun", "remera_comun", "zapatillas_comunes"])},
 }
-# OJO F: carnicero piezas 1 y 2 van en orden [delantal, cofia] (no [cofia, delantal])
-# porque la caja C1 es el APRON (=delantal) y la C2 el GUANTE (que cae en cofia).
-# Ver comentario arriba.
+# Hoja F: C1=apron->delantal, C2=guante de malla->guante, C3=botas->botas;
+# C1r2=pañuelo->panuelo, C2r2=chal->chal, C3r2=faldas->faldas. Todo el arte honesto.
 
 # ---- HOJAS DE ARMAS ----
 # El recorte de armas por GRILLA/CAJAS de la Fase 10 se RETIRÓ en la Fase 11:

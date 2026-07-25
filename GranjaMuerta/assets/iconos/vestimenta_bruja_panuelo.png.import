@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bi3ltanr0d31u"
-path="res://.godot/imported/vestimenta_bruja_botas.png-314dfd31cb53999f76f4159e45abdd65.ctex"
+uid="uid://dqxs5jkhi7mkf"
+path="res://.godot/imported/vestimenta_bruja_panuelo.png-75d3d892b83ace3d8b61bcbd99e8a0e4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/iconos/vestimenta_bruja_botas.png"
-dest_files=["res://.godot/imported/vestimenta_bruja_botas.png-314dfd31cb53999f76f4159e45abdd65.ctex"]
+source_file="res://assets/iconos/vestimenta_bruja_panuelo.png"
+dest_files=["res://.godot/imported/vestimenta_bruja_panuelo.png-75d3d892b83ace3d8b61bcbd99e8a0e4.ctex"]
 
 [params]
 

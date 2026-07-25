@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b1w1fq6fdueww"
-path="res://.godot/imported/vestimenta_bruja_capa.png-0b1c58b471317f6175361f1815482487.ctex"
+uid="uid://b6nyxdffqifcl"
+path="res://.godot/imported/vestimenta_carnicero_guante.png-be505e6ca50f79d301b6dde0d1db3ab7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/iconos/vestimenta_bruja_capa.png"
-dest_files=["res://.godot/imported/vestimenta_bruja_capa.png-0b1c58b471317f6175361f1815482487.ctex"]
+source_file="res://assets/iconos/vestimenta_carnicero_guante.png"
+dest_files=["res://.godot/imported/vestimenta_carnicero_guante.png-be505e6ca50f79d301b6dde0d1db3ab7.ctex"]
 
 [params]
 

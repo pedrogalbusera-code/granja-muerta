@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b12c4qrljacpv"
-path="res://.godot/imported/vestimenta_carnicero_cofia.png-81eb6273156eb7ecf1225e784ba96138.ctex"
+uid="uid://b0e76teh3v8e5"
+path="res://.godot/imported/vestimenta_bruja_chal.png-8f57021acb5f33b2887bdf7eb581dc14.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/iconos/vestimenta_carnicero_cofia.png"
-dest_files=["res://.godot/imported/vestimenta_carnicero_cofia.png-81eb6273156eb7ecf1225e784ba96138.ctex"]
+source_file="res://assets/iconos/vestimenta_bruja_chal.png"
+dest_files=["res://.godot/imported/vestimenta_bruja_chal.png-8f57021acb5f33b2887bdf7eb581dc14.ctex"]
 
 [params]
 

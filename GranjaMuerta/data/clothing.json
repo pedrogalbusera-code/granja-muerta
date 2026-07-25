@@ -65,13 +65,13 @@
   { "id": "abuelo_chaleco", "name": "Chaleco de lana", "slot": "torso", "set": "abuelo", "stats": { "armor": 4 }, "categories": ["ANTIGUO", "PESADO"], "rarity": "common", "price": 0 },
   { "id": "abuelo_pantuflas", "name": "Pantuflas", "slot": "legs", "set": "abuelo", "stats": { "health_regen": 0.8 }, "categories": ["ANTIGUO", "PESADO"], "rarity": "common", "price": 0 },
 
-  { "id": "carnicero_cofia", "name": "Cofia", "slot": "head", "set": "carnicero", "stats": { "melee_damage": 4 }, "categories": ["PESADO", "PRECISO"], "rarity": "common", "price": 0 },
-  { "id": "carnicero_delantal", "name": "Delantal manchado", "slot": "torso", "set": "carnicero", "stats": { "armor": 4 }, "categories": ["PESADO", "PRECISO"], "rarity": "common", "price": 0 },
+  { "id": "carnicero_delantal", "name": "Delantal manchado", "slot": "head", "set": "carnicero", "stats": { "melee_damage": 4 }, "categories": ["PESADO", "PRECISO"], "rarity": "common", "price": 0 },
+  { "id": "carnicero_guante", "name": "Guante de malla", "slot": "torso", "set": "carnicero", "stats": { "armor": 4 }, "categories": ["PESADO", "PRECISO"], "rarity": "common", "price": 0 },
   { "id": "carnicero_botas", "name": "Botas blancas", "slot": "legs", "set": "carnicero", "stats": { "life_steal": 3 }, "categories": ["PESADO", "PRECISO"], "rarity": "common", "price": 0 },
 
-  { "id": "bruja_sombrero", "name": "Sombrero de bruja", "slot": "head", "set": "bruja", "stats": { "luck": 6 }, "categories": ["FORTUNA", "CIENCIA"], "rarity": "common", "price": 0 },
-  { "id": "bruja_capa", "name": "Capa estrellada", "slot": "torso", "set": "bruja", "stats": { "elemental_damage": 4 }, "categories": ["FORTUNA", "CIENCIA"], "rarity": "common", "price": 0 },
-  { "id": "bruja_botas", "name": "Botas puntiagudas", "slot": "legs", "set": "bruja", "stats": { "move_speed": 4 }, "categories": ["FORTUNA", "CIENCIA"], "rarity": "common", "price": 0 },
+  { "id": "bruja_panuelo", "name": "Pañuelo con cintas", "slot": "head", "set": "bruja", "stats": { "luck": 6 }, "categories": ["FORTUNA", "CIENCIA"], "rarity": "common", "price": 0 },
+  { "id": "bruja_chal", "name": "Chal de amuletos", "slot": "torso", "set": "bruja", "stats": { "elemental_damage": 4 }, "categories": ["FORTUNA", "CIENCIA"], "rarity": "common", "price": 0 },
+  { "id": "bruja_faldas", "name": "Faldas oscuras", "slot": "legs", "set": "bruja", "stats": { "move_speed": 4 }, "categories": ["FORTUNA", "CIENCIA"], "rarity": "common", "price": 0 },
 
   { "id": "basurero_gorra", "name": "Gorra municipal", "slot": "head", "set": "basurero", "stats": { "luck": 5 }, "categories": ["CHATARRA"], "rarity": "common", "price": 16 },
   { "id": "basurero_mono", "name": "Mono naranja", "slot": "torso", "set": "basurero", "stats": { "max_hp": 12 }, "categories": ["CHATARRA"], "rarity": "common", "price": 16 },

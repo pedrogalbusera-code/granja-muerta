@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bx0fpg6n5mq4h"
-path="res://.godot/imported/vestimenta_bruja_sombrero.png-28d6767065d7a20e86ba37efe1a6b027.ctex"
+uid="uid://bf67vqmoifywr"
+path="res://.godot/imported/vestimenta_bruja_faldas.png-2b6bc01b7e9eeeeda8fc3f05332775ec.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/iconos/vestimenta_bruja_sombrero.png"
-dest_files=["res://.godot/imported/vestimenta_bruja_sombrero.png-28d6767065d7a20e86ba37efe1a6b027.ctex"]
+source_file="res://assets/iconos/vestimenta_bruja_faldas.png"
+dest_files=["res://.godot/imported/vestimenta_bruja_faldas.png-2b6bc01b7e9eeeeda8fc3f05332775ec.ctex"]
 
 [params]
 
