@@ -96,6 +96,7 @@ func _do_pending() -> void:
 
 func _add_title(parent: Control, text: String) -> void:
 	var l := Label.new()
+	Fonts.as_display(l)   # PAUSA / OPCIONES: títulos de menú → display rústica
 	l.text = text
 	l.add_theme_font_size_override("font_size", 30)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -419,6 +419,7 @@ func _build_slots() -> void:
 		# NOMBRE: va sobre el banner del marco (sin fondo propio: el banner ya está
 		# dibujado). Tinta oscura + halo claro para leerse sobre el pergamino.
 		var name_l := Label.new()
+		Fonts.as_smallcaps(name_l)   # versalitas Alegreya SC: compactas, ayudan al desborde
 		name_l.add_theme_font_size_override("font_size", 11)
 		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -480,6 +481,7 @@ func _build_slots() -> void:
 		v.add_child(sub_l)
 
 		var desc_l := Label.new()
+		Fonts.as_body(desc_l)   # descripción/stats: serif Alegreya de lectura
 		desc_l.add_theme_font_size_override("font_size", 10)
 		desc_l.add_theme_color_override("font_color", INK_SOFT)
 		desc_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

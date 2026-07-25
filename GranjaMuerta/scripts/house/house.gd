@@ -24,6 +24,7 @@ var selected_diff: int = 1
 @onready var overlay: Control = $Overlay
 
 func _ready() -> void:
+	Fonts.as_display($Title)   # "LA GRANJA": el título del juego → display rústica
 	selected_char = str(SaveManager.data.get("selected_character", "granjero"))
 	selected_diff = int(SaveManager.data.get("selected_difficulty", 1))
 	if not SaveManager.is_character_unlocked(selected_char):
@@ -46,7 +47,11 @@ func _ready() -> void:
 	# (arena._ready los dispara), pero nada navegaba House→Main para ellos → el juego
 	# se quedaba clavado en la pantalla de la casa para siempre (el "cuelgue de 2 horas").
 	# Ahora se auto-arrancan como el AUTOTEST: entran directo a la arena con los defaults.
-	elif OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_FPSTEST"):
+	elif OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_FPSTEST") or OS.has_environment("GM_CARDTEST") or OS.has_environment("GM_SHOT"):
+		# GM_CARDTEST y los captures GM_SHOT (arena/tienda/build/fin) corren DENTRO de Main
+		# (main.gd), igual que los tests de arena: la casa navega sola a Main con una run ya
+		# inicializada (GameState.player válido). Bootear Main.tscn suelto deja la run a medio
+		# armar y _screenshot_run se cuelga esperando al jugador.
 		overlay.visible = false
 		call_deferred("_on_play")
 	# GM_CODEX (Fase 11): abre la COLECCIÓN y guarda una captura de las fichas.
@@ -429,6 +434,7 @@ func _collection_card(cat: String, d: Dictionary) -> Control:
 	v.add_child(img)
 
 	var name_l := Label.new()
+	Fonts.as_smallcaps(name_l)   # nombre de la ficha de colección → versalitas (compactas)
 	name_l.add_theme_font_size_override("font_size", 12)
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

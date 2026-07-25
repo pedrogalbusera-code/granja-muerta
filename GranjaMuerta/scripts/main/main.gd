@@ -103,6 +103,21 @@ func _arm_autotest_watchdog() -> void:
 ## Deja spawnear la horda, tira unos drops para el "resplandor" y guarda un PNG.
 func _screenshot_run() -> void:
 	await get_tree().create_timer(2.0).timeout
+	# GM_ENDSHOT (mini-fase tipografía): captura la pantalla de fin con la display nueva.
+	# GM_ENDSHOT=dead -> derrota (MORISTE); cualquier otro valor -> VICTORIA.
+	if OS.has_environment("GM_ENDSHOT"):
+		GameState.current_wave = GameState.total_waves
+		GameState.kills = 8500
+		GameState.total_gold_earned = 10200
+		GameState.level = 17
+		end_screen.show_summary(OS.get_environment("GM_ENDSHOT") != "dead")
+		await get_tree().create_timer(0.4).timeout
+		for _i in 3:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_SHOT"))
+		print("SHOT endscreen saved")
+		get_tree().quit()
+		return
 	# GM_BOSSSHOT (Fase 20-d): spawnea un jefe cerca del jugador y captura el sprite.
 	# GM_BOSSSHOT = id del jefe (chancho por defecto).
 	if OS.has_environment("GM_BOSSSHOT") and GameState.player != null and GameState.world != null:

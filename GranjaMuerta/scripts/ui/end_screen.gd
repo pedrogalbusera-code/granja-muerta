@@ -8,6 +8,8 @@ extends CanvasLayer
 @onready var house_button: Button = $Root/Panel/VBox/Buttons/HouseButton
 
 func _ready() -> void:
+	Fonts.as_display(title_label)   # ¡VICTORIA! / MORISTE → display rústica
+	Fonts.ink_outline(title_label, 5)
 	restart_button.pressed.connect(_restart)
 	house_button.pressed.connect(_to_house)
 	visible = false

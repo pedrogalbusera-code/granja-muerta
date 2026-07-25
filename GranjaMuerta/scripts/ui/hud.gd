@@ -44,6 +44,12 @@ func _ready() -> void:
 	_build_pickup_popup()
 	EventBus.wave_started.connect(func(_n, _t): _reset_fps())
 	EventBus.wave_ended.connect(_log_fps)
+	# Títulos sobre el mundo (nombre de jefe + banner central) → display rústica, con
+	# contorno de tinta para leerse sobre la arena. El banner reusa un solo Label para
+	# RONDA/tier/eventos: la fuente se decide por llamada en _show_message.
+	Fonts.as_display(boss_name)
+	Fonts.ink_outline(boss_name, 4)
+	Fonts.ink_outline(message, 5)
 	message.visible = false
 	boss_name.visible = false
 	boss_bar_bg.visible = false
@@ -116,7 +122,8 @@ func _on_boss_died() -> void:
 
 func _on_wave_started(index: int, total: int) -> void:
 	wave_label.text = "Ronda  %d / %d" % [index, total]
-	_show_message("RONDA %d" % index, Color.WHITE, false)
+	# "RONDA X" es un TÍTULO → display rústica. El tier/evento siguen en Sans (más texto).
+	_show_message("RONDA %d" % index, Color.WHITE, false, MSG_DURATION, Fonts.display)
 
 const PICKUP_W := 360.0            # ancho fijo: el texto envuelve, no se estira ni tapa el centro
 const PICKUP_EMBLEM := 128.0       # ícono/emblema grande (cuadro FIJO, ver _pickup_icon)
@@ -154,8 +161,9 @@ func _build_pickup_popup() -> void:
 
 	# Nombre (color de rareza/rango, con contorno para despegarlo del combate).
 	_pickup_name = _mk_label(19, Color.WHITE)
+	Fonts.as_smallcaps(_pickup_name)   # versalitas: mismo rol que el nombre en la carta
 	_pickup_name.add_theme_constant_override("outline_size", 4)
-	_pickup_name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_pickup_name.add_theme_color_override("font_outline_color", Fonts.INK_OUTLINE)
 	vb.add_child(_pickup_name)
 
 	# Imagen grande: ícono real si existe; si no, un emblema tintado (rombo, como el drop).
@@ -189,6 +197,7 @@ func _build_pickup_popup() -> void:
 	_pickup_cost = _mk_label(14, Color(1.0, 0.62, 0.55))
 	vb.add_child(_pickup_cost)
 	_pickup_flavor = _mk_label(12, Color(0.66, 0.7, 0.8))
+	Fonts.as_body_italic(_pickup_flavor)   # humor/flavor: itálica del serif de lectura
 	vb.add_child(_pickup_flavor)
 
 	$Root.add_child(_pickup_popup)
@@ -249,7 +258,13 @@ func _on_pickup_notice(card: Dictionary) -> void:
 	tw.tween_property(_pickup_popup, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(func(): _pickup_popup.visible = false)
 
-func _show_message(text: String, color: Color, persistent: bool, duration: float = MSG_DURATION) -> void:
+func _show_message(text: String, color: Color, persistent: bool, duration: float = MSG_DURATION, font: Font = null) -> void:
+	# La fuente se decide por llamada: los títulos (RONDA) pasan Fonts.display; el resto
+	# (tier/evento, más largos) van en la default Sans. Reseteamos si no se pide una.
+	if font != null:
+		message.add_theme_font_override("font", font)
+	else:
+		message.remove_theme_font_override("font")
 	message.text = text
 	message.modulate = color
 	message.visible = true

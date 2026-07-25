@@ -7,6 +7,11 @@ var _age: float = 0.0
 
 @onready var label: Label = $Label
 
+func _ready() -> void:
+	# Números de daño: Alegreya Sans Bold + contorno de tinta grueso (se leen sobre
+	# cualquier fondo — piso dorado de día, negro de noche). Coherente con el entintado.
+	Fonts.as_damage(label, 5)
+
 func setup(amount: float, is_crit: bool) -> void:
 	label.text = str(int(round(amount)))
 	if is_crit:

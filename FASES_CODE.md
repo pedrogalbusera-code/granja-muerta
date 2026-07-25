@@ -6,6 +6,34 @@
 - PENDIENTE INMEDIATO: playtest grande de Lau con todo lo nuevo.
 - DESPUÉS (a elección de Lau): Etapa C fondo blanco (13 hojas de personajes + piloto de animación del Granjero — arte ya generado), mini-fase tipografía (cuando Lau elija fuentes), diseño del arte de LA CASA (sesión de diseño con Claude), MODO INFINITO (diseño fino pendiente), polish final (mesa de truco animada, música, build).
 - GAP DE ARTE REAL (F20-d, `python tools/art_coverage.py`): solo **6 ids** sin arte, TODOS sin hoja fuente (nada descargado): cuernos, fusil_asalto (armas), cerveza (Canva nunca subida), gorra_vieja/campera_comun/pantalon_comun (genéricas). TODO lo demás integrado: reliquias 7/7, drops 6/6, vestimenta 54/57, **items argentinos 16/16**, **jefes 7/7**, enemigos 12/12. "Descargado = en el juego" ✔ (0 hojas sin integrar).
+- **COMPLETO (25/07/2026): mini-fase TIPOGRAFÍA** — identidad tipográfica centralizada, adiós a la fuente default de Godot. Ver "REPORTE MINI-FASE TIPOGRAFÍA" abajo.
+
+## REPORTE MINI-FASE TIPOGRAFÍA (identidad tipográfica centralizada)
+
+**Problema**: el juego usaba la fuente default de Godot en TODOS lados (nada de `default_font` ni theme registrado — solo `add_theme_font_size_override` sueltos) y se notaba.
+
+**Fuentes descargadas** (`GranjaMuerta/assets/fonts/`, con licencia por familia; libres/comerciales): superfamilia **Alegreya** de Google Fonts (Alegreya variable regular/bold + itálica variable, **Alegreya SC** regular/bold versalitas, **Alegreya Sans** regular/bold) — todas OFL. Displays rústicas: **Rye** (OFL) y **Smokum** (Apache-2.0, también libre/comercial — está bajo `apache/` en el repo de Google, no `ofl/`). Cada `.ttf` con su `OFL-*.txt`/`LICENSE-*.txt` al lado, para publicar.
+
+**Verificación de idioma (obligatoria)** — `tools/font_glyphcheck.py` (lee el cmap de cada TTF con fontTools): las **8 fuentes** soportan el castellano rioplatense completo — tildes min/MAY (á é í ó ú Á É Í Ó Ú), diéresis, **ñ/Ñ** y apertura **¿ ¡**. **Ninguna display se descartó**: Rye y Smokum traen todo (probado con "¿ÑOQUIS? ¡SÍ!" en la comparativa). Corre offline; queda como guarda si se agrega una fuente sin glifos.
+
+**Comparativa de displays** (`capturas_tipografia/display_compare.png`, títulos reales del juego con acentos): **recomendada = Rye**. Es western/rústica pero LEGIBLE en palabras largas (VICTORIA, nombres de jefe) y sus glifos acentuados/¿¡ salen limpios; Smokum es más pesada/circense y se empasta en textos de varias letras (su `?` sale débil). Elegida en `Fonts.DISPLAY_FILE` (**una línea** para cambiarla a Smokum si Lau prefiere).
+
+**Sistema centralizado** — autoload nuevo `scripts/autoload/Fonts.gd` (registrado primero en `project.godot` para que el theme aplique antes de la escena). UN solo lugar decide el rol de cada fuente. Construye un `Theme` en código y lo aplica a la **Window raíz** (`get_tree().root.theme`), que persiste entre cambios de escena (casa/arena/tienda/overlays) — nada de fuentes hardcodeadas por escena. Roles:
+  - **Alegreya Sans = DEFAULT** del theme → cubre HUD, botones, stats, números y todo texto sin rol (lo más legible en chico). También `TooltipLabel` (tooltips nativos de las fichas) y `RichTextLabel` (panel Tab, detalle de tienda) se setean en el theme.
+  - **Alegreya SC (versalitas)** → nombres de items/armas: carta de tienda (`shop.gd` `name_l`), ficha de colección (`house.gd` `_collection_card`), nombre de la tarjeta de pickup (`hud.gd`). Compactas: ayudan al desborde.
+  - **Alegreya serif** → descripciones (carta `desc_l`), y por theme el códice/tooltips/panel Tab. **Itálica** → humor/flavor (flavor del pickup).
+  - **Alegreya Sans Bold + contorno de tinta** → números de daño flotantes (`damage_number.gd` `_ready` → `Fonts.as_damage`).
+  - **Rye (display)** → títulos: "LA GRANJA" (`house.gd`), "RONDA X" (`hud.gd` banner, fuente por-llamada en `_show_message`), ¡VICTORIA!/MORISTE (`end_screen.gd`), nombre de jefe (`hud.gd` `boss_name`), títulos de menú de pausa.
+
+**Contorno de tinta** (coherente con el entintado del arte, Fase 13): `Fonts.INK_OUTLINE` (#171210) en todo texto sobre el mundo — números de daño, banner central, nombre de jefe, nombre de la tarjeta de pickup, títulos de fin. Se leen sobre cualquier fondo (piso dorado de día, negro de noche — verificado en la captura de arena dif 3).
+
+**Re-verificación de layout de cartas (Fase 19.B con fuentes nuevas)** — `GM_CARDTEST` = **0 fallas / 487** con Alegreya SC. Mejor que antes: los peores casos ("Espada larga", "Lanza nórdica") entran al tamaño **máximo (12px)** con holgura (tight 0.72) en vez de auto-reducir a 6px — las versalitas ocupan menos que las mayúsculas, así que el auto-shrink de `_set_card_name` casi no actúa. Sin reajustes de rects/tamaños necesarios. Legibilidad en chico verificada: fichas de colección 132×128 (nombres SC limpios a 12px, "GUADAÑA"/"CAÑON TESLA" con ñ sin empastarse) y panel Tab (serif con miniaturas).
+
+**Fixes de arnés de captura descubiertos**:
+  1. `GM_CARDTEST` **no tenía branch en `house.gd`** → la casa nunca navegaba a Main y el test se colgaba (por eso F20-c debió correrse por otra vía). Agregado a la navegación (junto con `GM_SHOT`) → ahora corre headless por `run_test.ps1`.
+  2. Los captures `GM_SHOT` necesitan **render real**: en `--headless` no hay frame y `frame_post_draw`/`get_texture` cuelgan. `tools/capture.ps1` los corre **en ventana** (sin `--headless`), como notaba la Fase 9. Modo nuevo `GM_ENDSHOT` (captura de la pantalla de fin con la display).
+
+**Verificación**: `GM_CARDTEST` 0/487 · SAVETEST/ENEMYTEST/WEAPONTEST/BOSSTEST **OK** · **AUTOTEST VICTORY oleada 20** (la tipografía no toca el gameplay). Capturas en `capturas_tipografia/`: `display_compare.png` (Rye vs Smokum), `type_system.png` (los 5 roles), `tienda_mix.png`/`tienda_largos.png` (versalitas en los banners, serif en desc, Sans en HUD), `arena_danio.png` (números de daño entintados), `codex.png` (fichas 132×128 legibles), `victoria.png` (¡VICTORIA! en Rye), `tab_build.png` (panel serif). Herramientas nuevas: `tools/font_glyphcheck.py`, `tools/type_specimen.py`, `tools/capture.ps1`.
 
 ## Estado histórico (15/07/2026)
 
@@ -655,6 +683,16 @@ SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: reemplazar los marcos de
 > 5. **Re-verificá el layout de cartas**: cambiar de fuente altera las métricas de texto → volvé a correr el chequeo de "todos los nombres entran en su rect" de la fase 19.B con las fuentes nuevas, y reajustá tamaños/auto-shrink si hace falta.
 > 6. **Legibilidad en chico**: verificá tooltips, fichas de colección (132×128) y el panel Tab — si alguna fuente se empasta en tamaño mini, usá Alegreya Sans ahí.
 > 7. Al terminar: capturas de tienda, arena con números de daño, códice y pantalla de victoria con la tipografía nueva + la comparativa de displays + arnés + SAVETEST.
+
+**19.F — ARTE DE LOS 7 JEFES (fase corta, una sola misión)**
+> SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: los 7 jefes siguen siendo cuerpos redondeados con contorno; su arte YA está en `referencias/`. Integralo. git commit "pre-jefes" primero.
+>
+> 1. **Archivos y mapeo** (cada jefe es UNA imagen, no una hoja): `chancho boss.jpeg` → El Chancho (r8) · `boss capataz.jpg` → El Capataz (r8) · `boss vaca_gigante.jpg` → La Vaca Gigante (r14) · `boss espantapajaros.jpg` → El Espantapájaros Viviente (r14) · `boss novia.jpg` → La Novia del Silo (r14) · `boss cosechadora.jpg` → La Cosechadora Maldita (r20) · `boss patron.jpg` → El Patrón (r20). Recorte con el pipeline ganador (flood-fill + bolsillos internos + decontaminación).
+> 2. **Escala e imposición**: cada jefe se escala a su tamaño de colisión actual, pero tienen que VERSE grandes y amenazantes al lado de un zombie común — si el sprite queda chico para su hitbox, agrandá el sprite (no el hitbox) y reportalo. Sombra de contacto proporcional al tamaño.
+> 3. **Animación**: reusá el bamboleo procedural existente, más lento y pesado que el de los zombies (son moles). NO hace falta arte de poses.
+> 4. **Legibilidad**: verificá en dif 6 (noche) que el jefe se distinga del fondo y que sus telegraphs de ataque sigan leyéndose sobre el sprite nuevo (el aviso previo no puede quedar tapado por el arte).
+> 5. **Códice**: cada jefe con su imagen en su ficha de colección.
+> 6. Al terminar: contact sheet de los 7 sobre fondo oscuro + capturas in-game de al menos 3 jefes distintos en combate (uno por slot de ronda: 8, 14 y 20) + arnés (BOSSTEST incluido) + SAVETEST.
 
 **Cola después (ya diseñadas, en este orden sugerido):**
 - Turro rediseñado (Lau genera `turro_poses.png` nuevo — prompt entregado) + regenerar conjunto Turro de vestimenta G para que matchee.
