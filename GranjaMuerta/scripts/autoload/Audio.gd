@@ -491,7 +491,7 @@ func _run_audiotest() -> void:
 	_chk(st["enabled"], "audio deshabilitado")
 	_chk(st["pool"] == int(_rules.get("voices_total", 24)), "pool != voices_total (%s)" % st["pool"])
 	_chk(st["families"] == 14, "familias != 14 (%s)" % st["families"])
-	_chk(st["families_with_files"] == 3, "familias con samples != 3 (Etapa1) (%s)" % st["families_with_files"])
+	_chk(st["families_with_files"] == 14, "familias con samples != 14 (todas pobladas) (%s)" % st["families_with_files"])
 	_chk(st["events"] >= 9, "eventos < 9 (%s)" % st["events"])
 
 	# 2) Todos los .ogg de la Etapa 1 cargan (event pools + 3 familias pobladas).
@@ -544,9 +544,11 @@ func _run_audiotest() -> void:
 	add_child(stub)
 	stub.global_position = Vector2.ZERO
 	_player_ref = stub
+	# full_px=720 => TODO lo visible (incluida la esquina ~734px) suena a 0 dB.
 	_chk(absf(_distance_db(Vector2(100, 0))) < 0.01, "cerca deberia ser 0 dB")
-	_chk(_distance_db(Vector2(2000, 0)) <= float(_rules.get("distance", {}).get("min_db", -20.0)) + 0.5, "lejos deberia atenuar al minimo")
-	_chk(_distance_db(Vector2(700, 0)) < 0.0, "distancia media deberia atenuar algo")
+	_chk(absf(_distance_db(Vector2(700, 0))) < 0.01, "dentro del radio visible deberia ser 0 dB")
+	_chk(_distance_db(Vector2(2000, 0)) <= float(_rules.get("distance", {}).get("min_db", -20.0)) + 0.5, "lejos (fuera de pantalla) deberia atenuar al piso")
+	_chk(_distance_db(Vector2(1100, 0)) < 0.0, "fuera de pantalla deberia atenuar algo (suave)")
 	stub.queue_free()
 	_player_ref = null
 
@@ -555,9 +557,9 @@ func _run_audiotest() -> void:
 	_chk(_resolve_family({"behavior": "shoot_cone"}) == "escopeta", "fallback por behavior fallo")
 	_chk(_resolve_family({}) == "", "sin sfx ni behavior deberia dar ''")
 
-	# 9) Familia sin samples (Etapa 2) -> silenciosa, no crashea.
-	play_weapon({"id": "x", "sfx": "escopeta", "behavior": "shoot_cone", "damage": 10}, Vector2.ZERO)
-	_chk(true, "play_weapon de familia vacia no deberia crashear")
+	# 9) Familia inexistente -> silenciosa, no crashea (red de seguridad).
+	play_weapon({"id": "x", "sfx": "no_existe", "behavior": "?", "damage": 10}, Vector2.ZERO)
+	_chk(true, "play_weapon de familia inexistente no deberia crashear")
 
 	# 10) Límite de voces por categoría (best-effort; depende de playing bajo dummy driver).
 	var probe: AudioStreamPlayer = _pool[0]

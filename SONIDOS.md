@@ -112,3 +112,19 @@ Ambiente (loops suaves): viento de campo, grillos de noche, crepitar de chimenea
 **Etapa 1 (la que más se nota)**: los 10 sonidos que suenan todo el tiempo — disparo del arma inicial, melee ligero, muerte de zombie, recibir daño, moneda, XP, subir de nivel, comprar, empezar ronda, morir. Con eso el juego ya "suena".
 **Etapa 2**: el resto de familias de armas + enemigos especiales + tienda completa.
 **Etapa 3**: jefes con sonido propio, ambiente, y música (aparte — ver recordatorio de música).
+
+## ACTUALIZACIÓN — fix de CALIDAD y DISTANCIA (fase 19.G-fix)
+
+El primer pase funcionaba pero sonaba mal y la atenuación estaba mal calibrada. Cambios:
+
+**1. Distancia (bug de jugabilidad).** Las **armas del jugador ya no se atenúan** por distancia — suenan SIEMPRE a volumen pleno (son tus armas, no dependen de dónde esté el enemigo). Los **pops de muerte e impactos** ahora se oyen en **todo el radio visible de la cámara**: con viewport 1280×720 y zoom 1, el jugador ve ~640px a los lados (esquina ~734px), así que `full_px` pasó de **280 → 720** (todo lo visible = 0 dB) y la caída fuera de pantalla es SUAVE hasta un piso de **−9 dB** (antes −20) en `silent_px` = 1600. El gate de impactos, que estaba en `full_px*0.6 = 168px` (sólo si el zombie estaba pegado), ahora es `silent_px` → todo impacto en pantalla suena.
+
+**2. Síntesis por capas.** Se reescribió `make_sfx.py`: cada sonido se arma con **ataque (transiente/crack) + cuerpo (banda propia) + aire/cola**, envolventes de ataque suave (medio coseno, no escalón), saturación suave y variación de "material" entre variantes. Se acabó el tono hueco ("picar en Minecraft").
+
+**3. Las 14 familias de armas están pobladas** (antes sólo 3 → 11 armas iniciales quedaban MUDAS). Carácter distinto por familia: pistola seca, escopeta con más grave + boom, subfusil chico y rápido, rifle de cerrojo con su tick metálico, francotirador con cola/eco, explosivo con debris, energía sintética, etc. — cada una en su banda de frecuencia (slotting anti-barro).
+
+**4. Moneda y XP**: ataque suavizado (menos áspero) + brillo de campanita agradable, con un lowpass que recorta el filo.
+
+**5. Bug del level-up**: el menú de subida de nivel hace `get_tree().paused = true`; el autoload `Audio` corría en `PROCESS_MODE_INHERIT` y se **congelaba al pausar**, cortando el sonido a media reproducción. Fix: `Audio` ahora corre en `PROCESS_MODE_ALWAYS` (sigue sonando con el árbol pausado).
+
+Evidencia: hoja de contacto (`tools/audio_sheet.py`) + render offline de una ronda (`tools/audio_demo.py`) para escuchar el conjunto sin abrir el juego. Test: `GM_AUDIOTEST` (28 asserts).

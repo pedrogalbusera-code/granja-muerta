@@ -18,11 +18,24 @@ SR = 44100
 
 ORDER = [  # (carpeta/archivo sin ext, etiqueta)
     ("enemigos/muerte_1", "muerte 1"), ("enemigos/muerte_2", "muerte 2"),
-    ("enemigos/muerte_3", "muerte 3"), ("enemigos/muerte_4", "muerte 4"),
-    ("enemigos/muerte_gorda", "muerte GORDA"),
-    ("enemigos/impacto_1", "impacto 1"), ("enemigos/impacto_2", "impacto 2"),
+    ("enemigos/muerte_3", "muerte 3"), ("enemigos/muerte_gorda", "muerte GORDA"),
+    ("enemigos/impacto_1", "impacto"),
+    # --- las 14 familias de armas (una variante c/u) ---
+    ("armas/pistola_a", "pistola (seca)"),
     ("armas/rifle_semiauto_a", "rifle semiauto"),
-    ("armas/melee_ligero_a", "melee ligero"), ("armas/melee_pesado_a", "melee pesado"),
+    ("armas/rifle_cerrojo_a", "rifle cerrojo"),
+    ("armas/subfusil_a", "subfusil (chico)"),
+    ("armas/ametralladora_a", "ametralladora"),
+    ("armas/escopeta_a", "escopeta (BOOM)"),
+    ("armas/francotirador_a", "francotirador (cola)"),
+    ("armas/explosivo_a", "explosivo"),
+    ("armas/energia_a", "energia"),
+    ("armas/improvisado_a", "improvisado"),
+    ("armas/melee_ligero_a", "melee ligero"),
+    ("armas/melee_pesado_a", "melee pesado"),
+    ("armas/melee_granja_a", "melee granja"),
+    ("armas/melee_cortante_a", "melee cortante"),
+    # --- jugador / pickups / UI ---
     ("jugador/hurt_1", "jugador dano"), ("jugador/muerte", "jugador muere"),
     ("pickups/moneda_1", "moneda"), ("pickups/xp_1", "gema XP"),
     ("ui/level_up", "subir nivel"), ("ui/comprar", "comprar"),
@@ -57,7 +70,7 @@ def main():
     rows = (n + cols - 1) // cols
     fig, axes = plt.subplots(rows, cols * 2, figsize=(15, 1.5 * rows),
                              gridspec_kw={"width_ratios": [3, 2] * cols})
-    fig.suptitle("Granja Muerta — SFX Etapa 1 (fase 19.G): forma de onda + banda de frecuencia",
+    fig.suptitle("Granja Muerta — SFX (fase 19.G-fix): forma de onda + banda de frecuencia (slotting anti-barro)",
                  fontsize=13, y=0.997)
     for i, (rel, label) in enumerate(items):
         x = load(os.path.join(root, rel + ".ogg"))
