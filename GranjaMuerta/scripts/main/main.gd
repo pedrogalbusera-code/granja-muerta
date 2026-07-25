@@ -134,11 +134,18 @@ func _screenshot_run() -> void:
 		if not bdef.is_empty():
 			var boss := preload("res://scenes/actors/Boss.tscn").instantiate()
 			GameState.world.add_child(boss)
-			# Lejos del jugador: fuera del alcance del arma, si no el auto-ataque lo
-			# deja parpadeando en BLANCO (flash) toda la captura.
-			boss.global_position = GameState.player.global_position + Vector2(0, -300)
+			# En pantalla (arriba, fuera del alcance del arma melee inicial para que no
+			# parpadee en BLANCO por el auto-ataque). Al lado, un caminante COMÚN como
+			# referencia de escala: el jefe tiene que verse como una mole a su lado.
+			boss.global_position = GameState.player.global_position + Vector2(0, -185)
 			boss.setup(bdef, 1.0, [])
-			await get_tree().create_timer(0.5).timeout
+			EnemyPool.spawn(GameData.enemy_def("caminante"),
+				GameState.player.global_position + Vector2(165, -150), {})
+			await get_tree().create_timer(0.6).timeout
+			# GM_BOSSTELE: congela un aviso de ataque para verificar que se lee sobre el arte.
+			if OS.has_environment("GM_BOSSTELE"):
+				boss.debug_freeze_telegraph(OS.get_environment("GM_BOSSTELE"))
+				await get_tree().process_frame
 		for _i in 4:
 			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_SHOT"))
@@ -292,7 +299,11 @@ func _screenshot_run() -> void:
 	if OS.has_environment("GM_BOSSCAP") and GameState.player != null:
 		var wm := get_node_or_null("World/SubViewport/Arena/WaveManager")
 		if wm != null:
-			wm._start_wave(8)                       # ronda de jefe (slot 8)
+			# GM_BOSSCAP = ronda de jefe (8/14/20). Cualquier valor no-numérico -> 8.
+			var bwave := int(OS.get_environment("GM_BOSSCAP"))
+			if bwave != 8 and bwave != 14 and bwave != 20:
+				bwave = 8
+			wm._start_wave(bwave)                    # ronda de jefe del slot pedido
 		GameState.player.current_hp = 99999.0       # que no muera mientras se llena
 		GameState.player.max_hp = 99999.0
 		await get_tree().create_timer(float(OS.get_environment("GM_WAIT")) if OS.has_environment("GM_WAIT") else 13.0).timeout

@@ -566,7 +566,23 @@ func collection_icon(cat: String, id: String) -> Texture2D:
 		"artifacts": return artifact_icon(id)
 		"enemies": return enemy_sprite(id)
 		"clothing": return clothing_icon(id)   # Fase 20
+		"bosses": return boss_sprite(id)        # Fase JEFES
 		_: return null
+
+## Lista PLANA de los 7 jefes (los datos están agrupados por ronda). Para el códice.
+func bosses_list() -> Array:
+	var out: Array = []
+	var seen := {}
+	for wv in bosses:
+		if typeof(bosses[wv]) != TYPE_ARRAY:
+			continue                     # saltea "_comment"
+		for bd in bosses[wv]:
+			var id := str(bd.get("id", ""))
+			if id == "" or seen.has(id):
+				continue
+			seen[id] = true
+			out.append(bd)
+	return out
 
 func rank_count() -> int:
 	return (ranks.get("names", []) as Array).size()

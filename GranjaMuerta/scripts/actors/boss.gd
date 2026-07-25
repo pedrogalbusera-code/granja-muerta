@@ -51,16 +51,35 @@ var _trail_int: float = 0.4
 @onready var tele: Polygon2D = $Telegraph
 var _outline: Polygon2D = null      # contorno oscuro del cuerpo (Fase 13)
 
-# Sprite real del jefe (Fase 20-d). Reemplaza el placeholder de polígono si hay arte.
+# Sprite real del jefe (Fase 20-d / Fase JEFES). Reemplaza el placeholder de polígono.
 # Mismo patrón que enemy.gd: shader actor_art para tint/flash/contorno. El hitbox
 # NO cambia (el arte solo se escala para leerse) -> balance idéntico.
-const BOSS_ART_OVERSIZE := 2.4      # el sprite mide ~2.4x la caja de colisión
-const BOSS_ART_OUTLINE := 1.5
+# Fase JEFES: el sprite se agranda MUY por encima de la caja de colisión para que el
+# jefe se vea como una MOLE al lado de un zombie común (oversize enemigo = 2.1, jefe = 3.4).
+# Un jefe queda ~3-6x más alto y ~6-9x más ancho que un caminante. El hitbox sigue igual.
+const BOSS_ART_OVERSIZE := 3.4      # el sprite mide ~3.4x la caja de colisión (mole amenazante)
+const BOSS_ART_OUTLINE := 1.9       # contorno más grueso: legibilidad nocturna a gran tamaño
+# Bamboleo pesado del jefe: MÁS LENTO y PESADO que el del zombie (BOB_SPEED 9 / ANGLE .09
+# / SQUASH .05). Los jefes son moles: se contonean despacio, con más squash y un vaivén
+# vertical de peso ("heave") que el zombie no tiene.
+const BOSS_BOB_SPEED := 3.4         # rad/s (zombie: 9.0) — se mueven despacio
+const BOSS_BOB_ANGLE := 0.045       # rad de rotación del contoneo
+const BOSS_BOB_SQUASH := 0.06       # squash & stretch vertical (pesado)
+const BOSS_BOB_HEAVE := 0.045       # vaivén vertical: la mole sube y baja al pisar
 var _art: Sprite2D = null
 var _art_mat: ShaderMaterial = null
 var _use_art: bool = false
+var _art_base_scale: Vector2 = Vector2.ONE   # escala k para calzar el arte (el squash multiplica)
+var _art_base_off: Vector2 = Vector2.ZERO    # offset de apoyo en el piso (el heave se suma al position)
+var _art_h: float = 0.0                       # alto del arte en px de mundo (para el heave)
+var _anim_t: float = 0.0                       # fase del bamboleo (aleatoria por jefe)
+var _face: float = 1.0                         # -1 espeja el sprite hacia donde camina
+var _prev_pos: Vector2 = Vector2.ZERO          # para medir la velocidad real del frame
+var _shadow: Sprite2D = null                   # sombra de contacto (se reescala al tamaño del arte)
 
-## Prepara el sprite del jefe escalado a su tamaño de colisión (o deja el polígono).
+## Prepara el sprite del jefe escalado MUY por encima de su caja de colisión (mole),
+## reescala la sombra a la huella del arte y sube el telegraph por encima del sprite
+## para que el aviso de ataque no quede tapado. Sin arte -> deja el polígono.
 func _setup_boss_art(id: String, s: float) -> void:
 	var tex: Texture2D = GameData.boss_sprite(id)
 	_use_art = tex != null
@@ -76,14 +95,35 @@ func _setup_boss_art(id: String, s: float) -> void:
 		_art.material = _art_mat
 		add_child(_art)
 	_art.texture = tex
-	var box := 2.0 * s * BOSS_ART_OVERSIZE
-	var k: float = box / maxf(float(tex.get_width()), float(tex.get_height()))
-	_art.scale = Vector2.ONE * k
+	# Oversize por jefe (opcional): permite empujar a los que quedan chicos para su
+	# hitbox (ej. el Chancho es ancho y bajo) sin tocar la colisión ni el balance.
+	var oversize: float = float(def.get("art_oversize", BOSS_ART_OVERSIZE))
+	var box := 2.0 * s * oversize
+	var tw := float(tex.get_width())
+	var th := float(tex.get_height())
+	var k: float = box / maxf(tw, th)
+	_art_base_scale = Vector2.ONE * k
+	_art.scale = _art_base_scale
+	_art_h = th * k
 	# Apoyado en el piso: los pies quedan un poco abajo del centro del hitbox.
-	_art.offset = Vector2(0, -float(tex.get_height()) * 0.5 + s * 0.5 / k)
+	_art_base_off = Vector2(0, -th * 0.5 + s * 0.5 / k)
+	_art.offset = _art_base_off
+	_art.position = Vector2.ZERO
 	_art_mat.set_shader_parameter("outline_width", BOSS_ART_OUTLINE)
 	_art_mat.set_shader_parameter("tint", Color.WHITE)
 	_set_flash(false)
+	_anim_t = randf() * TAU
+	_prev_pos = global_position
+	# Sombra proporcional al ARTE (no al hitbox): una mole tira una sombra grande.
+	if _shadow != null:
+		var sw: float = tw * k * 0.72          # huella ~ ancho visible del sprite
+		var sk: float = sw / float(Fx.SHADOW_TEX.get_width())
+		_shadow.scale = Vector2(sk, sk)
+		_shadow.position = Vector2(0, s * 0.7)
+	# El telegraph (aviso de ataque) sube POR ENCIMA del sprite: con una mole tapando
+	# el suelo, los avisos chicos (charge/summon) quedarían ocultos detrás del arte.
+	tele.z_index = 1
+	tele.z_as_relative = true
 
 ## Flash blanco del golpe. Sobre el Polygon2D se pintaba blanco; sobre la textura
 ## hay que mezclar a blanco en el shader (igual que enemy.gd).
@@ -114,12 +154,13 @@ func setup(boss_def: Dictionary, hp_mult: float, modifiers: Array = []) -> void:
 		move_child(_outline, body.get_index())   # justo detrás del cuerpo
 	_outline.polygon = _circle(s + 4.0)
 	shape.scale = Vector2.ONE * (s / 13.0)
-	Fx.add_shadow(self, 2.0 * s * 1.15, s * 0.7)   # sombra de contacto (Fase 13)
+	_shadow = Fx.add_shadow(self, 2.0 * s * 1.15, s * 0.7)   # sombra (Fase 13; se reescala al arte)
 	tele.visible = false
 	_timer = float(boss_def.get("pattern_interval", 2.6))
 	_apply_modifiers(modifiers)
 	body.color = _base_color
 	_setup_boss_art(str(boss_def.get("id", "")), s)   # Fase 20-d: sprite real si existe
+	SaveManager.discover("bosses", str(boss_def.get("id", "")))   # Fase JEFES: aparece en el códice
 	EnemyPool.register_target(self)
 	var display_name := str(boss_def.get("name", "BOSS"))
 	if not modifiers.is_empty():
@@ -204,6 +245,29 @@ func _process(delta: float) -> void:
 		_flash -= delta
 		if _flash <= 0.0:
 			_set_flash(false)
+
+	if _use_art:
+		_animate_boss(delta)
+
+## Bamboleo procedural PESADO de la mole: contoneo lento + squash & stretch + un vaivén
+## vertical de peso, y espejado hacia donde camina. Se mide del desplazamiento REAL del
+## frame (igual que enemy.gd) así sirve para perseguir y para embestir, sin tocar patrones.
+## Más lento/pesado que el zombie a propósito (son moles).
+func _animate_boss(delta: float) -> void:
+	var vel := (global_position - _prev_pos) / maxf(delta, 0.0001)
+	_prev_pos = global_position
+	var moving := vel.length() > 4.0
+	if moving:
+		_anim_t += delta * BOSS_BOB_SPEED
+		if absf(vel.x) > 1.0:
+			_face = signf(vel.x)
+	var bob := sin(_anim_t) if moving else 0.0
+	var squash := cos(_anim_t * 2.0) * BOSS_BOB_SQUASH if moving else 0.0
+	# Vaivén vertical: la mole se alza y cae al pisar (siempre >= 0, apoya en el piso).
+	var heave := absf(sin(_anim_t)) * _art_h * BOSS_BOB_HEAVE if moving else 0.0
+	_art.rotation = bob * BOSS_BOB_ANGLE
+	_art.scale = _art_base_scale * Vector2(_face * (1.0 - squash * 0.5), 1.0 + squash)
+	_art.position = Vector2(0, -heave)
 
 # Estados: los bosses se queman pero ignoran slow/stun/haste.
 func apply_burn(dps: float, duration: float) -> void:
@@ -370,6 +434,16 @@ func _aspirate(delta: float) -> void:
 				hp = minf(hp + 6.0, max_hp)
 				g.queue_free()
 				EventBus.boss_health_changed.emit(hp, max_hp)
+
+## Debug/captura (Fase JEFES): congela un telegraph para verificar que el aviso se lee
+## POR ENCIMA del sprite grande. kind = "stomp" | "charge" | "summon".
+func debug_freeze_telegraph(kind: String) -> void:
+	_pattern = {"type": kind, "radius": 190}
+	_state = St.TELEGRAPH
+	_timer = 9999.0
+	_show_telegraph()
+	tele.modulate.a = 0.55
+	set_process(false)   # queda quieto con el aviso puesto
 
 func _show_telegraph() -> void:
 	tele.visible = true

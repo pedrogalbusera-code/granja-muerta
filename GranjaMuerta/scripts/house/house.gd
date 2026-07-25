@@ -80,14 +80,26 @@ func _codex_shot() -> void:
 			SaveManager.discover("artifacts", str(a.get("id", "")))
 		for w in GameData.weapons:
 			SaveManager.discover("weapons", str(w.get("id", "")))
+		for b in GameData.bosses_list():
+			SaveManager.discover("bosses", str(b.get("id", "")))
 	_open_collection()
 	await get_tree().create_timer(0.5).timeout
-	# Scrollear hasta la sección de ENEMIGOS (es la última).
+	# Scrollear a la posición pedida. Con GM_CODEX_SCROLL="max" (o un número muy grande)
+	# baja hasta el fondo (sección JEFES, la última). El layout con imágenes tarda en
+	# asentarse, así que fijamos el scroll VARIAS veces contra el max_value real.
 	var sc := overlay.find_children("*", "ScrollContainer", true, false)
 	if not sc.is_empty():
 		var s: ScrollContainer = sc[0]
-		await get_tree().process_frame
-		s.scroll_vertical = int(OS.get_environment("GM_CODEX_SCROLL")) if OS.has_environment("GM_CODEX_SCROLL") else 0
+		var want_max := true
+		var target := 0
+		if OS.has_environment("GM_CODEX_SCROLL"):
+			var raw := OS.get_environment("GM_CODEX_SCROLL")
+			want_max = raw == "max"
+			target = int(raw)
+		for _k in 6:
+			await get_tree().process_frame
+			var sb := s.get_v_scroll_bar()
+			s.scroll_vertical = int(sb.max_value) if want_max else target
 	for _i in 3:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(OS.get_environment("GM_CODEX"))
@@ -224,6 +236,10 @@ func _on_play() -> void:
 	SaveManager.save_game()
 	GameState.character_id = selected_char
 	GameState.difficulty = selected_diff
+	# Capturas: GM_DIFF manda sobre la dificultad seleccionada, así los shots que
+	# arrancan por la casa (jefes, oleadas) toman la iluminación pedida (ej. noche dif 6).
+	if OS.has_environment("GM_DIFF"):
+		GameState.difficulty = clampi(int(OS.get_environment("GM_DIFF")), 1, 6)
 	get_tree().change_scene_to_file("res://scenes/main/Main.tscn")
 
 # ---------- Overlay: Sectores ----------
@@ -361,6 +377,7 @@ func _build_collection_content(vbox: VBoxContainer) -> void:
 	_collection_section(vbox, "Artefactos", "artifacts", GameData.artifacts)
 	_collection_section(vbox, "Vestimenta", "clothing", GameData.clothing)
 	_collection_section(vbox, "Enemigos", "enemies", GameData.enemies)
+	_collection_section(vbox, "Jefes", "bosses", GameData.bosses_list())   # Fase JEFES
 
 func _collection_section(vbox: VBoxContainer, title: String, cat: String, pool: Array) -> void:
 	var found := 0
