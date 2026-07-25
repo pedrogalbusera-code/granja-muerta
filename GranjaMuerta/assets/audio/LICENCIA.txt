@@ -1,0 +1,37 @@
+LICENCIA — assets/audio/  (Granja Muerta)
+==========================================
+
+Todos los SFX de esta carpeta (ETAPA 1 de SONIDOS.md) fueron GENERADOS
+PROCEDURALMENTE por sintesis (numpy/scipy) con el script:
+
+    tools/make_sfx.py   ->  WAV crudos
+    tools/normalize_audio.py  ->  .ogg emparejados en loudness
+
+Al ser generados desde cero (no muestrean ninguna grabacion de terceros), son
+obra original del proyecto y se liberan como DOMINIO PUBLICO / CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/). Uso comercial libre, sin
+atribucion obligatoria, sin restricciones.
+
+POR QUE SINTETICOS Y NO DESCARGADOS DE UN BANCO
+-----------------------------------------------
+El corazon del audio del juego es el "pop de tomate" de la muerte (seccion ⭐ de
+SONIDOS.md): un sonido de caricatura con un spec muy preciso (80-150 ms, cuerpo
+200-500 Hz, chasquido 2-4 kHz, sin cola, mono, sin graves). Ese tipo de sonido no
+existe tal cual en bancos CC0 — el propio diseno lo rutea a generacion por IA.
+Sintetizarlo permite clavar el spec exacto Y el "slotting de frecuencias" por
+familia (que 6 armas suenen a la vez sin taparse). Ademas queda 100% libre de
+licencia. Son PLACEHOLDERS a spec, buenos para jugar ya.
+
+COMO REEMPLAZARLOS POR SONIDOS REALES (sin tocar codigo)
+--------------------------------------------------------
+1. Consegui el sonido real (banco CC0: freesound/Kenney/Sonniss, o IA como
+   ElevenLabs — verifica licencia comercial). Guarda el/los archivo(s) de licencia.
+2. Deja el/los archivo(s) crudos en una carpeta con la MISMA estructura
+   (una subcarpeta por familia) y corre:
+       python tools/normalize_audio.py <carpeta_cruda> assets/audio
+   Eso empareja loudness, recorta silencios y exporta .ogg con el mismo nombre.
+3. Listo: el motor (scripts/autoload/Audio.gd) los toma por nombre desde
+   data/audio.json. No hay que tocar codigo. Si un archivo falta, el sonido
+   simplemente no suena (fallback silencioso).
+
+Los nombres/rutas que espera el juego estan en  data/audio.json.

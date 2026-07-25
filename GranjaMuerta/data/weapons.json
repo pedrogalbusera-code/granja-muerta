@@ -14,7 +14,8 @@
    "PESADO"
   ],
   "color": "#b9a06a",
-  "price": 18
+  "price": 18,
+  "sfx": "melee_granja"
  },
  {
   "id": "guadana",
@@ -36,7 +37,8 @@
    "on_crit_kill": "explode",
    "explode_radius": 90,
    "explode_damage": 14
-  }
+  },
+  "sfx": "melee_granja"
  },
  {
   "id": "maza_cadena",
@@ -52,7 +54,8 @@
    "PESADO"
   ],
   "color": "#9a9aa0",
-  "price": 22
+  "price": 22,
+  "sfx": "melee_pesado"
  },
  {
   "id": "hacha_arrojadiza",
@@ -70,7 +73,8 @@
    "PRECISO"
   ],
   "color": "#c0a070",
-  "price": 22
+  "price": 22,
+  "sfx": "melee_pesado"
  },
  {
   "id": "m1_garand",
@@ -87,7 +91,8 @@
    "PRECISO"
   ],
   "color": "#d8c060",
-  "price": 20
+  "price": 20,
+  "sfx": "rifle_semiauto"
  },
  {
   "id": "stg44",
@@ -106,7 +111,8 @@
    "MILITAR"
   ],
   "color": "#c9a84a",
-  "price": 22
+  "price": 22,
+  "sfx": "rifle_semiauto"
  },
  {
   "id": "kar98k",
@@ -125,7 +131,8 @@
   ],
   "color": "#b58840",
   "price": 24,
-  "special": "high_crit"
+  "special": "high_crit",
+  "sfx": "rifle_cerrojo"
  },
  {
   "id": "m4a1",
@@ -146,7 +153,8 @@
   "price": 24,
   "traits": {
    "per_rank_random_stat": 5
-  }
+  },
+  "sfx": "rifle_semiauto"
  },
  {
   "id": "barrett",
@@ -165,7 +173,8 @@
   ],
   "color": "#5a6a4a",
   "price": 30,
-  "special": "high_crit"
+  "special": "high_crit",
+  "sfx": "francotirador"
  },
  {
   "id": "benelli",
@@ -184,7 +193,8 @@
    "PESADO"
   ],
   "color": "#6a7a4a",
-  "price": 24
+  "price": 24,
+  "sfx": "escopeta"
  },
  {
   "id": "granada_f1",
@@ -201,7 +211,8 @@
    "ANTIGUO"
   ],
   "color": "#6a8a4a",
-  "price": 24
+  "price": 24,
+  "sfx": "explosivo"
  },
  {
   "id": "rpg",
@@ -218,7 +229,8 @@
    "PESADO"
   ],
   "color": "#7a6a3a",
-  "price": 30
+  "price": 30,
+  "sfx": "explosivo"
  },
  {
   "id": "tesla",
@@ -234,7 +246,8 @@
    "CIENCIA"
   ],
   "color": "#50d0e0",
-  "price": 26
+  "price": 26,
+  "sfx": "energia"
  },
  {
   "id": "orbe_cura",
@@ -249,7 +262,8 @@
    "CIENCIA"
   ],
   "color": "#70e0b0",
-  "price": 24
+  "price": 24,
+  "sfx": "energia"
  },
  {
   "id": "mechero",
@@ -267,7 +281,8 @@
    "CHATARRA"
   ],
   "color": "#e07040",
-  "price": 22
+  "price": 22,
+  "sfx": "improvisado"
  },
  {
   "id": "bong",
@@ -284,7 +299,8 @@
    "CHATARRA"
   ],
   "color": "#80c060",
-  "price": 22
+  "price": 22,
+  "sfx": "improvisado"
  },
  {
   "id": "pistola_reglamentaria",
@@ -302,7 +318,8 @@
   ],
   "color": "#7a8ad0",
   "price": 20,
-  "character_weapon": true
+  "character_weapon": true,
+  "sfx": "pistola"
  },
  {
   "id": "gomera",
@@ -320,7 +337,8 @@
   ],
   "color": "#a0c060",
   "price": 18,
-  "character_weapon": true
+  "character_weapon": true,
+  "sfx": "improvisado"
  },
  {
   "id": "pistola_laser",
@@ -340,7 +358,8 @@
   "character_weapon": true,
   "traits": {
    "pierce_armor": true
-  }
+  },
+  "sfx": "energia"
  },
  {
   "id": "sarten",
@@ -358,7 +377,8 @@
   ],
   "color": "#404040",
   "price": 22,
-  "character_weapon": true
+  "character_weapon": true,
+  "sfx": "melee_pesado"
  },
  {
   "id": "cuernos",
@@ -375,7 +395,8 @@
   ],
   "color": "#d8d0c0",
   "price": 0,
-  "character_weapon": true
+  "character_weapon": true,
+  "sfx": "melee_pesado"
  },
  {
   "id": "botella_rota",
@@ -393,7 +414,8 @@
   ],
   "color": "#60a060",
   "price": 20,
-  "character_weapon": true
+  "character_weapon": true,
+  "sfx": "improvisado"
  },
  {
   "id": "fusil_asalto",
@@ -412,7 +434,8 @@
   ],
   "color": "#5a6a3a",
   "price": 24,
-  "character_weapon": true
+  "character_weapon": true,
+  "sfx": "rifle_semiauto"
  },
  {
   "id": "bongo",
@@ -429,7 +452,8 @@
   ],
   "color": "#c08040",
   "price": 22,
-  "character_weapon": true
+  "character_weapon": true,
+  "sfx": "improvisado"
  },
  {
   "id": "escopeta_abuelo",
@@ -448,7 +472,8 @@
   ],
   "color": "#8a6a3a",
   "price": 24,
-  "character_weapon": true
+  "character_weapon": true,
+  "sfx": "escopeta"
  },
  {
   "id": "cuchilla_carnicero",
@@ -466,7 +491,8 @@
   ],
   "color": "#b04040",
   "price": 24,
-  "character_weapon": true
+  "character_weapon": true,
+  "sfx": "melee_cortante"
  },
  {
   "id": "escoba",
@@ -483,7 +509,8 @@
   ],
   "color": "#c8a060",
   "price": 20,
-  "character_weapon": true
+  "character_weapon": true,
+  "sfx": "melee_granja"
  },
  {
   "id": "cuchillo_turro",
@@ -501,7 +528,8 @@
   ],
   "color": "#a0a0a0",
   "price": 20,
-  "character_weapon": true
+  "character_weapon": true,
+  "sfx": "melee_ligero"
  },
  {
   "id": "mg42",
@@ -525,7 +553,8 @@
    "equip_stats": {
     "move_speed": -6
    }
-  }
+  },
+  "sfx": "ametralladora"
  },
  {
   "id": "sig_p320",
@@ -543,7 +572,8 @@
   ],
   "color": "#8a8a92",
   "price": 12,
-  "shop_weight": 2.2
+  "shop_weight": 2.2,
+  "sfx": "pistola"
  },
  {
   "id": "espada_larga",
@@ -560,7 +590,8 @@
    "PRECISO"
   ],
   "color": "#c0c0c8",
-  "price": 22
+  "price": 22,
+  "sfx": "melee_cortante"
  },
  {
   "id": "alabarda",
@@ -577,7 +608,8 @@
    "PESADO"
   ],
   "color": "#9a8a6a",
-  "price": 24
+  "price": 24,
+  "sfx": "melee_pesado"
  },
  {
   "id": "lanza_nordica",
@@ -595,7 +627,8 @@
   ],
   "color": "#b0a080",
   "price": 22,
-  "special": "high_crit"
+  "special": "high_crit",
+  "sfx": "melee_pesado"
  },
  {
   "id": "karambit",
@@ -615,7 +648,8 @@
   "price": 26,
   "traits": {
    "self_crit_bonus": 15
-  }
+  },
+  "sfx": "melee_ligero"
  },
  {
   "id": "mariposa",
@@ -632,7 +666,8 @@
    "FORTUNA"
   ],
   "color": "#c8c8d0",
-  "price": 24
+  "price": 24,
+  "sfx": "melee_ligero"
  },
  {
   "id": "bayoneta_m9",
@@ -655,7 +690,8 @@
     "category": "MILITAR",
     "mult": 0.35
    }
-  }
+  },
+  "sfx": "melee_ligero"
  },
  {
   "id": "llave_inglesa",
@@ -677,7 +713,8 @@
    "equip_stats": {
     "armor": 3
    }
-  }
+  },
+  "sfx": "melee_pesado"
  },
  {
   "id": "sierra_electrica",
@@ -699,7 +736,8 @@
    "per_round_stats": {
     "illness": 1
    }
-  }
+  },
+  "sfx": "melee_pesado"
  },
  {
   "id": "destornillador",
@@ -719,7 +757,8 @@
   "price": 18,
   "traits": {
    "pierce_armor": true
-  }
+  },
+  "sfx": "melee_ligero"
  },
  {
   "id": "c4",
@@ -736,7 +775,8 @@
    "CIENCIA"
   ],
   "color": "#8a7a4a",
-  "price": 30
+  "price": 30,
+  "sfx": "explosivo"
  },
  {
   "id": "minas",
@@ -753,7 +793,8 @@
    "PESADO"
   ],
   "color": "#6a6a4a",
-  "price": 24
+  "price": 24,
+  "sfx": "explosivo"
  },
  {
   "id": "dinamita",
@@ -770,7 +811,8 @@
    "GRANJA"
   ],
   "color": "#c04030",
-  "price": 22
+  "price": 22,
+  "sfx": "explosivo"
  },
  {
   "id": "garrafa",
@@ -787,7 +829,8 @@
    "PESADO"
   ],
   "color": "#d0a030",
-  "price": 22
+  "price": 22,
+  "sfx": "explosivo"
  },
  {
   "id": "aspiradora",
@@ -805,7 +848,8 @@
   "price": 26,
   "traits": {
    "damage_lifesteal": 0.1
-  }
+  },
+  "sfx": "energia"
  },
  {
   "id": "espada_laser",
@@ -822,7 +866,8 @@
    "PRECISO"
   ],
   "color": "#50e0ff",
-  "price": 30
+  "price": 30,
+  "sfx": "melee_cortante"
  },
  {
   "id": "rayo_reductor",
@@ -842,7 +887,8 @@
   "price": 26,
   "traits": {
    "shrink": 0.3
-  }
+  },
+  "sfx": "energia"
  },
  {
   "id": "microondas",
@@ -857,7 +903,8 @@
    "CHATARRA"
   ],
   "color": "#e0c040",
-  "price": 24
+  "price": 24,
+  "sfx": "energia"
  },
  {
   "id": "jeringa",
@@ -875,7 +922,8 @@
    "CIENCIA"
   ],
   "color": "#a0d0e0",
-  "price": 24
+  "price": 24,
+  "sfx": "improvisado"
  },
  {
   "id": "cuchara_quemada",
@@ -898,7 +946,8 @@
     "damage_percent": 15,
     "illness": 1
    }
-  }
+  },
+  "sfx": "improvisado"
  },
  {
   "id": "molotov",
@@ -915,7 +964,8 @@
    "PESADO"
   ],
   "color": "#e07020",
-  "price": 24
+  "price": 24,
+  "sfx": "explosivo"
  },
  {
   "id": "mosin",
@@ -937,7 +987,8 @@
   "special": "high_crit",
   "traits": {
    "target": "max_hp"
-  }
+  },
+  "sfx": "rifle_cerrojo"
  },
  {
   "id": "ppsh",
@@ -960,7 +1011,8 @@
   "price": 24,
   "traits": {
    "shot_cycle": 71
-  }
+  },
+  "sfx": "subfusil"
  },
  {
   "id": "ak12",
@@ -981,7 +1033,8 @@
   "price": 26,
   "traits": {
    "no_debuff": true
-  }
+  },
+  "sfx": "rifle_semiauto"
  },
  {
   "id": "p90",
@@ -1003,7 +1056,8 @@
   "price": 26,
   "traits": {
    "pierce_armor": true
-  }
+  },
+  "sfx": "subfusil"
  },
  {
   "id": "hacha_vikinga",
@@ -1023,7 +1077,8 @@
   "price": 24,
   "traits": {
    "dmg_missing": 1.0
-  }
+  },
+  "sfx": "melee_pesado"
  },
  {
   "id": "pala",
@@ -1044,7 +1099,8 @@
   "traits": {
    "stun_chance": 0.35,
    "stun_duration": 1.0
-  }
+  },
+  "sfx": "melee_granja"
  },
  {
   "id": "rastrillo",
@@ -1065,7 +1121,8 @@
   "traits": {
    "stun_chance": 0.25,
    "stun_duration": 0.8
-  }
+  },
+  "sfx": "melee_granja"
  },
  {
   "id": "hoz",
@@ -1085,7 +1142,8 @@
   "price": 20,
   "traits": {
    "crit_lifesteal": 1
-  }
+  },
+  "sfx": "melee_ligero"
  },
  {
   "id": "machete",
@@ -1106,7 +1164,8 @@
   "traits": {
    "dmg_vs_low_hp": 0.6,
    "low_hp_threshold": 0.3
-  }
+  },
+  "sfx": "melee_cortante"
  },
  {
   "id": "daga_dorada",
@@ -1129,7 +1188,8 @@
    "equip_stats": {
     "harvest": 2
    }
-  }
+  },
+  "sfx": "melee_ligero"
  },
  {
   "id": "petaca",
@@ -1149,6 +1209,7 @@
     "damage_percent": 8,
     "illness": 1
    }
-  }
+  },
+  "sfx": ""
  }
 ]

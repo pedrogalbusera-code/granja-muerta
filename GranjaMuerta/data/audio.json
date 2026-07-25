@@ -1,0 +1,98 @@
+{
+  "_comment": "Datos del sistema de audio (fase 19.G). TODOS los valores de las reglas anti-caos de SONIDOS.md viven aca, no en codigo. Rutas relativas a res://assets/audio/. Si un archivo falta, el sonido no suena (fallback silencioso). Motor: scripts/autoload/Audio.gd.",
+
+  "buses": { "sfx_db": 0.0, "music_db": -6.0, "ambient_db": -10.0 },
+
+  "rules": {
+    "voices_total": 24,
+
+    "pop_cooldown_ms": 60,
+    "pop_ladder_step": 0.02,
+    "pop_ladder_cap": 0.20,
+    "pop_ladder_reset_ms": 1000,
+    "multikill_threshold": 5,
+    "multikill_window_ms": 60,
+
+    "leader_db": 0.0,
+    "nonleader_db": -6.0,
+
+    "distance": { "full_px": 280.0, "silent_px": 1150.0, "min_db": -20.0 },
+
+    "duck": { "trigger_shots": 5, "window_ms": 350, "music_db": -3.0, "release_ms": 450 }
+  },
+
+  "_mix_comment": "Presupuesto de mezcla jerarquico (SONIDOS.md ⭐): avisos de jefe > dano al jugador > level-up/pickups importantes > arma lider > pops de zombie > resto de armas > pickups menores > ambiente. Se aplica como base_db por categoria.",
+  "categories": {
+    "alert":      { "max_voices": 3, "base_db": 2.0 },
+    "player":     { "max_voices": 2, "base_db": 0.0 },
+    "meta":       { "max_voices": 3, "base_db": -1.0 },
+    "pickup_big": { "max_voices": 3, "base_db": -2.0 },
+    "weapon":     { "max_voices": 6, "base_db": -5.0 },
+    "zombie_pop": { "max_voices": 4, "base_db": -12.0 },
+    "impact":     { "max_voices": 3, "base_db": -13.0 },
+    "pickup":     { "max_voices": 4, "base_db": -9.0 }
+  },
+
+  "_events_comment": "Sonidos logicos de evento de juego (no-armas). El motor los pide por clave. Los pools de MUERTE e IMPACTO son COMPARTIDOS por todos los enemigos comunes; se diferencian por PITCH segun el tamano del bicho (ver Audio.enemy_died).",
+  "events": {
+    "muerte":        { "category": "zombie_pop", "pitch": [0.98, 1.03], "cooldown_ms": 60,
+                       "files": ["enemigos/muerte_1.ogg", "enemigos/muerte_2.ogg", "enemigos/muerte_3.ogg", "enemigos/muerte_4.ogg"] },
+    "muerte_gorda":  { "category": "zombie_pop", "pitch": [0.96, 1.02], "gain_db": 1.5,
+                       "files": ["enemigos/muerte_gorda.ogg"] },
+    "impacto":       { "category": "impact", "pitch": [0.93, 1.07], "cooldown_ms": 45,
+                       "files": ["enemigos/impacto_1.ogg", "enemigos/impacto_2.ogg", "enemigos/impacto_3.ogg"] },
+    "player_hurt":   { "category": "player", "pitch": [0.97, 1.03], "cooldown_ms": 120, "positional": false,
+                       "files": ["jugador/hurt_1.ogg", "jugador/hurt_2.ogg"] },
+    "player_death":  { "category": "player", "pitch": [1.0, 1.0], "positional": false,
+                       "files": ["jugador/muerte.ogg"] },
+    "coin":          { "category": "pickup", "pitch": [0.96, 1.06], "cooldown_ms": 40,
+                       "files": ["pickups/moneda_1.ogg", "pickups/moneda_2.ogg"] },
+    "xp":            { "category": "pickup", "pitch": [0.95, 1.10], "cooldown_ms": 35, "gain_db": -3.0,
+                       "files": ["pickups/xp_1.ogg", "pickups/xp_2.ogg"] },
+    "level_up":      { "category": "meta", "pitch": [1.0, 1.0], "positional": false,
+                       "files": ["ui/level_up.ogg"] },
+    "shop_buy":      { "category": "meta", "pitch": [0.99, 1.02], "positional": false,
+                       "files": ["ui/comprar.ogg"] },
+    "wave_start":    { "category": "alert", "pitch": [1.0, 1.0], "positional": false,
+                       "files": ["ui/ronda_inicio.ogg"] }
+  },
+
+  "_families_comment": "ARMAS: cada arma trae un campo 'sfx' = nombre de FAMILIA (como el campo 'icon'). 65 armas -> 14 familias. Etapa 1 puebla 3; las otras 11 estan declaradas (categoria, cooldown, banda) SIN archivos -> silencio hasta Etapa 2. 'cooldown_ms' = tope de disparos audibles/seg por familia (los descartados igual hacen dano). 'band' documenta el slot de frecuencia anti-barro.",
+  "families": {
+    "melee_ligero":    { "category": "weapon", "pitch": [0.93, 1.08], "cooldown_ms": 125, "band": "medios-agudos 1-4kHz",
+                         "files": ["armas/melee_ligero_a.ogg", "armas/melee_ligero_b.ogg"] },
+    "melee_pesado":    { "category": "weapon", "pitch": [0.92, 1.05], "cooldown_ms": 180, "band": "medios-graves + golpe",
+                         "files": ["armas/melee_pesado_a.ogg", "armas/melee_pesado_b.ogg"] },
+    "rifle_semiauto":  { "category": "weapon", "pitch": [0.95, 1.06], "cooldown_ms": 90, "band": "medios-graves + pico agudo",
+                         "files": ["armas/rifle_semiauto_a.ogg", "armas/rifle_semiauto_b.ogg"] },
+
+    "melee_granja":    { "category": "weapon", "pitch": [0.92, 1.06], "cooldown_ms": 150, "band": "madera/metal viejo", "files": [] },
+    "melee_cortante":  { "category": "weapon", "pitch": [0.94, 1.05], "cooldown_ms": 150, "band": "corte largo medios-agudos", "files": [] },
+    "pistola":         { "category": "weapon", "pitch": [0.95, 1.07], "cooldown_ms": 110, "band": "medios 500-2k", "files": [] },
+    "rifle_cerrojo":   { "category": "weapon", "pitch": [0.96, 1.04], "cooldown_ms": 300, "band": "medios-graves + cerrojo", "files": [] },
+    "subfusil":        { "category": "weapon", "pitch": [0.94, 1.08], "cooldown_ms": 100, "band": "medios, chico y rapido", "files": [] },
+    "ametralladora":   { "category": "weapon", "pitch": [0.96, 1.05], "cooldown_ms": 80,  "band": "medios-graves gruesos", "files": [] },
+    "escopeta":        { "category": "weapon", "pitch": [0.95, 1.04], "cooldown_ms": 333, "band": "graves 80-250Hz", "files": [] },
+    "francotirador":   { "category": "weapon", "pitch": [0.97, 1.03], "cooldown_ms": 400, "band": "grave con cola/eco", "files": [] },
+    "explosivo":       { "category": "weapon", "pitch": [0.93, 1.05], "cooldown_ms": 250, "band": "graves + debris", "files": [] },
+    "energia":         { "category": "weapon", "pitch": [0.95, 1.08], "cooldown_ms": 120, "band": "agudos sinteticos 3-8k", "files": [] },
+    "improvisado":     { "category": "weapon", "pitch": [0.93, 1.09], "cooldown_ms": 140, "band": "vidrio/fuego sucio", "files": [] }
+  },
+
+  "_weapon_family_fallback_comment": "Si un arma no trae 'sfx', el motor infiere la familia por su 'behavior'. Red de seguridad; lo canonico es el campo 'sfx' en weapons.json.",
+  "weapon_family_by_behavior": {
+    "melee_arc": "melee_cortante",
+    "melee_thrust": "melee_pesado",
+    "melee_orbital": "melee_pesado",
+    "shoot_single": "rifle_semiauto",
+    "shoot_burst": "subfusil",
+    "shoot_cone": "escopeta",
+    "shoot_pierce": "francotirador",
+    "explosive": "explosivo",
+    "flame_dot": "improvisado",
+    "aura": "energia",
+    "heal_orb": "energia",
+    "boomerang": "melee_cortante",
+    "tesla_chain": "energia"
+  }
+}

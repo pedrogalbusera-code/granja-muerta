@@ -77,6 +77,8 @@ func _collect() -> void:
 	if kind == Kind.XP:
 		var bonus: float = 1.0 + GameState.player.stats.get_stat("xp_bonus") / 100.0
 		GameState.add_xp(maxi(1, int(round(value * bonus))))
+		Audio.play_event("xp", global_position)
 	else:
 		GameState.add_gold(value)
+		Audio.play_event("coin", global_position)
 	queue_free()

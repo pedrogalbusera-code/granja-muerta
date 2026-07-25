@@ -23,6 +23,7 @@ Artifacts="*res://scripts/autoload/Artifacts.gd"
 Passives="*res://scripts/autoload/Passives.gd"
 Meta="*res://scripts/autoload/Meta.gd"
 Events="*res://scripts/autoload/Events.gd"
+Audio="*res://scripts/autoload/Audio.gd"
 
 [display]
 

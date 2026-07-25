@@ -99,6 +99,7 @@ func _process(delta: float) -> void:
 		return
 	if _perform(behavior):
 		_cooldown = _effective_cooldown()
+		Audio.play_weapon(def, global_position)   # SFX por familia (cooldown/lider/ducking en Audio)
 
 func _effective_cooldown() -> float:
 	var atk_stat := _stats().get_stat("attack_speed")

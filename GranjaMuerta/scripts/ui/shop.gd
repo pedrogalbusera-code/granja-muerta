@@ -315,6 +315,7 @@ func _on_buy(i: int) -> void:
 	var price := _price(slot)
 	if not GameState.spend_gold(price):
 		return
+	Audio.play_event("shop_buy")
 	var bought_cats: Array = _slot_categories(slot).duplicate()   # para el feedback (antes de nullear)
 	match slot["type"]:
 		"weapon":

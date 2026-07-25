@@ -641,6 +641,7 @@ func _finish_death() -> void:
 
 	# Magnético: suelta todo el oro absorbido junto.
 	EventBus.enemy_died.emit(_death_pos, _xp_value, _gold_value + _magnet_stored)
+	Audio.enemy_died(_death_pos, float(def.get("size", 12.0)), is_elite)   # pop compartido, pitch por tamaño
 	if is_elite:
 		EventBus.elite_died.emit(_death_pos, _last_crit)
 	EnemyPool.despawn(self)
