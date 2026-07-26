@@ -1,7 +1,8 @@
 {
   "_comment": "Datos del sistema de audio (fase 19.G). TODOS los valores de las reglas anti-caos de SONIDOS.md viven aca, no en codigo. Rutas relativas a res://assets/audio/. Si un archivo falta, el sonido no suena (fallback silencioso). Motor: scripts/autoload/Audio.gd.",
 
-  "buses": { "sfx_db": 0.0, "music_db": -6.0, "ambient_db": -10.0 },
+  "_buses_comment": "sfx_lowpass_hz (22.B-fix): filtro pasa-bajos SUAVE en el bus SFX (recorta agudos por encima de este Hz). Doma la estridencia de TODOS los SFX de una (ver Audio._setup_buses). Subir = más brillo; bajar = más apagado. 0 o negativo = desactivado.",
+  "buses": { "sfx_db": 0.0, "music_db": -6.0, "ambient_db": -10.0, "sfx_lowpass_hz": 8000.0 },
 
   "rules": {
     "voices_total": 24,
@@ -46,13 +47,15 @@
                        "files": ["jugador/hurt_1.ogg", "jugador/hurt_2.ogg"] },
     "player_death":  { "category": "player", "pitch": [1.0, 1.0], "positional": false,
                        "files": ["jugador/muerte.ogg"] },
-    "coin":          { "category": "pickup", "pitch": [0.96, 1.06], "cooldown_ms": 40,
+    "coin":          { "category": "pickup", "pitch": [0.96, 1.06], "cooldown_ms": 40, "gain_db": -2.0,
+                       "_nota": "gain_db -2 (22.B-fix): la moneda elegida es muy aguda (99% de energia >8kHz); el pasa-bajos ya la apaga, esto baja un pelin mas su volumen relativo.",
                        "files": ["pickups/moneda_1.ogg", "pickups/moneda_2.ogg"] },
     "xp":            { "category": "pickup", "pitch": [0.95, 1.10], "cooldown_ms": 35, "gain_db": -3.0,
                        "files": ["pickups/xp_1.ogg", "pickups/xp_2.ogg"] },
     "level_up":      { "category": "meta", "pitch": [1.0, 1.0], "positional": false,
                        "files": ["ui/level_up.ogg"] },
-    "shop_buy":      { "category": "meta", "pitch": [0.98, 1.03], "positional": false,
+    "shop_buy":      { "category": "meta", "pitch": [0.98, 1.03], "positional": false, "gain_db": -2.0,
+                       "_nota": "gain_db -2 (22.B-fix): la caja registradora elegida brilla en 5-8kHz (queda por debajo del pasa-bajos), asi que se baja su volumen relativo.",
                        "files": ["ui/comprar.ogg"] },
     "wave_start":    { "category": "alert", "pitch": [1.0, 1.0], "positional": false,
                        "files": ["ui/ronda_inicio.ogg"] },

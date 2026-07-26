@@ -156,3 +156,13 @@ El respiro de 2 s entre ronda y tienda sólo corre en juego normal; en tests/cap
 - **Splat/gore más húmedo** para la muerte: se usó slime (Kenney) recortado + impactSoft; un splat "tomate reventando" dedicado sería ideal.
 
 No puedo escuchar los sonidos: la selección se hizo por nombre (Kenney tiene nombres descriptivos y calidad consistente) y análisis numérico (duración/banda/transiente). **Pedro juzga con los oídos** y reemplaza lo que no le guste (drop-in). Evidencia: hoja de contacto + demo de una ronda + demo de las 7 armas de fuego.
+
+## ACTUALIZACIÓN — sonidos ELEGIDOS por Pedro + revisión de agudos (fase 22.B-fix)
+
+Pedro descargó sus propios sonidos a `referencias_audio/` (mapeo en `SONIDOS_DESCARGA.md`). **Code ya no elige ni sintetiza: solo integra** (loudness + recorte de silencios + .ogg, pisando por nombre). Reemplazados: `compra` (caja registradora real), `moneda` (×2), `nivel` (level_up), `ronda_completa`, daño jugador (hombre→hurt_1, mujer→hurt_2), `muerte_jugador` (recortado a los primeros 8 s, por su nombre), muerte zombie 1/2/3, y disparos **pistola / rifle_semiauto / escopeta / subfusil** (un archivo por arma → pisa las variantes _a y _b). **XP restaurado** a la versión 19.G original (`31590e9`) por pedido de Pedro. Quedaron SIN cambiar (no descargados): rifle_cerrojo, ametralladora, francotirador, energía, explosivo, improvisado, muerte_4, muerte_gorda, y **todos los melee** (Pedro los quiere como están).
+
+**Revisión de agudos** (varios sonidos molestaban por estridentes):
+- **Pasa-bajos suave global** en el bus SFX: `buses.sfx_lowpass_hz = 8000` en `audio.json` (aplicado en `Audio._setup_sfx_lowpass`, 12 dB/octava). Recorta los agudos por encima de ~8 kHz de TODOS los SFX de una. Ajustable (subir = más brillo; 0 = desactivado).
+- **Volumen de los más chillones** (medido por energía de alta frecuencia): la **moneda** elegida es extremísima (99 % de energía >8 kHz → el pasa-bajos ya la apaga) `coin.gain_db = -2`; la **caja registradora** brilla en 5-8 kHz `shop_buy.gain_db = -2`. Ambos ajustables en `audio.json`.
+
+**A tener en cuenta** (duraciones largas de algunos elegidos): muerte zombie 2 ≈ 1000 ms, escopeta ≈ 1180 ms, compra ≈ 1830 ms, ronda_completa ≈ 4700 ms. Se integraron tal cual (Pedro los eligió); si molestan al superponerse en combate, recortar/re-elegir es drop-in.

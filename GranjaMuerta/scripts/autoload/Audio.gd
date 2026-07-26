@@ -95,6 +95,24 @@ func _setup_buses() -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("SFX"), float(buses.get("sfx_db", 0.0)))
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), _music_base_db)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Ambient"), float(buses.get("ambient_db", -10.0)))
+	_setup_sfx_lowpass(float(buses.get("sfx_lowpass_hz", 0.0)))
+
+## Filtro pasa-bajos SUAVE en el bus SFX (22.B-fix): doma la estridencia de TODOS los
+## SFX de una (varios sonidos elegidos molestaban por agudos). Cutoff en audio.json
+## (buses.sfx_lowpass_hz); 0 o negativo = sin filtro. Idempotente (no duplica el efecto).
+func _setup_sfx_lowpass(cutoff_hz: float) -> void:
+	var sfx := AudioServer.get_bus_index("SFX")
+	if sfx == -1:
+		return
+	for i in range(AudioServer.get_bus_effect_count(sfx) - 1, -1, -1):
+		if AudioServer.get_bus_effect(sfx, i) is AudioEffectLowPassFilter:
+			AudioServer.remove_bus_effect(sfx, i)
+	if cutoff_hz <= 0.0:
+		return
+	var lp := AudioEffectLowPassFilter.new()
+	lp.cutoff_hz = cutoff_hz
+	lp.db = AudioEffectFilter.FILTER_12DB       # pendiente suave (12 dB/octava)
+	AudioServer.add_bus_effect(sfx, lp)
 
 func _build_pool() -> void:
 	var n := int(_rules.get("voices_total", 24))
