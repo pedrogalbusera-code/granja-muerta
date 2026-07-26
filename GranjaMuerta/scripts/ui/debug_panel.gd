@@ -18,12 +18,13 @@ var main: Node = null                       # lo setea main._spawn_dev_panel
 const KNOBS := [
 	{"key": "player_hp_mult",       "label": "HP jugador  ×",        "min": 0.25, "max": 4.0,   "step": 0.05, "kind": "mult", "live": "player_hp"},
 	{"key": "weapon_damage_mult",   "label": "Daño armas  ×",        "min": 0.1,  "max": 3.0,   "step": 0.05, "kind": "mult"},
-	{"key": "enemy_hp_mult",        "label": "HP enemigos  ×",       "min": 0.1,  "max": 3.0,   "step": 0.05, "kind": "mult"},
+	{"key": "enemy_hp_mult",        "label": "HP enemigos  ×",       "min": 0.1,  "max": 3.0,   "step": 0.05, "kind": "mult", "live": "enemy:hp"},
 	{"key": "hp_late_geom",         "label": "HP enem. +/ronda",     "min": 1.0,  "max": 1.40,  "step": 0.01, "kind": "mult"},
-	{"key": "enemy_damage_mult",    "label": "Daño enemigos  ×",     "min": 0.1,  "max": 3.0,   "step": 0.05, "kind": "mult"},
-	{"key": "enemy_speed_mult",     "label": "Vel. enemigos  ×",     "min": 0.3,  "max": 3.0,   "step": 0.05, "kind": "mult"},
+	{"key": "enemy_damage_mult",    "label": "Daño enemigos  ×",     "min": 0.1,  "max": 3.0,   "step": 0.05, "kind": "mult", "live": "enemy:damage"},
+	{"key": "enemy_dmg_geom",       "label": "Daño enem. +/ronda",   "min": 1.0,  "max": 1.20,  "step": 0.01, "kind": "mult"},
+	{"key": "enemy_speed_mult",     "label": "Vel. enemigos  ×",     "min": 0.3,  "max": 3.0,   "step": 0.05, "kind": "mult", "live": "enemy:speed"},
 	{"key": "spawn_rate_mult",      "label": "Spawn densidad  ×",    "min": 0.2,  "max": 6.0,   "step": 0.1,  "kind": "mult"},
-	{"key": "spawn_per_wave",       "label": "Spawn +/ronda",        "min": 0.0,  "max": 20.0,  "step": 1.0,  "kind": "int"},
+	{"key": "spawn_geom",           "label": "Spawn +/ronda  ×",     "min": 1.0,  "max": 1.40,  "step": 0.01, "kind": "mult"},
 	{"key": "boss_hp_mult",         "label": "HP jefes  ×",          "min": 1.0,  "max": 120.0, "step": 1.0,  "kind": "int"},
 	{"key": "crit_softcap_ceiling", "label": "Crit chance techo  %", "min": 0.0,  "max": 100.0, "step": 1.0,  "kind": "int"},
 	{"key": "crit_damage_mult",     "label": "Daño crítico  ×",      "min": 0.5,  "max": 4.0,   "step": 0.05, "kind": "mult"},
@@ -60,11 +61,19 @@ func _ready() -> void:
 	if OS.has_environment("GM_PANELTEST"):
 		call_deferred("_run_paneltest")
 
+var _prev_paused: bool = false
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
 		visible = not visible
+		# Fase 23: F1 PAUSA el juego al abrir y REANUDA al cerrar. Recuerda el estado
+		# previo para no des-pausar la tienda/level-up si el panel se abre encima.
 		if visible:
+			_prev_paused = get_tree().paused
+			get_tree().paused = true
 			_refresh_all_sliders()   # por si algo cambió los knobs por afuera
+		else:
+			get_tree().paused = _prev_paused
 		get_viewport().set_input_as_handled()
 
 # ---------- construcción de UI ----------
@@ -192,17 +201,24 @@ func _add_knob_row(vb: VBoxContainer, k: Dictionary) -> void:
 	slider.value_changed.connect(func(v): _on_knob_changed(k, v))
 
 func _on_knob_changed(k: Dictionary, v: float) -> void:
+	var key: String = k["key"]
+	var old: float = float(GameData.run_config.get(key, v))   # valor previo (para el ratio)
 	if str(k.get("kind", "")) == "int":
 		v = round(v)
-		GameData.run_config[k["key"]] = int(v)
+		GameData.run_config[key] = int(v)
 	else:
-		GameData.run_config[k["key"]] = v
-	(_value_labels[k["key"]] as Label).text = _fmt(k, v)
-	# Hooks que necesitan re-aplicar algo ya calculado (no solo leerse al vuelo).
-	match str(k.get("live", "")):
+		GameData.run_config[key] = v
+	(_value_labels[key] as Label).text = _fmt(k, v)
+	# Hooks que RE-APLICAN el cambio a lo ya existente (si no, el slider "no tiene efecto"
+	# porque HP/daño/velocidad de enemigo solo se leen al spawnear). Fase 23, punto 6.
+	var live := str(k.get("live", ""))
+	match live:
 		"player_hp":
 			if _player():
 				_player()._sync_max_hp()
+		"enemy:hp", "enemy:damage", "enemy:speed":
+			if old > 0.0 and absf(v - old) > 1e-6:
+				EnemyPool.debug_scale_active(live.get_slice(":", 1), v / old)
 
 func _add_readout_row(vb: VBoxContainer, label: String) -> Label:
 	var row := HBoxContainer.new()

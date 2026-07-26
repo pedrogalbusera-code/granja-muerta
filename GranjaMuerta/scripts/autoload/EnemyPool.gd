@@ -71,3 +71,21 @@ func extra_count() -> int:
 func clear_active() -> void:
 	for e in _active.duplicate():
 		despawn(e)
+
+## Panel de ajuste en vivo (Fase 23): escala una stat de TODOS los enemigos vivos por
+## 'factor'. Así los sliders de HP/daño/velocidad tienen efecto inmediato (no solo en el
+## proximo spawn). field: "hp" | "damage" | "speed".
+func debug_scale_active(field: String, factor: float) -> void:
+	if factor <= 0.0:
+		return
+	for e in _active:
+		if not is_instance_valid(e):
+			continue
+		match field:
+			"hp":
+				e.hp *= factor
+				e._max_hp *= factor
+			"damage":
+				e.contact_damage *= factor
+			"speed":
+				e.speed *= factor

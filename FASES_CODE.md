@@ -941,3 +941,69 @@ SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: reemplazar los marcos de
 - Música → después del audio placeholder.
 - Rango visual en armas dropeadas/fusionadas en el HUD de build.
 - Los colores exactos de la UI salen de la foto de naipes de Lau (`referencias/`) cuando la suba.
+
+---
+---
+
+# ⬇️ PROMPTS NUEVOS — SIEMPRE AL FINAL DEL ARCHIVO ⬇️
+> Regla: los prompts más recientes se agregan ACÁ ABAJO. Pedro baja al final y los encuentra sin buscar.
+
+## 🎯 FASE 23 — ESCALADA POR RONDA Y JUGADOR FRÁGIL (decisiones de Pedro, 20/07)
+
+> SESIÓN NUEVA — leé FASES_CODE.md (esta fase está al final del archivo). UNA SOLA MISIÓN: implementar la escalada por ronda y la fragilidad del jugador. Pedro ya decidió los valores — NO los descubras con bots ni modelos, implementalos y verificá que no rompan nada. git commit "pre-escalada".
+
+**1. EL JUGADOR ES FRÁGIL — HP inicial de ~20** (hoy es mucho más). Tabla por personaje:
+
+| Personaje | HP | Por qué |
+|---|---|---|
+| Granjero | 20 | la referencia |
+| Policía | 22 | chaleco |
+| Militar | 24 | entrenado |
+| Mujer del granjero | 24 | la resistente, es sustain |
+| Carnicero | 26 | mole |
+| Vaca asesina | 30 | es una vaca, tanque melee |
+| Vagabundo | 18 | curtido pero flaco |
+| Abuelo | 18 | viejo pero duro |
+| Turro | 18 | calle |
+| Científico | 16 | frágil |
+| Hippie | 16 | frágil |
+| Hijo del granjero | 14 | rápido y frágil, su identidad |
+| Bruja | 14 | la más frágil, compensa con suerte |
+
+**IMPORTANTE (decisión de Pedro): NO toques los items que dan +HP máx.** Un item que da +15 HP sigue como está — que sea muy valioso ahora es intencional. Tampoco reescales curación ni armadura salvo que algo quede claramente absurdo (y en ese caso avisá antes de tocarlo).
+Objetivo de feel: **3-5 golpes seguidos matan en rondas medias**.
+
+**2. HP DE ENEMIGOS SUBE CADA RONDA** — curva geométrica desde la ronda 1 (no desde la 8): ×1.18 por ronda, en datos. Que la ronda 10 se sienta claramente distinta de la 3.
+
+**3. DAÑO DE ENEMIGOS SUBE CADA RONDA** — más suave que el HP: ×1.06 por ronda, en datos. Que un golpe en ronda 15 duela más que en la 3, sin explotar.
+
+**4. SPAWN SUBE CADA RONDA** — la cantidad escala con su propia pendiente en datos (arrancá con +12% acumulativo por ronda). Verificá FPS en rondas altas.
+
+**5. TOPE DE CHANCE CRÍTICA = 100%**: hoy el rendimiento decreciente topea en 60. Subí el techo a 100 manteniendo el rendimiento decreciente, para que llegar ahí exija una build ENTERA dedicada al crítico y no se junte solo. Verificá que con 100% el daño crítico no rompa el juego; si hace falta, bajá el multiplicador de daño crítico y reportalo.
+
+**6. EL PANEL DE DEBUG DEBE PAUSAR EL JUEGO** al abrirse con F1 y reanudar al cerrarlo. Además: Pedro reporta que algunos sliders no parecen tener efecto — verificá UNO POR UNO que cada slider modifica el valor en runtime y arreglá los que no.
+
+**7. VERIFICACIÓN**: AUTOTEST en dif 1 (ganable pero exigente) + tabla de la curva resultante: HP de enemigo, daño de enemigo y cantidad de spawn en las rondas 1, 5, 10, 15 y 20.
+
+## REPORTE FASE 23 (escalada por ronda + jugador frágil) — IMPLEMENTADO
+
+Valores DECIDIDOS por Pedro, implementados (no descubiertos con bots). Todo data-driven y ajustable desde el panel (F1).
+
+- **1. Jugador frágil — HP por personaje** en `characters.json` (`base_stats.max_hp`): granjero 20, policía 22, militar/mujer 24, carnicero 26, vaca 30, vagabundo/abuelo/turro 18, científico/hippie 16, hijo/bruja 14. **NO** se tocaron items +HP ni curación/armadura (decisión de Pedro). El global `player_hp_mult` se reseteó a **1.0** (Pedro lo había puesto en 0.25 experimentando con el panel; ahora la fragilidad viene del HP por personaje, no de un mult global — habría dado ~5 HP al stackear).
+- **2-4. Curvas GEOMÉTRICAS desde la ronda 1** (`wave_manager`, knobs en `run_config`): HP enemigo `hp_late_geom^(w-1)` = **×1.18/ronda** (antes había un knee en r8); daño enemigo `enemy_dmg_geom^(w-1)` = **×1.06/ronda** (antes aditivo); spawn `spawn_geom^(w-1)` = **+12%/ronda** aplicado al intervalo. Las curvas viejas (hp_slope_early, pinch_*, dmg_slope, spawn_per_wave) quedan sin uso.
+- **5. Techo de crítico 60 → 100** (`crit_softcap_ceiling`), manteniendo el rendimiento decreciente `eff = 100·raw/(raw+90)`: llegar a 100% exige `raw` enorme (build ENTERA dedicada), no se junta solo. `crit_damage_mult` queda en 1.0 (si con 100% se siente roto, bajalo en el panel).
+- **6. Panel**: F1 ahora **PAUSA** al abrir y reanuda al cerrar (recordando el estado previo, para no des-pausar la tienda). **Sliders sin efecto: arreglado** — los de HP/daño/velocidad de enemigo solo se leían al spawnear (los enemigos vivos no cambiaban → "parecía sin efecto"); ahora se aplican también a los enemigos VIVOS al instante (`EnemyPool.debug_scale_active`). Verificado uno por uno que cada slider escribe el valor en runtime (`GM_PANELTEST`, 16 asserts OK). Se agregaron sliders `Daño enem. +/ronda` y `Spawn +/ronda` (reemplaza el viejo spawn_per_wave); `Crit chance techo` llega a 100.
+
+**Tabla de la curva resultante** (enemigo común promedio dif1: base HP 35, base daño 10):
+
+| Ronda | HP mult | HP enemigo | Daño enemigo | Spawn (× vs r1) |
+|---|---|---|---|---|
+| 1 | 1.00× | 42 | 11.5 | 1.0× |
+| 5 | 1.94× | 82 | 14.5 | 1.6× |
+| 10 | 4.44× | 188 | 19.4 | 2.8× |
+| 15 | 10.15× | 430 | 26.0 | 4.9× |
+| 20 | 23.21× | 984 | 34.8 | 8.6× |
+
+**Verificación**: compila y bootea limpio con todos los cambios (`GM_PANELTEST` PASS, que arranca el juego completo). Tabla de curva por fórmula (arriba). **NO** se corrió el AUTOTEST-a-victoria: Godot 4.7 no tiene flag para aislar el `user://` save y Pedro está jugando en paralelo — un test que escriba progresión podría pisar su save. El god-bot además no es oráculo de dificultad (god-mode); la losabilidad real la valida Pedro jugando.
+
+**⚠️ A CALIBRAR POR PEDRO (con el panel)**: el spawn geométrico ×1.12 da **×8.6 a r20** sobre un spawn base ya denso (spawn_rate_mult 2.8 + spawn_late_mult 1.4) → posible caída de FPS en rondas altas. No pude medir FPS sin abrir una ventana que interrumpiera tu partida. Tuneá `spawn_geom` con el slider "Spawn +/ronda" mirando el readout "enemigos activos"; si a r15-20 se dispara/tironea, bajalo (ej. 1.06-1.08). Igual con `hp_late_geom` (×1.18 = HP r20 muy tanque) y `crit_damage_mult` si el crítico al 100% rompe.

@@ -4,7 +4,8 @@
   "name": "El Granjero",
   "desc": "Equilibrado, economía fuerte.",
   "base_stats": {
-   "harvest": 3
+   "harvest": 3,
+   "max_hp": 20
   },
   "weapon": "horquilla",
   "set": "granjero",
@@ -30,7 +31,9 @@
   "id": "policia",
   "name": "El Policía",
   "desc": "Crítico y control.",
-  "base_stats": {},
+  "base_stats": {
+   "max_hp": 22
+  },
   "weapon": "pistola_reglamentaria",
   "set": "policia",
   "affine": [
@@ -59,7 +62,9 @@
   "id": "cientifico",
   "name": "El Científico Loco",
   "desc": "Caos, XP y daño elemental.",
-  "base_stats": {},
+  "base_stats": {
+   "max_hp": 16
+  },
   "weapon": "pistola_laser",
   "set": "cientifico",
   "affine": [
@@ -86,7 +91,7 @@
   "desc": "Veloz y frágil, kiting.",
   "base_stats": {
    "move_speed": 20,
-   "max_hp": 80
+   "max_hp": 14
   },
   "weapon": "gomera",
   "set": "hijo",
@@ -112,7 +117,9 @@
   "id": "mujer",
   "name": "La Mujer del Granjero",
   "desc": "Sustain y tanque.",
-  "base_stats": {},
+  "base_stats": {
+   "max_hp": 24
+  },
   "weapon": "sarten",
   "set": "mujer",
   "affine": [
@@ -137,7 +144,7 @@
   "name": "La Vaca Asesina",
   "desc": "Tanque-melee sin armas.",
   "base_stats": {
-   "max_hp": 170,
+   "max_hp": 30,
    "move_speed": 10,
    "armor": 5
   },
@@ -166,7 +173,7 @@
   "name": "El Vagabundo",
   "desc": "Enfermedad invertida, build Vicios.",
   "base_stats": {
-   "max_hp": 90
+   "max_hp": 18
   },
   "weapon": "botella_rota",
   "set": "vagabundo",
@@ -196,7 +203,8 @@
   "name": "El Militar",
   "desc": "Daño puro a distancia.",
   "base_stats": {
-   "ranged_damage": 6
+   "ranged_damage": 6,
+   "max_hp": 24
   },
   "weapon": "fusil_asalto",
   "set": "militar",
@@ -225,7 +233,8 @@
   "name": "El Hippie",
   "desc": "Melee crítico + Vicios sin castigo.",
   "base_stats": {
-   "crit_chance": 5
+   "crit_chance": 5,
+   "max_hp": 16
   },
   "weapon": "bongo",
   "set": "hippie",
@@ -255,7 +264,8 @@
   "name": "El Abuelo",
   "desc": "Lento, golpes devastadores.",
   "base_stats": {
-   "move_speed": -30
+   "move_speed": -30,
+   "max_hp": 18
   },
   "weapon": "escopeta_abuelo",
   "set": "abuelo",
@@ -283,7 +293,9 @@
   "id": "carnicero",
   "name": "El Carnicero",
   "desc": "Melee lifesteal, snowball.",
-  "base_stats": {},
+  "base_stats": {
+   "max_hp": 26
+  },
   "weapon": "cuchilla_carnicero",
   "set": "carnicero",
   "affine": [
@@ -312,7 +324,9 @@
   "id": "bruja",
   "name": "La Bruja del Pueblo",
   "desc": "Suerte y drops, farmeadora.",
-  "base_stats": {},
+  "base_stats": {
+   "max_hp": 14
+  },
   "weapon": "escoba",
   "set": "bruja",
   "affine": [
@@ -338,7 +352,8 @@
   "name": "El Turro",
   "desc": "Economía caótica, vive del rebusque.",
   "base_stats": {
-   "shop_discount": -10
+   "shop_discount": -10,
+   "max_hp": 18
   },
   "weapon": "cuchillo_turro",
   "set": "turro",

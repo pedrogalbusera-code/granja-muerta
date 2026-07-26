@@ -322,6 +322,9 @@ func _interval(w: int) -> float:
 ## y estirado gradualmente en los últimos TAPER_SECONDS para no terminar en multitud.
 func _current_interval() -> float:
 	var iv := _spawn_interval / maxf(0.1, float(_cfg.get("spawn_rate_mult", 1.0)))   # Fase 10: +densidad
+	# Fase 23: la CANTIDAD de spawn sube por ronda (spawn_geom^(w-1), def 1.12 = +12%/ronda):
+	# el intervalo se acorta geométricamente. Ajustable en vivo (panel muestra "enemigos activos").
+	iv /= pow(float(_cfg.get("spawn_geom", 1.12)), maxf(0.0, float(GameState.current_wave - 1)))
 	# Balance pase 3: hordas más densas en el late-game (r15+) para que el rodeo no
 	# baje aunque la build mate rápido — la HP geométrica sola dejaba el mapa ralo.
 	if GameState.current_wave >= int(_cfg.get("late_spawn_from", 15)):
@@ -344,20 +347,17 @@ func _current_interval() -> float:
 ## ya ~4 daba poco % por ronda mientras la build crecía. Ahora hay UN knee (pinch_start):
 ## early ADITIVO r2..knee-1, y GEOMÉTRICO (% constante que no se aplana) de knee a r20.
 ## Empina r10-20 sin explotar el final (validado en balance_audit.py).
+## Fase 23: HP del enemigo GEOMÉTRICO desde la ronda 1 (hp_late_geom por ronda, def 1.18).
+## Que la ronda 10 se sienta claramente distinta de la 3. Antes había un knee en r8
+## (aditivo temprano + geométrico tardío); ahora es geométrico puro desde r1 (decisión de
+## Pedro). Ajustable en vivo desde el panel (slider "HP enem. +/ronda").
 func _hp_mult(w: int) -> float:
-	var early: float = float(_cfg.get("hp_slope_early", 0.15))
-	var geom: float = float(_cfg.get("hp_late_geom", 1.16))
-	var knee: int = int(_cfg.get("pinch_start", 8))
-	var m: float = 1.0
-	for i in range(2, w + 1):
-		if i < knee:
-			m += early
-		else:
-			m *= geom          # geométrico desde el knee (% constante)
-	return m
+	return pow(float(_cfg.get("hp_late_geom", 1.18)), maxf(0.0, float(w - 1)))
 
+## Fase 23: daño del enemigo geométrico, MÁS SUAVE que el HP (enemy_dmg_geom por ronda,
+## def 1.06). Un golpe en r15 duele más que en r3 sin explotar. Antes era aditivo (dmg_slope).
 func _dmg_mult(w: int) -> float:
-	return 1.0 + float(_cfg.get("dmg_slope", 0.05)) * (w - 1)
+	return pow(float(_cfg.get("enemy_dmg_geom", 1.06)), maxf(0.0, float(w - 1)))
 
 func _spd_mult(w: int) -> float:
 	var cap: float = float(_cfg.get("spd_cap", 1.35))
