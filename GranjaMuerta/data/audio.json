@@ -60,8 +60,8 @@
     "wave_start":    { "category": "alert", "pitch": [1.0, 1.0], "positional": false,
                        "files": ["ui/ronda_inicio.ogg"] },
 
-    "wave_complete": { "category": "meta", "pitch": [1.0, 1.0], "positional": false, "gain_db": -4.0, "cooldown_ms": 400,
-                       "_nota": "Logro sutil de fin de ronda (~20x/run): va POR DEBAJO del resto de la meta (gain -4) para acompanar sin protagonizar.",
+    "wave_complete": { "category": "meta", "pitch": [1.0, 1.0], "positional": false, "gain_db": -6.0, "cooldown_ms": 400,
+                       "_nota": "Logro sutil de fin de ronda (~20x/run): va POR DEBAJO del resto de la meta. El archivo elegido es largo (~4.7s); gain -6 (antes -4) por si sigue sonando cuando arranca la ronda siguiente (no molesta al solaparse). Se deja largo a proposito (Pedro).",
                        "files": ["ui/ronda_completa.ogg"] },
     "tier_up":       { "category": "meta", "pitch": [0.99, 1.02], "positional": false, "gain_db": 2.0, "cooldown_ms": 250,
                        "_nota": "Escalon de categoria: la build crece. Un pelin MAS fuerte que la compra (gain +2) porque es un hito, no una transaccion. Cooldown corto por si un item cruza varios escalones a la vez.",
