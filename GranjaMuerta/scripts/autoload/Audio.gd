@@ -313,7 +313,23 @@ func _on_player_damaged(_amount: float, is_dot: bool) -> void:
 		# tick de Enfermedad/veneno: mas bajo y con su propio cooldown para no spamear.
 		if not _cooldown_ok("dot_hurt", 400):
 			return
-	_play_db_event("player_hurt", -6.0 if is_dot else 0.0)
+	var key := _hurt_event_key()
+	if key == "":
+		return   # personaje sin voz (opcion Vaca): daño sin grito
+	_play_db_event(key, -6.0 if is_dot else 0.0)
+
+## Voz de daño segun el GENERO del personaje (24.B). Campo 'voice' en characters.json:
+## 'female' -> voz femenina (Mujer del granjero, Bruja); 'none' -> sin voz; cualquier
+## otro valor o ausente -> masculina. Se resuelve en vivo para poder cambiarlo sin codigo.
+func _hurt_event_key() -> String:
+	var voice := str(GameData.character_def(GameState.character_id).get("voice", "male"))
+	match voice:
+		"female":
+			return "player_hurt_female" if _events.has("player_hurt_female") else "player_hurt_male"
+		"none":
+			return ""
+		_:
+			return "player_hurt_male"
 
 func _on_player_died() -> void:
 	play_event("player_death")

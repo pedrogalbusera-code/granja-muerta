@@ -25,7 +25,8 @@
    "type": "start"
   },
   "unlock_desc": "Disponible desde el inicio.",
-  "color": "#c88a3e"
+  "color": "#c88a3e",
+  "voice": "male"
  },
  {
   "id": "policia",
@@ -56,7 +57,8 @@
    "need": 3
   },
   "unlock_desc": "Matá 3 élites con golpes críticos en una run.",
-  "color": "#3f6fb0"
+  "color": "#3f6fb0",
+  "voice": "male"
  },
  {
   "id": "cientifico",
@@ -83,7 +85,8 @@
    "need": 1
   },
   "unlock_desc": "Llegá a nivel 20 en una sola run.",
-  "color": "#5ec2b0"
+  "color": "#5ec2b0",
+  "voice": "male"
  },
  {
   "id": "hijo",
@@ -111,7 +114,8 @@
    "need": 1
   },
   "unlock_desc": "Ganá una run con el Granjero.",
-  "color": "#d06a45"
+  "color": "#d06a45",
+  "voice": "male"
  },
  {
   "id": "mujer",
@@ -137,7 +141,8 @@
    "id": "cocina"
   },
   "unlock_desc": "Reconstruí La Cocina de la casa.",
-  "color": "#c65b86"
+  "color": "#c65b86",
+  "voice": "female"
  },
  {
   "id": "vaca",
@@ -166,7 +171,8 @@
    "need": 15
   },
   "unlock_desc": "Morí 15 veces.",
-  "color": "#e8e3d8"
+  "color": "#e8e3d8",
+  "voice": "male"
  },
  {
   "id": "vagabundo",
@@ -196,7 +202,8 @@
    "need": 1
   },
   "unlock_desc": "Terminá una run con 10+ de Enfermedad acumulada.",
-  "color": "#8a7a5a"
+  "color": "#8a7a5a",
+  "voice": "male"
  },
  {
   "id": "militar",
@@ -226,7 +233,8 @@
    "need": 1
   },
   "unlock_desc": "Ganá una run usando solo armas a distancia.",
-  "color": "#6f7d45"
+  "color": "#6f7d45",
+  "voice": "male"
  },
  {
   "id": "hippie",
@@ -257,7 +265,8 @@
    "need": 1
   },
   "unlock_desc": "Ganá una run sin equipar armas de fuego.",
-  "color": "#8e6fc0"
+  "color": "#8e6fc0",
+  "voice": "male"
  },
  {
   "id": "abuelo",
@@ -287,7 +296,8 @@
    "id": "biblioteca"
   },
   "unlock_desc": "Reconstruí La Biblioteca de la casa.",
-  "color": "#9a8f80"
+  "color": "#9a8f80",
+  "voice": "male"
  },
  {
   "id": "carnicero",
@@ -318,7 +328,8 @@
    "need": 500
   },
   "unlock_desc": "Matá 500 enemigos con armas melee (acumulativo).",
-  "color": "#b04a44"
+  "color": "#b04a44",
+  "voice": "male"
  },
  {
   "id": "bruja",
@@ -345,7 +356,8 @@
    "id": "altarcito"
   },
   "unlock_desc": "Reconstruí El Altarcito del Gauchito Gil.",
-  "color": "#6a5aa0"
+  "color": "#6a5aa0",
+  "voice": "female"
  },
  {
   "id": "turro",
@@ -371,6 +383,7 @@
    "id": "sotano"
   },
   "unlock_desc": "Reconstruí El Sótano de la casa.",
-  "color": "#4aa0c0"
+  "color": "#4aa0c0",
+  "voice": "male"
  }
 ]

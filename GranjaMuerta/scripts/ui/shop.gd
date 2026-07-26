@@ -313,7 +313,13 @@ func _on_buy(i: int) -> void:
 	if slot == null or not _can_buy(i):
 		return
 	var price := _price(slot)
-	if not GameState.spend_gold(price):
+	# 24.B: comprar sin oro suficiente -> error corto + shake del botón + parpadeo del oro,
+	# EN SINCRONÍA con el sonido. (El botón ya no se deshabilita por falta de oro: se puede
+	# clickear para recibir el feedback.) No compra, no cambia estado -> sin relayout.
+	if GameState.gold < price or not GameState.spend_gold(price):
+		Audio.play_event("no_alcanza")
+		_shake_button(i)
+		_flash_gold_red()
 		return
 	Audio.play_event("shop_buy")
 	var bought_cats: Array = _slot_categories(slot).duplicate()   # para el feedback (antes de nullear)
@@ -342,7 +348,13 @@ func _on_reroll() -> void:
 		for i in _slot_count():
 			if not _locked[i]:
 				_slots[i] = _roll_slot()
+		Audio.play_event("reroll")   # 24.B: barajado, en sincronía con el reparto
 		_refresh()
+		_deal_in_cards()             # 24.B: las cartas nuevas entran escalonadas
+	elif not free:
+		# Sin oro para rerolear: mismo feedback de error que el resto de la tienda.
+		Audio.play_event("no_alcanza")
+		_flash_gold_red()
 
 ## Reloj del Patrón: el primer reroll de cada ronda es gratis.
 func _reroll_is_free() -> bool:
@@ -354,6 +366,8 @@ func _on_lock(i: int) -> void:
 		_locked[i] = false
 		return
 	_locked[i] = _lock_buttons[i].button_pressed
+	Audio.play_event("lock")   # 24.B: trabar/destrabar
+	_pulse_card(i)             # 24.B: pulso de escala corto junto al clic
 
 func _reroll_cost() -> int:
 	return REROLL_BASE + GameState.current_wave + _reroll_count * REROLL_GROWTH
@@ -862,7 +876,7 @@ func _refresh_slot(i: int) -> void:
 			_buy_buttons[i].text = "Slots llenos"
 		else:
 			_buy_buttons[i].text = "Comprar (%d)" % price
-		_buy_buttons[i].disabled = not _can_buy(i) or GameState.gold < price
+		_buy_buttons[i].disabled = not _can_buy(i)   # 24.B: sin oro NO se deshabilita (click -> no_alcanza)
 		_fit_desc(i)
 	elif slot["type"] == "artifact":
 		var adef: Dictionary = slot["def"]
@@ -883,7 +897,7 @@ func _refresh_slot(i: int) -> void:
 		_desc_labels[i].text = GameData.describe_artifact(adef).replace("\n", " · ")
 		ill_l.visible = GameData.artifact_illness(adef) > 0.0
 		_buy_buttons[i].text = "Comprar (%d)" % price
-		_buy_buttons[i].disabled = GameState.gold < price
+		_buy_buttons[i].disabled = false   # 24.B: sin oro NO se deshabilita (click -> no_alcanza)
 		_fit_desc(i)
 	else:
 		var item: Dictionary = slot["item"]
@@ -905,7 +919,7 @@ func _refresh_slot(i: int) -> void:
 		_desc_labels[i].text = GameData.describe_stats(item.get("stats", {})).replace("\n", " · ")
 		ill_l.visible = float((item.get("stats", {}) as Dictionary).get("illness", 0.0)) > 0.0
 		_buy_buttons[i].text = "Comprar (%d)" % price
-		_buy_buttons[i].disabled = GameState.gold < price
+		_buy_buttons[i].disabled = false   # 24.B: sin oro NO se deshabilita (click -> no_alcanza)
 		_fit_desc(i)
 
 # ---------- Panel de detalle (hover) ----------
@@ -1186,11 +1200,72 @@ func _sell_preview(w) -> int:
 
 func _on_sell(index: int) -> void:
 	GameState.player.sell_weapon_at(index)
+	Audio.play_event("vender")   # 24.B
 	_refresh()
 
 func _on_combine(id: String, rank: int) -> void:
 	if GameState.player.combine_weapon(id, rank):
+		Audio.play_event("combinar")   # 24.B: fusión = mejora
 		_refresh()
+
+# ---------- Animaciones de UI (24.B) — cortas, sutiles, NO bloquean el input ----------
+# La tienda se usa ~20 veces por run: nada largo. Se animan solo propiedades que el
+# HBoxContainer NO administra (scale/modulate con pivot centrado, y position del botón
+# de compra en un momento sin relayout), así el layout no las pisa a mitad del tween.
+
+## Shake horizontal del botón Comprar del slot i (≈0.25s, amplitud chica), en sincronía
+## con no_alcanza. Un fallo de compra no cambia oro/slots -> no hay relayout que lo pise.
+func _shake_button(i: int) -> void:
+	if i < 0 or i >= _buy_buttons.size():
+		return
+	var b: Button = _buy_buttons[i]
+	if not is_instance_valid(b):
+		return
+	var base_x := b.position.x
+	var tw := create_tween()
+	for off in [7.0, -6.0, 5.0, -4.0, 2.0]:
+		tw.tween_property(b, "position:x", base_x + off, 0.045)
+	tw.tween_property(b, "position:x", base_x, 0.03)
+
+## El contador de oro parpadea en rojo un instante (feedback opcional del no_alcanza).
+func _flash_gold_red() -> void:
+	if not is_instance_valid(gold_label):
+		return
+	gold_label.modulate = Color(1.0, 0.35, 0.3)
+	var tw := create_tween()
+	tw.tween_property(gold_label, "modulate", Color.WHITE, 0.35)
+
+## Pulso de escala corto de la carta i (crece ~4% y vuelve, ~0.15s) al trabar/destrabar.
+func _pulse_card(i: int) -> void:
+	if i < 0 or i >= _slot_panels.size():
+		return
+	var p: Control = _slot_panels[i]
+	if not is_instance_valid(p):
+		return
+	p.pivot_offset = p.custom_minimum_size * 0.5
+	p.scale = Vector2.ONE
+	var tw := create_tween()
+	tw.tween_property(p, "scale", Vector2(1.04, 1.04), 0.07).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(p, "scale", Vector2.ONE, 0.08).set_trans(Tween.TRANS_SINE)
+
+## "Reparto" de la tienda tras un reroll: las cartas nuevas (no trabadas) entran
+## escalonadas (~0.05s entre carta) con un pop de escala + fundido, ~0.4s total. Es el
+## primer paso hacia la mesa de truco animada. Las trabadas se quedan quietas.
+func _deal_in_cards() -> void:
+	var count := _slot_count()
+	var step := 0
+	for i in count:
+		var p: Control = _slot_panels[i]
+		if not is_instance_valid(p) or not p.visible or _locked[i]:
+			continue
+		p.pivot_offset = p.custom_minimum_size * 0.5
+		p.scale = Vector2(0.85, 0.85)
+		p.modulate.a = 0.0
+		var delay := float(step) * 0.05
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(p, "scale", Vector2.ONE, 0.2).set_delay(delay).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(p, "modulate:a", 1.0, 0.16).set_delay(delay)
+		step += 1
 
 func _behavior_name(b: String) -> String:
 	match b:
