@@ -1,37 +1,93 @@
 LICENCIA — assets/audio/  (Granja Muerta)
 ==========================================
 
-Todos los SFX de esta carpeta (ETAPA 1 de SONIDOS.md) fueron GENERADOS
-PROCEDURALMENTE por sintesis (numpy/scipy) con el script:
+SONIDOS REALES (fase 22.B). Los SFX sinteticos anteriores fueron
+REEMPLAZADOS por grabaciones reales de bancos de audio libres. Ya NO se
+sintetiza audio (tools/make_sfx.py queda como legado). El staging lo arma
+tools/real_sfx.py (copia Kenney + extrae 1 disparo de las grabaciones) y
+tools/normalize_audio.py empareja loudness/recorta/convierte a .ogg.
+El sistema de familias/pitch/mezcla NO cambio: solo cambiaron los archivos.
 
-    tools/make_sfx.py   ->  WAV crudos
-    tools/normalize_audio.py  ->  .ogg emparejados en loudness
+DOS LICENCIAS (ver carpeta licencias/):
+-------------------------------------------------------------------------
+  * CC0 1.0  (Kenney.nl) — uso comercial libre, SIN atribucion obligatoria.
+    Cubre TODO menos las 14 armas de fuego. 34 archivos.
+  * CC-BY 3.0 (Vincent Sevedge, 'Gunshot Sounds', OpenGameArt) — uso
+    comercial libre PERO requiere CREDITO. Solo las 14 armas de fuego.
+    >>> Si publicas el juego, acredita: "Gunshot sounds by Vincent Sevedge
+        (CC-BY 3.0)". Si preferis CC0 puro, ver NOTA abajo. 14 archivos.
 
-Al ser generados desde cero (no muestrean ninguna grabacion de terceros), son
-obra original del proyecto y se liberan como DOMINIO PUBLICO / CC0 1.0
-(https://creativecommons.org/publicdomain/zero/1.0/). Uso comercial libre, sin
-atribucion obligatoria, sin restricciones.
+NOTA sobre las ARMAS DE FUEGO (decision de Pedro):
+-------------------------------------------------------------------------
+Kenney (CC0) no tiene disparos realistas — solo laseres sci-fi. La unica
+fuente con disparos reales Y licencia verificable que se encontro es CC-BY
+(atribucion). Se dejaron aplicados como PRIMER PASE. Si NO queres la
+obligacion de credito, reemplazalos por CC0/propios (ElevenLabs SFX o
+grabados) — son drop-in: pisar assets/audio/armas/<familia>_a|b.ogg.
+Ademas: son grabaciones outdoor con algo de ambiente; conviene que las
+escuches y decidas.
 
-POR QUE SINTETICOS Y NO DESCARGADOS DE UN BANCO
------------------------------------------------
-El corazon del audio del juego es el "pop de tomate" de la muerte (seccion ⭐ de
-SONIDOS.md): un sonido de caricatura con un spec muy preciso (80-150 ms, cuerpo
-200-500 Hz, chasquido 2-4 kHz, sin cola, mono, sin graves). Ese tipo de sonido no
-existe tal cual en bancos CC0 — el propio diseno lo rutea a generacion por IA.
-Sintetizarlo permite clavar el spec exacto Y el "slotting de frecuencias" por
-familia (que 6 armas suenen a la vez sin taparse). Ademas queda 100% libre de
-licencia. Son PLACEHOLDERS a spec, buenos para jugar ya.
+PROCEDENCIA POR SONIDO
+-------------------------------------------------------------------------
+--- CC0 (Kenney) ---
+  armas/energia_a.ogg        <- laserSmall_000.ogg                 [Kenney Sci-Fi Sounds (CC0)]
+  armas/energia_b.ogg        <- laserLarge_000.ogg                 [Kenney Sci-Fi Sounds (CC0)]
+  armas/explosivo_a.ogg      <- explosionCrunch_000.ogg            [Kenney Sci-Fi Sounds (CC0)]
+  armas/explosivo_b.ogg      <- explosionCrunch_002.ogg            [Kenney Sci-Fi Sounds (CC0)]
+  armas/improvisado_a.ogg    <- glass_001.ogg                      [Kenney Interface Sounds (CC0)]
+  armas/improvisado_b.ogg    <- impactGlass_light_000.ogg          [Kenney Impact Sounds (CC0)]
+  armas/melee_cortante_a.ogg <- knifeSlice2.ogg [recortado 320ms]  [Kenney RPG Audio (CC0)]
+  armas/melee_cortante_b.ogg <- impactMetal_light_002.ogg          [Kenney Impact Sounds (CC0)]
+  armas/melee_granja_a.ogg   <- impactWood_medium_000.ogg          [Kenney Impact Sounds (CC0)]
+  armas/melee_granja_b.ogg   <- impactPlank_medium_000.ogg         [Kenney Impact Sounds (CC0)]
+  armas/melee_ligero_a.ogg   <- knifeSlice.ogg [recortado 280ms]   [Kenney RPG Audio (CC0)]
+  armas/melee_ligero_b.ogg   <- knifeSlice2.ogg [recortado 280ms]  [Kenney RPG Audio (CC0)]
+  armas/melee_pesado_a.ogg   <- chop.ogg [recortado 300ms]         [Kenney RPG Audio (CC0)]
+  armas/melee_pesado_b.ogg   <- impactWood_heavy_000.ogg           [Kenney Impact Sounds (CC0)]
+  enemigos/impacto_1.ogg     <- impactGeneric_light_000.ogg        [Kenney Impact Sounds (CC0)]
+  enemigos/impacto_2.ogg     <- impactGeneric_light_002.ogg        [Kenney Impact Sounds (CC0)]
+  enemigos/impacto_3.ogg     <- impactGeneric_light_004.ogg        [Kenney Impact Sounds (CC0)]
+  enemigos/muerte_1.ogg      <- slime_000.ogg [recortado 175ms]    [Kenney Sci-Fi Sounds (CC0)]
+  enemigos/muerte_2.ogg      <- impactSoft_medium_000.ogg [recortado 160ms] [Kenney Impact Sounds (CC0)]
+  enemigos/muerte_3.ogg      <- impactSoft_medium_002.ogg [recortado 160ms] [Kenney Impact Sounds (CC0)]
+  enemigos/muerte_4.ogg      <- slime_001.ogg [recortado 175ms]    [Kenney Sci-Fi Sounds (CC0)]
+  enemigos/muerte_gorda.ogg  <- impactSoft_heavy_001.ogg [recortado 240ms] [Kenney Impact Sounds (CC0)]
+  jugador/hurt_1.ogg         <- impactPunch_medium_000.ogg         [Kenney Impact Sounds (CC0)]
+  jugador/hurt_2.ogg         <- impactPunch_heavy_001.ogg          [Kenney Impact Sounds (CC0)]
+  jugador/muerte.ogg         <- lowFrequency_explosion_000.ogg     [Kenney Sci-Fi Sounds (CC0)]
+  pickups/moneda_1.ogg       <- handleCoins.ogg [recortado 360ms]  [Kenney RPG Audio (CC0)]
+  pickups/moneda_2.ogg       <- confirmation_003.ogg               [Kenney Interface Sounds (CC0)]
+  pickups/xp_1.ogg           <- pluck_001.ogg                      [Kenney Interface Sounds (CC0)]
+  pickups/xp_2.ogg           <- pluck_002.ogg                      [Kenney Interface Sounds (CC0)]
+  ui/comprar.ogg             <- handleCoins2.ogg                   [Kenney RPG Audio (CC0)]
+  ui/escalon.ogg             <- powerUp5.ogg                       [Kenney Digital Audio (CC0)]
+  ui/level_up.ogg            <- powerUp1.ogg                       [Kenney Digital Audio (CC0)]
+  ui/ronda_completa.ogg      <- confirmation_002.ogg               [Kenney Interface Sounds (CC0)]
+  ui/ronda_inicio.ogg        <- impactBell_heavy_000.ogg [recortado 900ms] [Kenney Impact Sounds (CC0)]
 
-COMO REEMPLAZARLOS POR SONIDOS REALES (sin tocar codigo)
---------------------------------------------------------
-1. Consegui el sonido real (banco CC0: freesound/Kenney/Sonniss, o IA como
-   ElevenLabs — verifica licencia comercial). Guarda el/los archivo(s) de licencia.
-2. Deja el/los archivo(s) crudos en una carpeta con la MISMA estructura
-   (una subcarpeta por familia) y corre:
-       python tools/normalize_audio.py <carpeta_cruda> assets/audio
-   Eso empareja loudness, recorta silencios y exporta .ogg con el mismo nombre.
-3. Listo: el motor (scripts/autoload/Audio.gd) los toma por nombre desde
-   data/audio.json. No hay que tocar codigo. Si un archivo falta, el sonido
-   simplemente no suena (fallback silencioso).
+--- CC-BY 3.0 (Vincent Sevedge / OpenGameArt) — ARMAS DE FUEGO ---
+  armas/ametralladora_a.ogg  <- sks.wav (disparo #3)               [Gunshot Sounds — Vincent Sevedge]
+  armas/ametralladora_b.ogg  <- mosin.wav (disparo #2)             [Gunshot Sounds — Vincent Sevedge]
+  armas/escopeta_a.ogg       <- shotty.wav (disparo #1)            [Gunshot Sounds — Vincent Sevedge]
+  armas/escopeta_b.ogg       <- shotty.wav (disparo #2)            [Gunshot Sounds — Vincent Sevedge]
+  armas/francotirador_a.ogg  <- mosin.wav (disparo #4)             [Gunshot Sounds — Vincent Sevedge]
+  armas/francotirador_b.ogg  <- mosin.wav (disparo #5)             [Gunshot Sounds — Vincent Sevedge]
+  armas/pistola_a.ogg        <- cz.wav (disparo #1)                [Gunshot Sounds — Vincent Sevedge]
+  armas/pistola_b.ogg        <- cz.wav (disparo #3)                [Gunshot Sounds — Vincent Sevedge]
+  armas/rifle_cerrojo_a.ogg  <- mosin.wav (disparo #1)             [Gunshot Sounds — Vincent Sevedge]
+  armas/rifle_cerrojo_b.ogg  <- mosin.wav (disparo #3)             [Gunshot Sounds — Vincent Sevedge]
+  armas/rifle_semiauto_a.ogg <- sks.wav (disparo #1)               [Gunshot Sounds — Vincent Sevedge]
+  armas/rifle_semiauto_b.ogg <- sks.wav (disparo #5)               [Gunshot Sounds — Vincent Sevedge]
+  armas/subfusil_a.ogg       <- sks.wav (disparo #2)               [Gunshot Sounds — Vincent Sevedge]
+  armas/subfusil_b.ogg       <- cz.wav (disparo #2)                [Gunshot Sounds — Vincent Sevedge]
 
-Los nombres/rutas que espera el juego estan en  data/audio.json.
+FUENTES
+-------------------------------------------------------------------------
+  Kenney.nl  https://kenney.nl/assets  (packs RPG/Interface/Impact/Sci-Fi/Digital Audio)
+  Gunshot Sounds  https://opengameart.org/content/gunshot-sounds  (Vincent Sevedge)
+
+COMO REEMPLAZAR UN SONIDO (sin tocar codigo)
+-------------------------------------------------------------------------
+Pisa el .ogg correspondiente en assets/audio/<carpeta>/ (o deja el crudo en
+una carpeta espejo y corre normalize_audio.py). El motor lo toma por nombre
+desde data/audio.json. Los nombres de archivo NO cambian.

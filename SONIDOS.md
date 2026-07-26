@@ -141,3 +141,18 @@ Cuatro momentos importantes no sonaban (o sonaban flojos). Todos son eventos `po
 | **Escalón de categoría** | `tier_up` | MEJORA/REFUERZO: swell de "quinta de poder" que crece + acorde brillante que resuelve arriba, ~520 ms. Distinto a la compra y un pelín más fuerte (es un hito) | `gain_db +2`, `cooldown_ms 250` | `player.gd` emite `tier_activated` (1ª vez de cada escalón) → `Audio._on_tier_activated` |
 
 El respiro de 2 s entre ronda y tienda sólo corre en juego normal; en tests/capturas (`_headless_flow`) la tienda abre al toque para no alterar timings. Test: `GM_AUDIOTEST` (28 asserts, 11 eventos), smoke `GM_AUTOTEST+GM_FAST` VICTORY oleada 20 sin errores.
+
+## ACTUALIZACIÓN — SONIDOS REALES, no sintetizados (fase 22.B)
+
+**Regla nueva de Pedro: prohibido sintetizar audio.** Los 48 SFX sintéticos se reemplazaron por grabaciones REALES de bancos libres. `make_sfx.py` queda de legado; el nuevo staging lo arma **`tools/real_sfx.py`** (copia archivos de Kenney + extrae UN disparo limpio de grabaciones reales de armas) → `normalize_audio.py` → `.ogg`. **El sistema de familias/pitch/mezcla NO cambió: solo los archivos.**
+
+**Fuentes y licencias** (guardadas en `assets/audio/licencias/`, detalle por sonido en `assets/audio/LICENCIA.txt`):
+- **34 archivos CC0** — packs de **Kenney.nl** (RPG Audio, Interface Sounds, Impact Sounds, Sci-Fi Sounds, Digital Audio). Uso comercial libre, sin atribución. Cubren: muerte (slime recortado + impactSoft = splat corto), impactos, daño/muerte del jugador, moneda (monedas reales) / XP (pluck), level-up (powerUp), compra (monedas), escalón (powerUp), fin/inicio de ronda, **melee** (knifeSlice/chop/impactos de madera-metal), **explosivo** (explosionCrunch), **energía** (láser), **improvisado** (vidrio).
+- **14 archivos CC-BY 3.0** — las **armas de fuego** (pistola, rifle semiauto/cerrojo, subfusil, ametralladora, escopeta, francotirador): "Gunshot Sounds" de **Vincent Sevedge** (OpenGameArt), disparos reales de CZ-52 / SKS / Mosin-Nagant / escopeta. Kenney no tiene disparos realistas (solo láseres). **Requiere crédito** si se publica; es drop-in si Pedro prefiere CC0 propio (ElevenLabs/grabado).
+
+**FALTANTES / a criterio de Pedro** (no aparecieron limpios y CC0 — punto 3 del prompt):
+- **Caja registradora** real (ka-ching con campana): se usó "monedas" (Kenney rpg) como proxy. Un "cash register" propio quedaría mejor (freesound CC0 / ElevenLabs).
+- **Armas de fuego CC0**: hoy son CC-BY (atribución). Si Pedro quiere CC0 puro, generarlas con ElevenLabs o grabar.
+- **Splat/gore más húmedo** para la muerte: se usó slime (Kenney) recortado + impactSoft; un splat "tomate reventando" dedicado sería ideal.
+
+No puedo escuchar los sonidos: la selección se hizo por nombre (Kenney tiene nombres descriptivos y calidad consistente) y análisis numérico (duración/banda/transiente). **Pedro juzga con los oídos** y reemplaza lo que no le guste (drop-in). Evidencia: hoja de contacto + demo de una ronda + demo de las 7 armas de fuego.
