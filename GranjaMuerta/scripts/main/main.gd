@@ -31,6 +31,9 @@ func _ready() -> void:
 		call_deferred("_run_card_test")
 	if OS.has_environment("GM_SHOPICONTEST"):
 		call_deferred("_run_shop_icon_test")
+	# Panel de ajuste en vivo (F1) — SOLO en dev; ausente en la build final (22.A).
+	if _dev_panel_enabled():
+		call_deferred("_spawn_dev_panel")
 
 ## GM_CARDTEST (Fase 20-c): renderiza TODAS las cartas (armas x6 marcos de rango,
 ## artefactos en su rareza, reliquias) por el camino REAL de la tienda y verifica que
@@ -551,6 +554,52 @@ func _autotest_tag() -> String:
 	if OS.has_environment("GM_ARCHTEST"):
 		return "ARCHTEST[%s]" % OS.get_environment("GM_ARCHTEST")
 	return "AUTOTEST"
+
+# ---------- Panel de ajuste en vivo (Fase 22.A) ----------
+# El panel deja a Pedro calibrar el balance JUGANDO (F1). NO existe en la build final:
+# solo se instancia en build de dev (OS.is_debug_build) o con GM_DEVPANEL. La build de
+# release (export template no-debug) devuelve is_debug_build()=false -> sin panel.
+const DEV_PANEL_SCRIPT := preload("res://scripts/ui/debug_panel.gd")
+
+func _dev_panel_enabled() -> bool:
+	return OS.is_debug_build() or OS.has_environment("GM_DEVPANEL")
+
+func _spawn_dev_panel() -> void:
+	if not _dev_panel_enabled() or has_node("DebugPanel"):
+		return
+	var panel := DEV_PANEL_SCRIPT.new()
+	panel.name = "DebugPanel"
+	panel.main = self
+	add_child(panel)
+
+func get_wave_manager() -> Node:
+	return get_node_or_null("World/SubViewport/Arena/WaveManager")
+
+## Atajo del panel: saltar a la ronda n. Cierra menús/tienda, reanuda y arranca la ronda.
+func debug_jump_to_wave(n: int) -> void:
+	var wm := get_wave_manager()
+	if wm == null:
+		return
+	_menu_open = false
+	_pending_levelups = 0
+	_after_levelups = ""
+	if shop.visible:
+		shop.close()
+	level_up_menu.close()
+	get_tree().paused = false
+	wm.debug_jump_to_wave(n)
+
+## Atajo del panel: forzar un jefe AHORA (cierra menús y reanuda para poder pelearlo).
+func debug_force_boss() -> void:
+	var wm := get_wave_manager()
+	if wm == null:
+		return
+	if shop.visible:
+		shop.close()
+	level_up_menu.close()
+	_menu_open = false
+	get_tree().paused = false
+	wm.debug_spawn_boss()
 
 ## 17.3: el AUTOTEST ahora se cierra solo al terminar la run (antes el EndScreen
 ## quedaba pausado para siempre y el proceso colgaba hasta que lo mataran a mano).

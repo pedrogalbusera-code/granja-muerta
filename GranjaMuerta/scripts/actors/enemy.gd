@@ -210,7 +210,7 @@ func activate(enemy_def: Dictionary, position: Vector2, mods: Dictionary = {}) -
 
 	var global_hp_mult: float = float(GameData.run_config.get("enemy_hp_mult", 1.0))   # Balance Fase 8: +20% global
 	hp = float(enemy_def.get("max_hp", 20)) * hp_mult * global_hp_mult
-	speed = float(enemy_def.get("speed", 55)) * spd_mult
+	speed = float(enemy_def.get("speed", 55)) * spd_mult * float(GameData.run_config.get("enemy_speed_mult", 1.0))   # knob 22.A (global)
 	var global_dmg_mult: float = float(GameData.run_config.get("enemy_damage_mult", 1.0))   # Balance Fase 10: +15%
 	contact_damage = float(enemy_def.get("contact_damage", 8)) * dmg_mult * global_dmg_mult
 	_resist = float(enemy_def.get("projectile_resist", 0.0))

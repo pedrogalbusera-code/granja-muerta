@@ -94,7 +94,7 @@ func _ready() -> void:
 	elif _autotest:   # sobrevive para probar contenido tardío (élites/artefactos/drops)
 		grant_stats({ "max_hp": 400, "damage_percent": 200, "armor": 25,
 			"attack_speed": 50, "move_speed": 25, "luck": 100, "crit_chance": 30 })
-	max_hp = maxf(1.0, stats.get_stat("max_hp"))
+	max_hp = _max_hp_from_stats()
 	current_hp = max_hp
 	_cam_pos = global_position
 	_cam.global_position = global_position    # arranca centrada (sin lag inicial)
@@ -461,9 +461,13 @@ func grant_stats(values: Dictionary) -> void:
 func on_stats_changed() -> void:
 	_sync_max_hp()
 
+## HP maximo = stat max_hp * player_hp_mult (knob global del panel de ajuste 22.A).
+func _max_hp_from_stats() -> float:
+	return maxf(1.0, stats.get_stat("max_hp") * float(GameData.run_config.get("player_hp_mult", 1.0)))
+
 func _sync_max_hp() -> void:
 	var prev := max_hp
-	max_hp = maxf(1.0, stats.get_stat("max_hp"))
+	max_hp = _max_hp_from_stats()
 	var delta := max_hp - prev
 	if delta > 0.0:
 		current_hp += delta

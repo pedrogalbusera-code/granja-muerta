@@ -410,3 +410,44 @@ func _banned_combo(chosen: Array, id: String) -> bool:
 	if id == "sanguijuela" and "blindado" in chosen:
 		return true
 	return false
+
+# ---------- Panel de ajuste en vivo (Fase 22.A, solo dev) ----------
+
+## Salta directo a la ronda n: limpia la horda y el jefe actual y arranca la ronda.
+## El menú/pausa lo maneja main.debug_jump_to_wave (este solo toca la simulación).
+func debug_jump_to_wave(n: int) -> void:
+	EnemyPool.clear_active()
+	if is_instance_valid(_boss):
+		_boss.queue_free()
+		_boss = null
+	_is_boss_wave = false
+	GameState.run_over = false
+	_start_wave(clampi(n, 1, GameState.total_waves))
+
+## Fuerza un jefe AHORA en la ronda actual (para probar la pelea sin llegar a r8/14/20).
+func debug_spawn_boss() -> void:
+	if is_instance_valid(_boss):
+		return
+	var list := GameData.bosses_list()
+	if list.is_empty():
+		return
+	var bd: Dictionary = list[randi() % list.size()]
+	var diff_hp: float = 1.0 + (GameState.difficulty - 1) * 0.15
+	_boss = BOSS_SCENE.instantiate()
+	GameState.world.add_child(_boss)
+	_boss.global_position = Vector2(0, -260)
+	_boss.setup(bd, diff_hp, [])
+	_is_boss_wave = true
+
+## HP efectivo de un enemigo común típico a la ronda actual (para el TTK del panel).
+## Replica la fórmula de enemy.setup: base * _hp_mult(w) * diff_hp * enemy_hp_mult.
+func debug_common_hp() -> float:
+	var pool: Array = _pool if not _pool.is_empty() else GameData.enemies_for_difficulty(GameState.difficulty)
+	var sum := 0.0
+	var cnt := 0
+	for e in pool:
+		sum += float(e.get("max_hp", 20))
+		cnt += 1
+	var base: float = sum / maxf(1.0, float(cnt))
+	var diff_hp: float = 1.0 + (GameState.difficulty - 1) * 0.15
+	return base * _hp_mult(GameState.current_wave) * diff_hp * float(_cfg.get("enemy_hp_mult", 1.0))

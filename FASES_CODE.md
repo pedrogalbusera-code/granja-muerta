@@ -9,6 +9,24 @@
 - **COMPLETO (25/07/2026): mini-fase TIPOGRAFÍA** — identidad tipográfica centralizada, adiós a la fuente default de Godot. Ver "REPORTE MINI-FASE TIPOGRAFÍA" abajo.
 - **COMPLETO (25/07/2026): FASE JEFES** — los 7 jefes se ven como MOLES amenazantes (arte real ya integrado en F20-d, pero chico y sin animación). Ver "REPORTE FASE JEFES" abajo.
 - **COMPLETO (25/07/2026): FASE 21.B — BALANCE PROFUNDO** (crítico, HP, jefes, arquetipos). El juego se ganaba fácil y DESPAREJO. Ver "REPORTE FASE 21.B" abajo.
+- **COMPLETO (26/07/2026): FASE 22.A — PANEL DE AJUSTE EN VIVO** (F1, solo dev). CAMBIO DE MÉTODO: el balance se ajustó 4 veces contra modelos/bots y las 4 el jugador humano lo encontró roto igual. A partir de ahora Code construye la HERRAMIENTA y Pedro decide los números JUGANDO. Ver "REPORTE FASE 22.A" abajo.
+
+## REPORTE FASE 22.A (panel de ajuste en vivo)
+
+**Por qué**: el método de balance por modelo/bot falló 4 veces (ver 21.B y anteriores). El humano siempre encontró el juego roto igual. Nueva regla: Code hace tooling, Pedro calibra jugando en tiempo real y GUARDA lo que se siente bien.
+
+**Qué se construyó** (`scripts/ui/debug_panel.gd`, instanciado por `main._spawn_dev_panel`):
+- **F1 abre/cierra** un panel superpuesto disponible en cualquier momento, también con el juego PAUSADO (`process_mode = ALWAYS`; tienda/level-up no lo congelan).
+- **11 sliders en vivo** que mutan `GameData.run_config` EN MEMORIA (mismo Dictionary que leen los sistemas por referencia → aplican al instante en systems vivos, o al próximo enemigo en spawn/HP): HP jugador, daño armas, HP enemigos (global + pendiente geométrica/ronda), daño enemigos, velocidad enemigos, spawn densidad + spawn/ronda, HP jefes, crit chance (techo del soft-cap) y daño crítico.
+- **3 knobs NUEVOS** que antes no existían, leídos en vivo: `player_hp_mult` (`player._sync_max_hp`), `crit_damage_mult` (escala el BONO de crítico en `weapon._roll_damage`), `enemy_speed_mult` (`enemy.setup`). Los otros 8 ya vivían en `run_config`.
+- **Lecturas en vivo** (refresco 5 Hz, del EventBus): enemigos activos, DPS del jugador (ventana 5 s), kills/s, TTK del enemigo común (≈ HP efectivo / DPS, vía `wave_manager.debug_common_hp`), daño recibido /min, HP del jefe en %.
+- **Atajos**: ir a ronda N (limpia horda/jefe, cierra menús, reanuda), matarme, curarme, +1000 oro, forzar jefe ahora (`wave_manager.debug_jump_to_wave` / `debug_spawn_boss`; `main.debug_jump_to_wave` / `debug_force_boss` coordinan menús+pausa).
+- **GUARDAR ESTOS VALORES**: escribe TODO `run_config` a `res://data/run_config.json` (pretty JSON) — lo que Pedro calibra queda fijado sin transcribir a mano.
+- **Solo dev**: se instancia si `OS.is_debug_build()` o `GM_DEVPANEL`. En la build final (export release, no-debug) `is_debug_build()=false` → el panel NO se crea y F1 no hace nada.
+
+**Verificación**: `GM_PANELTEST` (arné headless, 15 asserts: knobs escriben el tipo correcto, HP jugador se re-aplica en vivo, JSON de guardado re-parseable, lecturas calculan, métodos debug responden) → PANELTEST PASS. Captura windowed con el panel abierto sobre una ronda real (lecturas pobladas: activos 34, DPS 86, TTK 0.9 s, daño/min 283). Smoke `GM_AUTOTEST+GM_FAST` VICTORY oleada 20 sin errores (el panel se instancia también en autotest y no molesta).
+
+**Notas**: HP-enemigos/velocidad/spawn se aplican al PRÓXIMO enemigo (los ya vivos conservan sus valores; como son de vida corta, el cambio se siente en segundos). Daño de armas, crítico, HP jugador y densidad de spawn aplican de inmediato. Flags dev extra: `GM_PANELSHOW` (arranca visible, para capturas), `GM_PANELTEST` (auto-test).
 
 ## REPORTE FASE 21.B (balance profundo: crítico, HP de enemigos, jefes y ARQUETIPOS)
 
@@ -761,6 +779,43 @@ SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: reemplazar los marcos de
 - ¿El Ropero desbloquea algún personaje? (es el único sector grande sin uno)
 - Diseñar los 15 items "rotos" desbloqueables por logros de run (ver RECORDATORIOS).
 - Diseñar el modo infinito.
+
+## 🚨 FASES 22.x — CAMBIO DE MÉTODO (20/07). LEER ESTO PRIMERO.
+
+**Contexto para Code**: el balance se ajustó 4 veces contra modelos y bots, y las 4 veces el jugador humano encontró el juego roto igual. El método falla, no el esfuerzo. A partir de ahora: **Code construye las herramientas, Pedro decide los números jugando**. Y el audio deja de sintetizarse: se usan sonidos reales.
+
+**22.A — PANEL DE AJUSTE EN VIVO (lo más importante: destraba todo lo demás)**
+> SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: construir un panel de debug que permita a Pedro ajustar el balance JUGANDO, en tiempo real, sin reiniciar ni tocar archivos. git commit "pre-panel".
+> 1. Tecla dedicada (F1) abre/cierra un panel superpuesto, disponible en cualquier momento de la run (también con el juego pausado).
+> 2. **Sliders/campos en vivo** para los knobs que más importan, aplicándose al instante: HP del jugador, daño global de armas, HP de enemigos (multiplicador global y pendiente por ronda), daño de enemigos, cantidad de spawn (global y pendiente por ronda), HP de jefes, chance y daño de crítico, velocidad de enemigos.
+> 3. **Lectura en vivo** en el mismo panel: enemigos activos ahora, DPS real del jugador en los últimos 5 s, TTK promedio del enemigo común, daño recibido por minuto, HP restante del jefe en %.
+> 4. **Botón "GUARDAR ESTOS VALORES"** que escribe los knobs actuales a `run_config.json` — así lo que Pedro calibre jugando queda fijado, sin que nadie transcriba nada a mano.
+> 5. Atajos: saltar a la ronda N, matarme, curarme, +1000 oro, forzar aparición de jefe. Todo para poder probar una situación específica en segundos en vez de jugar 8 rondas.
+> 6. El panel NO debe estar accesible en la build final (flag de dev).
+
+**22.B — SONIDOS REALES, NO SINTETIZADOS (Code NO vuelve a sintetizar audio)**
+> SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN: reemplazar los sonidos sintetizados por sonidos REALES. Los sintetizados suenan huecos y secos; el de compra es un "ding" agudo molesto. git commit "pre-audio-real".
+> 1. **REGLA NUEVA**: prohibido generar audio por síntesis. Todos los sonidos vienen de bancos con licencia libre para uso comercial. Descargalos vos de: **freesound.org** (filtrar licencia CC0), **Kenney.nl** (packs Impact Sounds, UI Audio, Digital Audio — todo CC0), **Sonniss GDC Bundle** (gratis, profesional, libre comercial), **OpenGameArt** (filtro CC0). Guardá los archivos de licencia.
+> 2. Prioridad de reemplazo (los que Pedro señaló como peores): **compra en tienda** (buscar "cash register" / "coin register" — NO un ding agudo), **moneda y XP** (buscar "coin pickup", "collect", "chime" — cálidos, no secos; a Pedro le gustaban los originales así que buscá algo parecido pero de mejor calidad), **escalón de categoría** (buscar "power up", "upgrade", "level up" — que se entienda que algo mejoró), **melee y armas de fuego** (buscar "sword swing", "punch impact", "gunshot", "shotgun", "rifle"), **muerte de zombie** (buscar "splat", "squish", "gore", "impact wet" — el pop de tomate).
+> 3. Si algún sonido puntual no aparece en bancos libres, listalo y Pedro lo genera con una IA de sonido (ElevenLabs SFX) o lo graba.
+> 4. Normalizá loudness, recortá silencios y convertí a .ogg con el script que ya existe. Mantené el sistema de familias, pitch y mezcla — solo cambian los archivos.
+> 5. Al terminar: lista de qué sonido salió de dónde y su licencia.
+
+**22.C — FRAGILIDAD Y ESCALADO POR RONDA (el arreglo de fondo del balance)**
+> SESIÓN NUEVA — leé FASES_CODE.md. UNA SOLA MISIÓN, con el panel de 22.A ya funcionando. Diagnóstico del jugador tras 5 playtests: "en ronda 6 mato a todos de un golpe, pero si me muevo entre la horda todos me pegan; al Chancho de ronda 8 no le saco ni media vida". git commit "pre-fragilidad".
+> 1. **EL JUGADOR DEBE SER FRÁGIL** (decisión de diseño de Pedro): bajá fuerte el HP inicial del jugador para que cada golpe cuente y estar rodeado sea mortal — el peligro tiene que venir de la posición, no de que los enemigos sean esponjas. Ajustá en paralelo la curación y la armadura para que el HP siga siendo una stat que valga la pena subir. Objetivo: 3-5 golpes seguidos te matan en rondas medias.
+> 2. **ESCALADO POR RONDA, no plano**: hoy el spawn y el HP enemigo son casi iguales en ronda 3 que en ronda 10. Hacé que ambos escalen ronda a ronda de forma clara y creciente (spawn y HP con su propia pendiente en datos, visible y ajustable desde el panel).
+> 3. **CONTRADICCIÓN A RESOLVER**: el jugador one-shotea enemigos comunes pero no puede con el jefe. Eso significa que el multiplicador de jefes (55×) tapó el problema real en vez de arreglarlo. Revisá la relación: si el jugador one-shotea trash, el HP de trash está bajo o el daño está alto — arreglá ESO, y después reajustá el jefe para que sea duro pero no una esponja absurda.
+> 4. NO cierres la fase con un test de bot: dejá los valores en el panel y que Pedro los calibre jugando. Reportá qué knobs tocaste y cuáles quedan a su criterio.
+
+**22.D — ITEMS SIN IMAGEN: SOLUCIÓN DEFINITIVA (no otro parche)**
+> SESIÓN NUEVA. UNA SOLA MISIÓN. Contexto: esto se "arregló" en la 21.A (rama de mejoras de stats) y el jugador SIGUE viendo cartas sin imagen. Van dos intentos fallidos: no busques otra rama suelta, resolvelo POR DISEÑO para que sea imposible que vuelva a pasar.
+> NOTA DE COORDINACIÓN: Pedro va a estar jugando mientras trabajás. Usá un archivo de guardado AISLADO para tus tests (no toques su save real) y avisale al final que tiene que reabrir el juego.
+> 1. **UN SOLO CAMINO PARA TODAS LAS CARTAS**: refactorizá para que exista UNA única función que resuelva la textura de cualquier entidad comprable (arma, artefacto, mejora, vestimenta, reliquia, lo que sea) y que por contrato NUNCA devuelva null — si no hay arte, devuelve el placeholder. Que ninguna rama de UI asigne texturas por su cuenta. Si hoy hay 3 o 4 lugares que setean `icon.texture`, tienen que quedar en uno.
+> 2. **PRUEBA EXHAUSTIVA, NO MUESTREO**: generá una carta para CADA entidad comprable del juego (las ~250, no una muestra aleatoria de tiendas) y verificá programáticamente que todas tienen textura. Reportá el número exacto: "X entidades, X con textura, 0 sin".
+> 3. **PRUEBA VISUAL**: hoja de contactos con todas las cartas renderizadas en grilla, para que Pedro confirme con los ojos que ninguna está vacía y que el arte que muestra cada una es el correcto (no el de otro item).
+> 4. **LISTA DE FALTANTES REALES**: al final, listá qué entidades muestran placeholder porque su arte NO EXISTE todavía (esas son tarea de Pedro, no un bug) — separado de las que fallaban por código.
+> 5. Test permanente en el arnés que corra la verificación exhaustiva del punto 2. Si alguien agrega un item sin arte en el futuro, el test avisa en vez de aparecer una carta vacía en la tienda.
 
 ## 🔴 FASES 21.x — PLAYTESTING DEL 19/07 (prioridad máxima, en este orden)
 

@@ -414,7 +414,9 @@ func _roll_damage() -> Vector2:
 		crit_extra += 15.0
 	var is_crit := randf() < s.crit_chance_effective(crit_extra)
 	if is_crit:
-		base *= s.crit_multiplier()
+		# crit_damage_mult (knob 22.A): escala el BONO de crítico (no el daño base).
+		var cdm: float = float(GameData.run_config.get("crit_damage_mult", 1.0))
+		base *= 1.0 + (s.crit_multiplier() - 1.0) * cdm
 	return Vector2(base, 1.0 if is_crit else 0.0)
 
 func _flat_bonus() -> float:

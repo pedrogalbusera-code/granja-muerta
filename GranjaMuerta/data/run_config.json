@@ -10,6 +10,10 @@
  "crit_softcap_ceiling": 60.0,
  "crit_softcap_scale": 90.0,
  "single_target_damage_mult": 1.6,
+ "_panel_22a_comment": "Fase 22.A (panel de ajuste en vivo, F1 en build de dev). Knobs globales que ANTES no existian y ahora el panel puede tocar y guardar: player_hp_mult (x HP maximo del jugador), crit_damage_mult (x el BONO de dano critico), enemy_speed_mult (x velocidad de todos los enemigos comunes, se aplica al spawnear). Se leen en vivo en player._sync_max_hp / weapon._roll_damage / enemy.setup. Todos los demas knobs del panel (weapon_damage_mult, enemy_hp_mult, hp_late_geom, enemy_damage_mult, spawn_rate_mult, spawn_per_wave, boss_hp_mult, crit_softcap_ceiling, spd_slope) ya existian aca. El panel escribe TODO este archivo con GUARDAR.",
+ "player_hp_mult": 1.0,
+ "crit_damage_mult": 1.0,
+ "enemy_speed_mult": 1.0,
  "boss_hp_wave_geom": 1.04,
  "archetype_max_targets": {
   "melee_arc": 6,
