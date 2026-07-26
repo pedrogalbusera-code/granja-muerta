@@ -50,7 +50,7 @@ func _ready() -> void:
 	# (arena._ready los dispara), pero nada navegaba House→Main para ellos → el juego
 	# se quedaba clavado en la pantalla de la casa para siempre (el "cuelgue de 2 horas").
 	# Ahora se auto-arrancan como el AUTOTEST: entran directo a la arena con los defaults.
-	elif OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_FPSTEST") or OS.has_environment("GM_CARDTEST") or OS.has_environment("GM_SHOPICONTEST") or OS.has_environment("GM_SHOT"):
+	elif OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_DMGTEST") or OS.has_environment("GM_FPSTEST") or OS.has_environment("GM_CARDTEST") or OS.has_environment("GM_SHOPICONTEST") or OS.has_environment("GM_SHOT"):
 		# GM_CARDTEST y los captures GM_SHOT (arena/tienda/build/fin) corren DENTRO de Main
 		# (main.gd), igual que los tests de arena: la casa navega sola a Main con una run ya
 		# inicializada (GameState.player válido). Bootear Main.tscn suelto deja la run a medio

@@ -43,7 +43,7 @@ func _ready() -> void:
 	if OS.has_environment("GM_TTK"):   # Balance pase 3: DPS/TTK por ronda
 		EventBus.damage_dealt.connect(func(_p, a, _c): _bal_dmg += a)
 		EventBus.enemy_died.connect(func(_p, _x, _g): _bal_kills += 1)
-	if OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_FPSTEST"):
+	if OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_DMGTEST") or OS.has_environment("GM_FPSTEST"):
 		return   # el arné de test maneja los spawns
 	await get_tree().process_frame
 	start_run()

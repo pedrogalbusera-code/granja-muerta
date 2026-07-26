@@ -22,7 +22,7 @@
 	},
 	"boss_damage_mult": 1.25,
 	"boss_horde_interval_mult": 1.25,
-	"boss_hp_mult": 55.0,
+	"boss_hp_mult": 49.5,
 	"boss_hp_wave_geom": 1.04,
 	"boss_speed_mult": 1.15,
 	"boss_wave_duration": 75.0,

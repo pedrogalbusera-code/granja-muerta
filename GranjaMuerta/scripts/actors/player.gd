@@ -57,7 +57,7 @@ var _embestida_cd: float = 0.0
 # horda real. Corre por el flujo del autotest (auto tienda/level-up, auto-quit).
 var _archtest: String = OS.get_environment("GM_ARCHTEST") if OS.has_environment("GM_ARCHTEST") else ""
 var _autotest: bool = OS.has_environment("GM_AUTOTEST") or OS.has_environment("GM_ARCHTEST")
-var _enemytest: bool = OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_FPSTEST")
+var _enemytest: bool = OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_DMGTEST") or OS.has_environment("GM_FPSTEST")
 var _wander_t: float = 0.0
 
 @onready var _gfx: Node2D = $Gfx        # silueta dibujada en código (Fase 13)

@@ -459,7 +459,7 @@ func _screenshot_run() -> void:
 
 func _on_level_up(_lvl: int) -> void:
 	# Los arneses de test y el modo captura no deben pausar por level-up.
-	if OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_FPSTEST") or OS.has_environment("GM_SHOT"):
+	if OS.has_environment("GM_ENEMYTEST") or OS.has_environment("GM_BOSSTEST") or OS.has_environment("GM_WEAPONTEST") or OS.has_environment("GM_DMGTEST") or OS.has_environment("GM_FPSTEST") or OS.has_environment("GM_SHOT"):
 		return
 	_pending_levelups += 1
 	if shop.visible:
@@ -518,7 +518,7 @@ func _begin_intermission() -> void:
 	shop.open()
 
 func _headless_flow() -> bool:
-	for e in ["GM_AUTOTEST", "GM_ARCHTEST", "GM_SHOT", "GM_FPSTEST", "GM_ENEMYTEST", "GM_BOSSTEST", "GM_WEAPONTEST", "GM_CARDTEST", "GM_SHOPICONTEST"]:
+	for e in ["GM_AUTOTEST", "GM_ARCHTEST", "GM_SHOT", "GM_FPSTEST", "GM_ENEMYTEST", "GM_BOSSTEST", "GM_WEAPONTEST", "GM_DMGTEST", "GM_CARDTEST", "GM_SHOPICONTEST"]:
 		if OS.has_environment(e):
 			return true
 	return false

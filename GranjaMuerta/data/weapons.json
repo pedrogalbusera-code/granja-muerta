@@ -47,7 +47,7 @@
   "behavior": "melee_orbital",
   "damage": 8,
   "cooldown": 0.35,
-  "orbit_radius": 92,
+  "orbit_radius": 62,
   "knockback": 40,
   "categories": [
    "ANTIGUO",
@@ -501,7 +501,7 @@
   "behavior": "melee_orbital",
   "damage": 7,
   "cooldown": 0.4,
-  "orbit_radius": 100,
+  "orbit_radius": 70,
   "knockback": 90,
   "categories": [
    "GRANJA",

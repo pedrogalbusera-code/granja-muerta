@@ -60,6 +60,8 @@ func _fit_camera() -> void:
 		call_deferred("_run_boss_test")
 	if OS.has_environment("GM_WEAPONTEST"):
 		call_deferred("_run_weapon_test")
+	if OS.has_environment("GM_DMGTEST"):
+		call_deferred("_run_dmg_test")
 
 const WEAPON_SCENE_TEST := preload("res://scenes/weapons/Weapon.tscn")
 
@@ -115,6 +117,89 @@ func _run_weapon_test() -> void:
 		await _wait(0.1)
 	print("WEAPONTEST %s" % ("OK" if ok else "FALLO"))
 	get_tree().quit()
+
+## GM_DMGTEST (Fase 24.A): equipa CADA arma y confirma que inflige daño > 0 a enemigos
+## de prueba. Aisla el arma (descarta las del personaje) y cuenta el daño real vía la
+## señal damage_dealt. Enemigos ESTÁTICOS (stun renovado) en varios anillos para que
+## todo arquetipo alcance su zona: melee (r cerca), orbital (anillo), aura/explosivo
+## (cúmulo), tiro (línea). Excluye las armas sin daño por diseño (Petaca / Orbe curadora).
+var _dmg_accum: float = 0.0
+const DMGTEST_SKIP := ["petaca", "orbe_cura"]   # none / heal_orb: no dañan a propósito
+
+func _on_dmgtest_damage(_pos: Vector2, amount: float, _crit: bool) -> void:
+	_dmg_accum += amount
+
+func _run_dmg_test() -> void:
+	_arm_test_watchdog("DMGTEST")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	EventBus.damage_dealt.connect(_on_dmgtest_damage)
+	var center: Vector2 = GameState.player.global_position
+	var ok := true
+	var broken: Array = []
+	# GM_DMGTEST=<weapon_id> testea SOLO ese arma (validación rápida); "1" = todas.
+	var only := OS.get_environment("GM_DMGTEST")
+	if only == "1":
+		only = ""
+	for wdef in GameData.weapons:
+		var wid := str(wdef.get("id", "?"))
+		if only != "" and wid != only:
+			continue
+		# Aisla: sacá las armas del personaje para que solo cuente ESTE arma.
+		for w in GameState.player.weapons.duplicate():
+			if is_instance_valid(w):
+				w.queue_free()
+		GameState.player.weapons.clear()
+		await get_tree().process_frame
+		# Anillos estáticos de enemigos alrededor del jugador (r=55/95/135).
+		_dmgtest_spawn_ring(center, 55.0, 12)
+		_dmgtest_spawn_ring(center, 95.0, 16)
+		_dmgtest_spawn_ring(center, 135.0, 16)
+		await _wait(0.6)                      # que emerjan (EMERGING bloquea daño)
+		_dmgtest_restun()
+		# El arma se crea DESPUÉS de emerger: así su PRIMER disparo (incluso las de
+		# cooldown largo: francotiradores 1.6-1.8s, explosivos hasta 3.2s) cae sobre
+		# enemigos VIVOS y cuenta — sin desperdiciarse contra los que aún emergen.
+		var w := WEAPON_SCENE_TEST.instantiate()
+		w.setup(wdef, 3)
+		spawns.add_child(w)
+		w.global_position = center
+		GameState.player.weapons.append(w)   # algunos rasgos leen player.weapons
+		_dmg_accum = 0.0
+		# Ventana de ataque (re-stuneando para que no se muevan del anillo).
+		for i in 3:
+			await _wait(0.35)
+			_dmgtest_restun()
+		var dealt := _dmg_accum
+		var pass_w := dealt > 0.0 or wid in DMGTEST_SKIP
+		if not pass_w:
+			ok = false
+			broken.append(wid)
+		print("DMG %-18s dealt=%8.1f %s" % [wid, dealt, "OK" if pass_w else "FALLO (0 daño)"])
+		# Limpieza: matar todo y liberar el arma.
+		w.queue_free()
+		GameState.player.weapons.clear()
+		for e in EnemyPool.active_enemies().duplicate():
+			if is_instance_valid(e):
+				e.take_damage(999999.0)
+		await _wait(0.2)
+	if broken.is_empty():
+		print("DMGTEST armas rotas: NINGUNA")
+	else:
+		print("DMGTEST armas rotas: %s" % str(broken))
+	print("DMGTEST %s" % ("OK" if ok else "FALLO"))
+	get_tree().quit(0 if ok else 1)
+
+func _dmgtest_spawn_ring(center: Vector2, radius: float, n: int) -> void:
+	for i in n:
+		var a := TAU * float(i) / float(n)
+		var pos := center + Vector2(cos(a), sin(a)) * radius
+		EnemyPool.spawn(GameData.enemy_def("caminante"), pos, { "hp": 400.0 })
+
+func _dmgtest_restun() -> void:
+	for e in EnemyPool.active_enemies():
+		if is_instance_valid(e) and e.has_method("apply_stun"):
+			e.apply_stun(3.0)
 
 const BOSS_SCENE_TEST := preload("res://scenes/actors/Boss.tscn")
 

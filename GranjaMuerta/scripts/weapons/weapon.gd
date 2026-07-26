@@ -6,12 +6,15 @@ extends Node2D
 const PROJECTILE_SCENE := preload("res://scenes/weapons/Projectile.tscn")
 const ORBIT_TURN_SPEED := 3.2
 const HEAL_ORBIT_SPEED := 1.6
+const ORBIT_HIT_RADIUS := 34.0   # radio de golpe de la maza/escoba (barre en continuo, Fase 24.A)
 
 var def: Dictionary = {}
 var rank: int = 2
 
 var _cooldown: float = 0.0
 var _orbit_angle: float = 0.0
+var _orbit_hit_cd: Dictionary = {}   # id_enemigo -> cooldown de re-golpe (Fase 24.A)
+var _orbit_sfx_cd: float = 0.0        # throttle del SFX del orbital
 
 # Estado de ráfaga (shoot_burst)
 var _burst_left: int = 0
@@ -233,24 +236,42 @@ func _do_melee_thrust() -> bool:
 	_vfx_thrust(facing, reach)
 	return true
 
+## Orbital (Fase 24.A). BUG viejo: solo chequeaba golpes en el INSTANTE en que el
+## cooldown global expiraba (1 vez cada ~0.35s) y en un único punto de 30px, mientras
+## la bola TELEPORTABA ~64° entre chequeos y orbitaba a r=92 — POR FUERA de donde la
+## horda se apila (r~20-60). Resultado: casi nunca conectaba -> "no hace daño". Fix:
+## detección CONTINUA por frame con cooldown de re-golpe POR ENEMIGO (barre el anillo
+## y pega a todo lo que cruza, sin multi-hit por frame). El radio de órbita se bajó en
+## datos para que la bola pase por el centro de la horda.
 func _process_orbital(delta: float) -> void:
 	_orbit_angle += delta * ORBIT_TURN_SPEED
 	var center := GameState.player.global_position + Vector2(cos(_orbit_angle), sin(_orbit_angle)) * _num("orbit_radius", 90.0)
 	_ensure_orbit_visual()
 	if _persistent_vfx:
 		_persistent_vfx.global_position = center
-	_cooldown -= delta
-	if _cooldown > 0.0:
-		return
-	var hits := 0
+	# Cooldowns de re-golpe por enemigo (así cada uno recibe golpe cada `cooldown`, no cada frame).
+	for k in _orbit_hit_cd.keys():
+		_orbit_hit_cd[k] -= delta
+		if _orbit_hit_cd[k] <= 0.0:
+			_orbit_hit_cd.erase(k)
+	_orbit_sfx_cd -= delta
+	var rehit := _effective_cooldown()
 	var cap := _max_targets("melee_orbital")
+	var hits := 0
 	for e in _active():
-		if _valid(e) and e.global_position.distance_to(center) < 30.0:
+		if not _valid(e):
+			continue
+		if _orbit_hit_cd.has(e.get_instance_id()):
+			continue
+		if e.global_position.distance_to(center) <= ORBIT_HIT_RADIUS:
 			_hit_from(e, center)
+			_orbit_hit_cd[e.get_instance_id()] = rehit
 			hits += 1
 			if hits >= cap:
 				break
-	_cooldown = _effective_cooldown()
+	if hits > 0 and _orbit_sfx_cd <= 0.0:
+		Audio.play_weapon(def, global_position)   # el orbital antes era MUDO (no pasaba por el SFX del _process)
+		_orbit_sfx_cd = rehit
 
 func _do_explosive() -> bool:
 	var radius := _num("aoe_radius", 100.0)
@@ -588,8 +609,22 @@ func _ensure_persistent_vfx(behavior: String) -> void:
 		GameState.world.add_child(orb)
 		_persistent_vfx = orb
 
+## Visual de la bola orbital. Fase 24.A: antes SIEMPRE dibujaba un cuadrado gris
+## placeholder (la maza "no tenía imagen in-game" aunque su arte SÍ existe). Ahora usa
+## el ícono del arma (arma_<id>.png) como Sprite2D; si falta, cae al cuadrado tintado.
 func _ensure_orbit_visual() -> void:
 	if _persistent_vfx != null:
+		return
+	var tex := GameData.weapon_icon(id())
+	if tex != null:
+		var spr := Sprite2D.new()
+		spr.texture = tex
+		var target_px := 34.0                                 # tamaño de la bola en el mundo
+		var w: float = maxf(1.0, float(tex.get_width()))
+		spr.scale = Vector2.ONE * (target_px / w)
+		spr.z_index = 40
+		GameState.world.add_child(spr)
+		_persistent_vfx = spr
 		return
 	var p := Polygon2D.new()
 	var s := 9.0
