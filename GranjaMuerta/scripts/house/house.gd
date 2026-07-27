@@ -31,6 +31,9 @@ func _ready() -> void:
 	selected_diff = int(SaveManager.data.get("selected_difficulty", 1))
 	if not SaveManager.is_character_unlocked(selected_char):
 		selected_char = "granjero"
+	# GM_CHAR (Fase 25): fuerza el personaje para las capturas, sin importar el unlock.
+	if OS.has_environment("GM_CHAR"):
+		selected_char = OS.get_environment("GM_CHAR")
 	if not SaveManager.is_sector_built("sotano"):
 		GameState.apuestas.clear()
 	play_button.pressed.connect(_on_play)

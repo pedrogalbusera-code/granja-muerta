@@ -158,6 +158,30 @@ func _arm_autotest_watchdog() -> void:
 ## Deja spawnear la horda, tira unos drops para el "resplandor" y guarda un PNG.
 func _screenshot_run() -> void:
 	await get_tree().create_timer(2.0).timeout
+	# GM_CHARSHOT (Fase 25): captura al personaje jugado en 3 poses (quieto/caminando/
+	# recibiendo daño). GM_SHOT es el prefijo -> <base>_idle/_walk/_hurt.png.
+	if OS.has_environment("GM_CHARSHOT") and GameState.player != null:
+		var base: String = OS.get_environment("GM_SHOT").trim_suffix(".png")
+		for e in EnemyPool.active_enemies().duplicate():   # arena limpia: solo el personaje
+			EnemyPool.despawn(e)
+		for kind in ["idle", "walk", "hurt"]:
+			GameState.player.debug_show_pose(kind)
+			for _f in 4:
+				await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s_%s.png" % [base, kind])
+			print("SHOT char %s saved" % kind)
+		# Escala vs un caminante común (que no se vea ni gigante ni enano). HP alto
+		# para que el arma inicial no lo mate antes de la foto.
+		GameState.player.debug_show_pose("idle")
+		EnemyPool.spawn(GameData.enemy_def("caminante"),
+			GameState.player.global_position + Vector2(86, 0), {"hp": 500.0})
+		await get_tree().create_timer(0.6).timeout          # deja que el zombie termine de emerger
+		for _f in 4:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s_scale.png" % base)
+		print("SHOT char scale saved")
+		get_tree().quit()
+		return
 	# GM_ENDSHOT (mini-fase tipografía): captura la pantalla de fin con la display nueva.
 	# GM_ENDSHOT=dead -> derrota (MORISTE); cualquier otro valor -> VICTORIA.
 	if OS.has_environment("GM_ENDSHOT"):

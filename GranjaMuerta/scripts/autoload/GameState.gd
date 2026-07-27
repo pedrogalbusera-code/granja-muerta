@@ -40,6 +40,9 @@ func _ready() -> void:
 	# Modo captura/prueba: fija la dificultad al bootear directo en la arena.
 	if OS.has_environment("GM_DIFF"):
 		difficulty = clampi(int(OS.get_environment("GM_DIFF")), 1, 6)
+	# GM_CHAR (Fase 25): elige el personaje para las capturas (default granjero).
+	if OS.has_environment("GM_CHAR"):
+		character_id = OS.get_environment("GM_CHAR")
 
 func reset_run() -> void:
 	gold = 0

@@ -1071,3 +1071,24 @@ Si alguno no está descargado al momento de trabajar, dejá el hook listo en el 
 6. **Escala y coherencia**: los personajes deben verse del tamaño correcto al lado de los zombies (ni gigantes ni enanos), con su sombra de contacto y el outline unificador.
 
 7. Al terminar: contact sheet de los 13 sobre fondo oscuro + capturas in-game del Granjero quieto, caminando y recibiendo daño + arnés + SAVETEST.
+
+## REPORTE FASE 25 (los 13 personajes con sus poses) — IMPLEMENTADO
+
+Reemplazada la silueta dibujada por código por los SPRITES REALES de los 13 personajes con máquina de estados de animación. La silueta queda como fallback (arte faltante nunca rompe el juego).
+
+**1. Recorte (13/13 hojas).** `tools/prepare_assets.py --chars` (nuevo `build_characters()`): pipeline de fondo GANADOR = flood-fill desde bordes (`cream_alpha`) + decontaminación del halo (`_decontaminate` dentro de `_finish`) + bolsillos de crema encerrados (`_remove_bg_pockets`). Cada hoja `<personaje> poses.png` (1408×768) se divide en 4 bandas por los 3 huecos verticales más anchos (`_four_bands`, robusto ante bandas de ancho desigual) y las 4 poses se pegan en un **lienzo común anclado a los pies** (misma escala + mismo contacto con el piso en todas) para que el swap de textura del ciclo de caminata no haga saltar el tamaño. Salida: `assets/sprites/personaje_<id>_{idle,walk_a,walk_b,hurt}.png` (52 PNGs). Los claros legítimos (delantal del carnicero, guardapolvo del científico, cuerpo de la vaca) se conservan; solo se matan bolsillos crema chatos e indistinguibles del fondo.
+
+**2. Sistema de animación** (`scripts/fx/actor_gfx.gd` reescrito, `player.gd`): el nodo `$Gfx` ahora muestra un `Sprite2D` con el shader unificador de los enemigos (`actor_art.gdshader`: contorno oscuro + flash + tint). Máquina de estados mínima en `player._animate`: `idle ↔ move` según `velocity`; `hurt` como interrupción breve (`HURT_TIME` 0.2 s, seteada en `take_damage`) que vuelve sola al estado anterior. El **procedural existente** (bamboleo, inclinación, squash, flash de golpe) se **apila encima** del frame — se aplica al nodo `$Gfx`, el sprite vive adentro.
+
+**3. Ciclo de caminata.** Las hojas salieron con dos pasos REALES distintos (no casi-iguales como se temía), así que `move` alterna `walk_a ↔ walk_b` por medio ciclo de bamboleo. El **paso espejado** (walk_a + su espejo) queda implementado como **fallback** para cuando un personaje no tenga `walk_b` (`ActorGfx.set_pose(pose, mirror)`), respetando la regla de "nunca se rompe por arte faltante".
+
+**4. Vaca** (caso especial, `_is_cow`): sus poses son de perfil y su pose 3 es la **EMBESTIDA**, no un paso. `move` usa solo `walk_a` (trote); `walk_b` se muestra cuando está cargando (`_embestida_cd > 0`). Como la artista la dibujó mirando a la izquierda y el motor toma "sin espejar = mira a +x", sus poses de perfil (walk_a/walk_b/hurt) se **pre-espejan** al recortar (`CHAR_FLIP`) para que trote/embista hacia donde se mueve.
+
+**5. Escala y coherencia.** El arte del jugador mide `2·14·2.2 ≈ 62 px` (radio de colisión 14, oversize 2.2), un pelo más que el caminante común (~55 px) para leerse como protagonista sin ser gigante. Sombra de contacto dimensionada al ancho real del sprite (`Fx.add_shadow`) y outline unificador del shader. Verificado in-game al lado de un caminante: coherente.
+
+**6. Verificación.**
+- **Contact sheet** de los 13 sobre fondo oscuro: `capturas_fase25/contact_personajes.png` (todos limpios, sin halo crema).
+- **Capturas in-game del Granjero** quieto / caminando / recibiendo daño + escala vs zombie: `capturas_fase25/granjero_{idle,walk,hurt,scale}.png` (hook `GM_CHARSHOT`; `GM_CHAR` fuerza el personaje). Idem vaca: `vaca_*.png`.
+- **Arnés**: `GM_SAVETEST` OK (persistencia + recuperación-corrupción), `GM_INTEGRITY` limpio (los 6 `no_icon` son placeholders pre-existentes, ninguno de personaje), `GM_WEAPONTEST` sin errores de script. Boot y arena renderizan sin errores con el arte nuevo.
+
+**Import**: las 52 texturas se importaron con la misma config que los enemigos (compress 0, sin mipmaps). El look pixelado sale del SubViewport HD-2D, no de filtro por textura.

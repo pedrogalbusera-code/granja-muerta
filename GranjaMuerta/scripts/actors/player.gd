@@ -78,6 +78,11 @@ const P_BOB_SQUASH := 0.06
 const P_LEAN := 0.14
 var _bob_t := 0.0
 var _face := 1.0
+# Máquina de estados de pose (Fase 25): idle <-> move según velocidad; hurt como
+# interrupción breve que vuelve sola al estado anterior.
+const HURT_TIME := 0.2
+var _hurt_time := 0.0
+var _is_cow := false            # la Vaca es de perfil y su walk_b es la EMBESTIDA, no un paso
 
 func _ready() -> void:
 	GameState.player = self
@@ -98,11 +103,13 @@ func _ready() -> void:
 	current_hp = max_hp
 	_cam_pos = global_position
 	_cam.global_position = global_position    # arranca centrada (sin lag inicial)
-	# Color distintivo del personaje (data). La silueta y su sombra de contacto.
+	# Sprite del personaje (Fase 25) o silueta dibujada (fallback). El color se usa
+	# para la silueta; el sprite lo ignora. La sombra se dimensiona al ancho real.
 	var cdef := GameData.character_def(GameState.character_id)
 	_base_color = Color(cdef.get("color", "#c88a3e")) if not cdef.is_empty() else _base_color
-	_gfx.set_fill(_base_color)
-	Fx.add_shadow(self, 30.0, 16.0)
+	_is_cow = GameState.character_id == "vaca"
+	var gfx_w: float = _gfx.setup(GameState.character_id, _base_color)
+	Fx.add_shadow(self, maxf(gfx_w * 0.62, 24.0), 14.0)
 	EventBus.player_health_changed.emit(current_hp, max_hp)
 
 # ---------- Personaje ----------
@@ -566,19 +573,67 @@ func _physics_process(delta: float) -> void:
 
 	_animate(delta)
 
-## Bamboleo procedural: rota/aplasta la silueta según el desplazamiento real y la
-## espeja hacia dónde camina. El cuadrado no se movía; ahora el jugador "camina".
+## Animación del personaje: elige la POSE (máquina de estados idle/move/hurt) y
+## APILA encima el movimiento procedural (bamboleo, inclinación, squash, flash).
+## El sprite/silueta viven dentro de $Gfx; acá solo se transforma el nodo.
 func _animate(delta: float) -> void:
+	if _hurt_time > 0.0:
+		_hurt_time -= delta
 	var moving := velocity.length() > 6.0
 	if moving:
 		_bob_t += delta * P_BOB_SPEED
 		if absf(velocity.x) > 1.0:
 			_face = signf(velocity.x)
+
+	# --- Pose (solo si el personaje tiene sprite; la silueta ignora esto) ---
+	if _gfx.has_art():
+		var step_b := sin(_bob_t) < 0.0        # segundo paso del ciclo (medio bamboleo)
+		if _hurt_time > 0.0:
+			_gfx.set_pose("hurt")
+		elif _is_cow and _embestida_cd > 0.0:
+			_gfx.set_pose("walk_b")            # Vaca: la pose de embestida al cargar/rematar
+		elif moving:
+			if _is_cow:
+				_gfx.set_pose("walk_a")        # Vaca: trote de un solo paso (walk_b es la embestida)
+			elif _gfx.has_walk_b():
+				_gfx.set_pose("walk_b" if step_b else "walk_a")   # dos pasos reales
+			else:
+				_gfx.set_pose("walk_a", step_b)  # paso espejado (fallback sin walk_b)
+		else:
+			_gfx.set_pose("idle")
+
+	# --- Procedural encima del frame ---
 	var bob := sin(_bob_t) if moving else 0.0
 	var squash := cos(_bob_t * 2.0) * P_BOB_SQUASH if moving else 0.0
 	var lean := clampf(velocity.x / 160.0, -1.0, 1.0) * P_LEAN
 	_gfx.rotation = bob * P_BOB_ANGLE + lean * _face
 	_gfx.scale = Vector2(_face * (1.0 - squash * 0.5), 1.0 + squash)
+
+## GM_CHARSHOT (Fase 25): congela al jugador en una pose concreta para capturarla
+## in-game (quieto / caminando / recibiendo daño). Apila el procedural representativo.
+func debug_show_pose(kind: String) -> void:
+	set_physics_process(false)
+	velocity = Vector2.ZERO
+	_face = 1.0
+	match kind:
+		"walk":
+			_bob_t = PI * 0.5                     # medio ciclo -> paso A, con bamboleo marcado
+			if _gfx.has_art():
+				_gfx.set_pose("walk_a")
+			var squash := cos(_bob_t * 2.0) * P_BOB_SQUASH
+			_gfx.rotation = sin(_bob_t) * P_BOB_ANGLE + 0.6 * P_LEAN
+			_gfx.scale = Vector2(1.0 - squash * 0.5, 1.0 + squash)
+		"hurt":
+			_hurt_time = HURT_TIME
+			if _gfx.has_art():
+				_gfx.set_pose("hurt")             # la pose de daño (el flash de 0.07s taparía el arte en la foto)
+			_gfx.rotation = -0.12                 # retroceso
+			_gfx.scale = Vector2.ONE
+		_:
+			if _gfx.has_art():
+				_gfx.set_pose("idle")
+			_gfx.rotation = 0.0
+			_gfx.scale = Vector2.ONE
 
 ## Movimiento de KITEO para GM_ARCHTEST: huye de la horda cercana (peso por 1/dist²)
 ## y, si está despejado, deriva al centro para no acorralarse. Bias suave hacia el
@@ -650,6 +705,7 @@ func take_damage(amount: float) -> void:
 	current_hp -= dmg
 	_gfx.set_flash(true)
 	_flash_time = 0.07
+	_hurt_time = HURT_TIME        # Fase 25: pose de daño (interrupción breve)
 	EventBus.player_health_changed.emit(current_hp, max_hp)
 	EventBus.player_hit.emit(dmg)
 	EventBus.player_damaged.emit(dmg, false)   # número rojo flotante sobre el jugador

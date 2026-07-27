@@ -538,6 +538,11 @@ func artifact_icon(id: String) -> Texture2D:
 func enemy_sprite(id: String) -> Texture2D:
 	return _art("res://assets/sprites/enemigo_%s.png" % id)
 
+## Sprite de una pose del personaje jugable (Fase 25): idle/walk_a/walk_b/hurt.
+## null -> el personaje no tiene esa hoja/pose y cae a la silueta o al procedural.
+func character_sprite(id: String, pose: String) -> Texture2D:
+	return _art("res://assets/sprites/personaje_%s_%s.png" % [id, pose])
+
 ## Sprite del jefe (Fase 20-d). 7/7 con arte; null -> placeholder de polígono.
 func boss_sprite(id: String) -> Texture2D:
 	return _art("res://assets/sprites/boss_%s.png" % id)

@@ -632,12 +632,13 @@ def build_map():
     return made
 
 
-def _contact_block(block, made, cell=150, cols=6):
+def _contact_block(block, made, cell=150, cols=6, outdir=None):
     """Lámina de verificación de un BLOQUE (lista de (id, path)) sobre un damero.
-    Guarda en capturas_fase20/contact_<block>.png — cualquier crema/halo/recorte
-    malo salta a la vista."""
+    Guarda en <outdir>/contact_<block>.png (por defecto capturas_fase20) — cualquier
+    crema/halo/recorte malo salta a la vista."""
     from PIL import ImageDraw
-    outdir = os.path.join(ROOT, "..", "capturas_fase20")
+    if outdir is None:
+        outdir = os.path.join(ROOT, "..", "capturas_fase20")
     os.makedirs(outdir, exist_ok=True)
     n = len(made)
     rows = (n + cols - 1) // cols
@@ -730,6 +731,129 @@ def build_boss_sprites():
     return made
 
 
+# ---------------------------------------------------------------------------
+# FASE 25 — PERSONAJES: cada hoja `<personaje> poses.png` trae 4 poses en fila
+# (1 idle · 2 caminata · 3 caminata/variante · 4 daño). En la VACA la 3 es la
+# EMBESTIDA. Pipeline de fondo GANADOR = flood-fill desde bordes + bolsillos de
+# crema encerrados + decontaminación del halo (los tres pasos que ya usan mapa e
+# íconos). Las 4 poses se pegan en un LIENZO COMÚN anclado a los pies (misma
+# escala + mismo contacto con el piso en todas) para que el swap de textura del
+# ciclo de caminata NO haga saltar el tamaño ni despegar los pies del suelo.
+# ---------------------------------------------------------------------------
+CHAR_SHEETS = {
+    "granjero": "granjero poses.png",
+    "hijo": "hijo poses.png",
+    "policia": "policia poses.png",
+    "vaca": "vaca poses.png",
+    "mujer": "mujer poses.png",
+    "cientifico": "cientifico poses.png",
+    "vagabundo": "vagabundo poses.png",
+    "militar": "militar poses.png",
+    "hippie": "hippie poses.png",
+    "abuelo": "abuelo poses.png",
+    "carnicero": "carnicero poses.png",
+    "bruja": "bruja poses.png",
+    "turro": "turro poses.png",
+}
+CHAR_POSES = ["idle", "walk_a", "walk_b", "hurt"]
+# La VACA es de PERFIL en sus poses de movimiento y la artista la dibujó mirando a
+# la IZQUIERDA; el motor toma "sin espejar = mira a la derecha" (dirección +x). Se
+# pre-espejan esas poses para que trote/embista hacia donde se mueve. Los bípedos
+# son de frente (el flanqueo izq/der es cosmético), así que no se tocan.
+CHAR_FLIP = {"vaca": ["walk_a", "walk_b", "hurt"]}
+
+
+def _four_bands(fg, W):
+    """4 rangos [x0,x1) que separan las 4 figuras de la hoja por los 3 huecos
+    verticales (columnas de fondo) más anchos. Robusto ante bandas de ancho
+    desigual: no parte en cuartos iguales, corta donde realmente hay aire."""
+    prof = fg.sum(0).astype(float)
+    thr = max(3.0, prof.max() * 0.04)
+    empty = prof < thr
+    runs, s = [], None
+    for x in range(W):
+        if empty[x] and s is None:
+            s = x
+        elif not empty[x] and s is not None:
+            runs.append((s, x)); s = None
+    if s is not None:
+        runs.append((s, W))
+    internal = [r for r in runs if r[0] > 0 and r[1] < W]     # huecos que no tocan el borde
+    internal.sort(key=lambda r: r[1] - r[0], reverse=True)
+    seps = sorted((r[0] + r[1]) // 2 for r in internal[:3])
+    bounds = [0] + seps + [W]
+    return [(bounds[i], bounds[i + 1]) for i in range(4)]
+
+
+def _cut_sheet_cream(rgb):
+    """Quita el crema de TODA la hoja: flood-fill desde los bordes + decontaminación
+    del halo (via _finish) + bolsillos de crema encerrados. Devuelve RGBA."""
+    sub = rgb.copy()                                   # _finish ajusta el RGB in-place
+    alpha = cream_alpha(sub, tolerance=40, erode_px=1)  # flood-fill + decontaminación
+    rgba = np.dstack([sub, alpha])
+    rgba, npk = _remove_bg_pockets(rgba, _sheet_cream(rgb), max_size=4000)   # bolsillos entre brazos/piernas
+    return rgba, npk
+
+
+def build_characters():
+    """Recorta las 13 hojas de poses -> assets/sprites/personaje_<id>_<pose>.png
+    y una lámina de control en capturas_fase25/."""
+    os.makedirs(OUT_SPRITES, exist_ok=True)
+    made, missing = [], []
+    for cid, sheet in CHAR_SHEETS.items():
+        path = os.path.join(REF, sheet)
+        if not os.path.exists(path):
+            print(f"[SKIP char] no existe '{sheet}' -> {cid} queda con la silueta")
+            missing.append(cid)
+            continue
+        rgb = np.asarray(Image.open(path).convert("RGB"))
+        H, W, _ = rgb.shape
+        rgba, npk = _cut_sheet_cream(rgb)
+        fg = ndimage.binary_opening(rgba[:, :, 3] > 8, iterations=1)
+        bands = _four_bands(fg, W)
+        figs = []                                       # bbox de cada figura en su banda
+        for bx0, bx1 in bands:
+            ys, xs = np.where(fg[:, bx0:bx1])
+            if len(xs) == 0:
+                figs.append(None); continue
+            figs.append((bx0 + int(xs.min()), int(ys.min()),
+                         bx0 + int(xs.max()) + 1, int(ys.max()) + 1))
+        valid = [f for f in figs if f is not None]
+        if not valid:
+            print(f"[AVISO char] {cid}: no se detectaron figuras -> silueta")
+            missing.append(cid)
+            continue
+        pad = 6
+        cw = max(f[2] - f[0] for f in valid) + pad * 2  # lienzo común (misma escala)
+        ch = max(f[3] - f[1] for f in valid) + pad * 2
+        n_ok = 0
+        for i, pose in enumerate(CHAR_POSES):
+            f = figs[i] if i < len(figs) else None
+            if f is None:
+                print(f"[char] {cid}: falta pose {pose} (fallback procedural en juego)")
+                continue
+            x0, y0, x1, y1 = f
+            fw, fh = x1 - x0, y1 - y0
+            canvas = np.zeros((ch, cw, 4), np.uint8)
+            dx = (cw - fw) // 2                          # centrado horizontal (pivote estable al espejar)
+            dy = ch - pad - fh                           # anclado a los pies (abajo)
+            canvas[dy:dy + fh, dx:dx + fw] = rgba[y0:y1, x0:x1]
+            if pose in CHAR_FLIP.get(cid, []):
+                canvas = canvas[:, ::-1, :]      # espejo horizontal (perfil de la vaca)
+            Image.fromarray(canvas, "RGBA").save(
+                os.path.join(OUT_SPRITES, f"personaje_{cid}_{pose}.png"))
+            n_ok += 1
+        made.append((cid, os.path.join(OUT_SPRITES, f"personaje_{cid}_idle.png")))
+        pk = f"  bolsillos -{npk}px" if npk else ""
+        print(f"[char] {cid}: {n_ok}/4 poses  lienzo {cw}x{ch}{pk}")
+    outdir = os.path.join(ROOT, "..", "capturas_fase25")
+    _contact_block("personajes", made, cell=190, cols=5, outdir=outdir)
+    print(f"\n== personajes: {len(made)}/13 hojas recortadas ==")
+    if missing:
+        print(f"   sin hoja (silueta): {', '.join(missing)}")
+    return made
+
+
 def main():
     build_map()
     # Armas + artefactos + enemigos (todo por manifest, Fase 11)
@@ -745,5 +869,7 @@ if __name__ == "__main__":
         build_icon_sheets()       # Fase 20: reliquias + drops + vestimenta + argentinos
     elif "--bosses" in sys.argv:
         build_boss_sprites()      # Fase 20-d: los 7 jefes
+    elif "--chars" in sys.argv:
+        build_characters()        # Fase 25: los 13 personajes (4 poses c/u)
     else:
         main()
