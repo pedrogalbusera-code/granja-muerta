@@ -1,0 +1,68 @@
+{
+  "_comment": "Zonas clicables del MAPA DE LA GRANJA (Fase 27). rect = [x, y, ancho, alto] en la pantalla de 1280x720. El fondo (farm_map.png, 1024x572) se muestra a pantalla completa con recorte suave (KEEP_ASPECT_COVERED). Ajustá estos rects para mover/redimensionar las zonas sin tocar codigo. 'action': 'sector:<id>' abre la pantalla del sector; 'living' vuelve al living. 'glow' = color calido del resplandor al pasar el mouse/foco.",
+  "hotspots": [
+    {
+      "id": "defensas",
+      "label": "DEFENSAS",
+      "action": "sector:defensas",
+      "rect": [340, 300, 600, 200],
+      "glow": [1.0, 0.85, 0.5]
+    },
+    {
+      "id": "taller",
+      "label": "EL TALLER",
+      "action": "sector:taller",
+      "rect": [808, 112, 195, 150],
+      "glow": [0.95, 0.8, 0.45]
+    },
+    {
+      "id": "cocina",
+      "label": "LA COCINA",
+      "action": "sector:cocina",
+      "rect": [1022, 188, 190, 150],
+      "glow": [1.0, 0.6, 0.35]
+    },
+    {
+      "id": "huerta",
+      "label": "LA HUERTA",
+      "action": "sector:huerta",
+      "rect": [800, 400, 330, 160],
+      "glow": [0.7, 0.95, 0.55]
+    },
+    {
+      "id": "ropero",
+      "label": "EL ROPERO",
+      "action": "sector:ropero",
+      "rect": [1068, 528, 175, 165],
+      "glow": [0.75, 0.85, 1.0]
+    },
+    {
+      "id": "altarcito",
+      "label": "EL ALTARCITO",
+      "action": "sector:altarcito",
+      "rect": [72, 488, 195, 200],
+      "glow": [1.0, 0.5, 0.5]
+    },
+    {
+      "id": "sotano",
+      "label": "EL SÓTANO",
+      "action": "sector:sotano",
+      "rect": [315, 168, 92, 78],
+      "glow": [0.72, 0.62, 0.92]
+    },
+    {
+      "id": "biblioteca",
+      "label": "LA BIBLIOTECA",
+      "action": "sector:biblioteca",
+      "rect": [38, 132, 250, 205],
+      "glow": [0.9, 0.8, 0.55]
+    },
+    {
+      "id": "living",
+      "label": "VOLVER AL LIVING",
+      "action": "living",
+      "rect": [452, 68, 285, 215],
+      "glow": [1.0, 0.82, 0.45]
+    }
+  ]
+}

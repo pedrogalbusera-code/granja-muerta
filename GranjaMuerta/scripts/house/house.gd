@@ -165,10 +165,17 @@ func _hotspot_pressed(action: String, glow: Panel) -> void:
 	tw.tween_property(glow, "scale", Vector2(1.06, 1.06), 0.08)
 	tw.tween_property(glow, "scale", Vector2.ONE, 0.12)
 	match action:
+		"mapa": _open_farm_map()
 		"sectores": _open_sectors()
 		"pelear": _open_pelear()
 		"coleccion": _open_collection()
 		"opciones": _open_options()
+
+## La ventana al patio: fundido a negro y a la pantalla del mapa de la granja (Fase 27).
+func _open_farm_map() -> void:
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 1.0, FADE_TIME)
+	tw.tween_callback(func(): get_tree().change_scene_to_file("res://scenes/farm/FarmMap.tscn"))
 
 # ---------- HUD del living ----------
 

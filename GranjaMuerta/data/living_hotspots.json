@@ -4,7 +4,7 @@
     {
       "id": "granja",
       "label": "LA GRANJA",
-      "action": "sectores",
+      "action": "mapa",
       "rect": [892, 116, 234, 220],
       "glow": [1.0, 0.82, 0.45]
     },
