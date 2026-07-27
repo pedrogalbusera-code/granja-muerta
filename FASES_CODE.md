@@ -1007,3 +1007,67 @@ Valores DECIDIDOS por Pedro, implementados (no descubiertos con bots). Todo data
 **Verificación**: compila y bootea limpio con todos los cambios (`GM_PANELTEST` PASS, que arranca el juego completo). Tabla de curva por fórmula (arriba). **NO** se corrió el AUTOTEST-a-victoria: Godot 4.7 no tiene flag para aislar el `user://` save y Pedro está jugando en paralelo — un test que escriba progresión podría pisar su save. El god-bot además no es oráculo de dificultad (god-mode); la losabilidad real la valida Pedro jugando.
 
 **⚠️ A CALIBRAR POR PEDRO (con el panel)**: el spawn geométrico ×1.12 da **×8.6 a r20** sobre un spawn base ya denso (spawn_rate_mult 2.8 + spawn_late_mult 1.4) → posible caída de FPS en rondas altas. No pude medir FPS sin abrir una ventana que interrumpiera tu partida. Tuneá `spawn_geom` con el slider "Spawn +/ronda" mirando el readout "enemigos activos"; si a r15-20 se dispara/tironea, bajalo (ej. 1.06-1.08). Igual con `hp_late_geom` (×1.18 = HP r20 muy tanque) y `crit_damage_mult` si el crítico al 100% rompe.
+
+---
+
+## 🎯 FASE 24.A — BUGS + AJUSTE DE JEFES (playtesting 20/07)
+
+> SESIÓN NUEVA — leé FASES_CODE.md (esta fase está al final). Contexto bueno: Pedro confirma que **el equilibrio en dificultad 1 quedó perfecto** — no toques la escalada de la Fase 23. Solo esto:
+
+1. **BUG — EL ARMA MAZA NO HACE DAÑO Y NO TIENE IMAGEN IN-GAME**: la maza (flail/maza con cadena) no inflige daño al equiparla y su sprite no aparece en la arena. Diagnosticá ambas cosas (¿su comportamiento orbital no está conectado? ¿le falta el arte o el mapeo?) y arreglalas. Verificá que TODAS las armas hacen daño: test que equipe cada una de las 65 y confirme que inflige daño > 0 a un enemigo de prueba. Reportá si hay más armas rotas además de la maza.
+
+2. **ITEMS CON "?" EN LA TIENDA**: ya no es un bug — es el placeholder funcionando para items SIN ARTE. Lo que necesito: **la lista exacta de qué entidades muestran placeholder porque no tienen imagen** (id + nombre + tipo), para que Pedro genere ese arte. Si además hay alguna que TIENE arte pero no lo muestra, eso sí es bug y hay que arreglarlo — separá las dos listas.
+
+3. **JEFES −10% DE VIDA**: Pedro reporta que el Capataz costó demasiado. Bajá el HP máximo de todos los jefes un 10%. Un solo número, no toques nada más del balance.
+
+4. Verificación: arnés + confirmá que la escalada de la Fase 23 quedó intacta.
+
+---
+
+## 🎯 FASE 24.B — AUDIO: AJUSTES Y SONIDOS NUEVOS (playtesting 20/07)
+
+> SESIÓN NUEVA — leé FASES_CODE.md (al final) y `SONIDOS_DESCARGA.md`. Recordá: **Code no elige sonidos, solo integra**. Los archivos nuevos los descarga Pedro a `referencias_audio/`.
+
+**Ajustes de mezcla (esto sí lo hacés vos, son números):**
+1. **SUBIR volumen** de recoger XP y de recoger monedas — quedaron bajos.
+2. **BAJAR 15%** el volumen de todas las armas (todas las familias de disparo).
+3. **Explosiones**: el sonido actual es malo. Si Pedro descargó uno nuevo, usalo; si no, dejalo anotado como pendiente y avisá.
+
+**Sonido según género del personaje:**
+4. Ya existen dos variantes de daño recibido (voz masculina y femenina). Conectalas al **género del personaje jugado**: la Mujer del granjero y la Bruja usan la voz femenina; el resto la masculina. La Vaca: usá la masculina o dejala sin voz, lo que suene mejor (avisá qué elegiste). Que sea un campo en `characters.json` para poder cambiarlo sin tocar código.
+
+**Sonidos nuevos que faltan (Pedro los descarga; integralos cuando estén en `referencias_audio/`):**
+5. `no_alcanza.wav` — intentar comprar sin oro suficiente (un "error" corto y suave, nada estridente).
+6. `lock.wav` — trabar/destrabar un item en la tienda.
+7. `vender.wav` — vender un arma.
+8. `combinar.wav` — fusionar dos armas del mismo rango (que se sienta una mejora).
+9. `reroll.wav` — rerolear la tienda (barajar).
+10. `explosion.wav` — reemplazo del sonido de explosivos.
+
+Si alguno no está descargado al momento de trabajar, dejá el hook listo en el código (que el evento exista y busque el archivo) y anotá cuál falta — así cuando Pedro lo baje, solo hay que copiarlo.
+
+**AGREGADO A LA 24.B — ANIMACIONES DE UI SINCRONIZADAS CON EL SONIDO** (pedido de Pedro, 20/07):
+11. **No alcanza el oro**: el botón "Comprar" hace un shake horizontal breve (2-3 sacudidas, ~0.25 s, amplitud chica) EN SINCRONÍA con el sonido `no_alcanza`. Opcional: el contador de oro parpadea en rojo un instante.
+12. **Lock**: al trabar/destrabar, la carta hace un pulso de escala corto (crece ~4% y vuelve, ~0.15 s) junto al clic. Si al trabar aparece un candado o marca, que entre con un pop.
+13. **Reroll**: las 4 cartas se van y vuelven con una animación breve de "reparto" (salen abajo/costado y entran las nuevas escalonadas ~0.05 s entre carta, total ~0.4 s), en sincronía con el barajado. Es el primer paso hacia la mesa de truco animada de `ESTILO.md`.
+14. Regla para las tres: **cortas y sutiles** — la tienda se usa 20 veces por run, una animación larga se vuelve molesta. Que ninguna bloquee el input (poder seguir clickeando mientras corre).
+
+---
+
+## 🎯 FASE 25 — ETAPA C: LOS 13 PERSONAJES CON SUS POSES (el arte ya está)
+
+> SESIÓN NUEVA — leé FASES_CODE.md (al final) y `ANIMACIONES.md` completo. UNA SOLA MISIÓN: reemplazar la silueta dibujada por código por los sprites reales de los personajes, con su sistema de animación. git commit "pre-personajes".
+
+1. **Las hojas de poses están en `referencias/`** con el nombre `<personaje>_poses.png` (granjero, hijo, policia, vaca, mujer, cientifico, vagabundo, militar, hippie, abuelo, carnicero, bruja, turro). Cada hoja tiene 4 poses en fila: **1 idle · 2 caminata · 3 caminata (variante) · 4 daño**. Recortalas con el pipeline de fondo ganador (flood-fill + bolsillos + decontaminación) → `assets/sprites/personaje_<id>_{idle,walk_a,walk_b,hurt}.png`. Si alguna hoja no está, ese personaje queda con la silueta actual y lo reportás.
+
+2. **Sistema de animación** (está diseñado en `ANIMACIONES.md`): máquina de estados mínima — `idle ↔ move` según velocidad, `hurt` como interrupción breve (~0.2 s) con retorno automático al estado anterior. El movimiento procedural existente (bamboleo, inclinación, squash, flash) se APILA encima del frame, no lo reemplaza.
+
+3. **TRUCO DEL PASO ESPEJADO**: en varias hojas las dos poses de caminata salieron casi iguales. Usá `walk_a` + su ESPEJO HORIZONTAL como los dos pasos del ciclo (el espejo intercambia la pierna adelantada y no se nota a escala de juego). La pose 3 queda como microvariación opcional o se descarta.
+
+4. **La VACA tiene poses propias** (parada / trote / embestida / daño): mapeá la 3 a su embestida, que se muestre cuando está cargando.
+
+5. **Fallback**: si a un personaje le falta alguna pose, que use la que haya con puro procedural. El juego nunca se rompe por arte faltante.
+
+6. **Escala y coherencia**: los personajes deben verse del tamaño correcto al lado de los zombies (ni gigantes ni enanos), con su sombra de contacto y el outline unificador.
+
+7. Al terminar: contact sheet de los 13 sobre fondo oscuro + capturas in-game del Granjero quieto, caminando y recibiendo daño + arnés + SAVETEST.
