@@ -11,6 +11,9 @@ const HOUSE_SCENE := "res://scenes/house/House.tscn"
 const RES_NAME := { "materiales": "Materiales", "semillas": "Semillas", "reliquias": "Reliquias" }
 const FADE_TIME := 0.25
 
+const RUINS_DIR := "res://assets/ui/ruinas/"
+
+@onready var ruins_layer: Control = $Ruins
 @onready var hotspots_layer: Control = $Hotspots
 @onready var hud: Control = $Hud
 @onready var overlay: Control = $Overlay
@@ -19,6 +22,7 @@ const FADE_TIME := 0.25
 var _hotspot_vis: Array = []          # [{ glow, label, target, badge, locked, req, sector }]
 var _res_label: Label
 var _first_btn: Button
+var _ruin_nodes: Dictionary = {}      # sid -> { "ruin": Control, "light": Control }
 
 func _ready() -> void:
 	if not SaveManager.is_sector_built("sotano"):
@@ -28,6 +32,11 @@ func _ready() -> void:
 		SaveManager.add_resource("materiales", 60)
 		SaveManager.add_resource("semillas", 5)
 		SaveManager.add_resource("reliquias", 2)
+	# GM_FARM_BUILD=id,id,...: reconstruye esos sectores (capturas de mezcla).
+	if OS.has_environment("GM_FARM_BUILD"):
+		for sid in OS.get_environment("GM_FARM_BUILD").split(",", false):
+			SaveManager.build_sector(sid.strip_edges())
+	_build_ruins()
 	_build_hotspots()
 	_build_hud()
 	_refresh()
@@ -53,6 +62,105 @@ func _build_hotspots() -> void:
 	var data: Dictionary = _load_json(HOTSPOTS_PATH)
 	for h in data.get("hotspots", []):
 		_make_hotspot(h)
+
+# ---------- Ruinas (Fase 27.B) ----------
+## Cada sector NO reconstruido se tapa con su ilustracion en ruinas (sprite encima
+## del fondo, debajo de los hotspots). Al reconstruir la ruina se desvanece. Los
+## sectores con luz propia (Cocina/Altarcito) muestran su glow solo reconstruidos.
+func _build_ruins() -> void:
+	_ruin_nodes.clear()
+	for c in ruins_layer.get_children():
+		c.queue_free()
+	var data: Dictionary = _load_json(HOTSPOTS_PATH)
+	var entries: Array = []
+	for h in data.get("hotspots", []):
+		if h.has("ruin_texture"):
+			entries.append(h)
+	# Dibujo por ruin_z (menor = mas atras).
+	entries.sort_custom(func(a, b): return int(a.get("ruin_z", 0)) < int(b.get("ruin_z", 0)))
+	for h in entries:
+		var sid := str(h.get("id", ""))
+		var node := {}
+		if not SaveManager.is_sector_built(sid):
+			var ruin := _make_ruin_sprite(h)
+			if ruin != null:
+				ruins_layer.add_child(ruin)
+				node["ruin"] = ruin
+		else:
+			var light := _make_light(h)
+			if light != null:
+				ruins_layer.add_child(light)
+				node["light"] = light
+		_ruin_nodes[sid] = node
+
+func _make_ruin_sprite(h: Dictionary) -> Control:
+	var tex := _load_ruin_texture(str(h.get("ruin_texture", "")))
+	if tex == null:
+		return _plan_b_ruin(h)      # sin archivo: recorte oscurecido/desaturado
+	var tr := TextureRect.new()
+	tr.texture = tex
+	tr.position = _vec(h.get("ruin_pos", [0, 0]))
+	tr.scale = Vector2.ONE * float(h.get("ruin_scale", 1.0))
+	# El orden entre ruinas lo da el orden de agregado (ver _build_ruins, ordenado por
+	# ruin_z). NO usamos z_index: subiria la ruina por encima de la capa Hotspots.
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+## Plan B: sin `ruina *.png`, tapamos la zona con un panel gris azulado translucido
+## (oscurece y desatura la estructura sana). Nunca crashea por falta de archivo.
+func _plan_b_ruin(h: Dictionary) -> Control:
+	push_warning("farm ruinas: falta textura de %s, plan B (zona oscurecida)" % h.get("id", "?"))
+	var r: Array = h.get("rect", [0, 0, 10, 10])
+	var p := Panel.new()
+	p.position = Vector2(float(r[0]), float(r[1]))
+	p.size = Vector2(float(r[2]), float(r[3]))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.26, 0.29, 0.38, 0.6)
+	sb.set_corner_radius_all(8)
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+## Glow aditivo suave (fuego de la Cocina, velas del Altarcito) — solo reconstruido.
+func _make_light(h: Dictionary) -> Control:
+	if not h.has("ruin_light"):
+		return null
+	var L: Dictionary = h["ruin_light"]
+	var col := _color(L.get("color", [1, 1, 1]))
+	var radius := float(L.get("radius", 80))
+	var tr := TextureRect.new()
+	tr.texture = _radial_glow_texture()
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.size = Vector2(radius * 2.0, radius * 2.0)
+	tr.position = _vec(L.get("pos", [0, 0])) - Vector2(radius, radius)
+	tr.modulate = Color(col.r, col.g, col.b, 0.8)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	tr.material = mat
+	return tr
+
+func _load_ruin_texture(file: String) -> Texture2D:
+	if file == "":
+		return null
+	var path := RUINS_DIR + file
+	if not ResourceLoader.exists(path):
+		return null
+	var tex = load(path)
+	return tex if tex is Texture2D else null
+
+func _radial_glow_texture() -> Texture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 128
+	t.height = 128
+	return t
 
 func _make_hotspot(h: Dictionary) -> void:
 	var r: Array = h.get("rect", [0, 0, 10, 10])
@@ -338,7 +446,9 @@ func _do_build(sid: String, cost: Dictionary) -> void:
 			SaveManager.unlock_character(str(sdef["unlocks_character"]))
 		SaveManager.save_game()
 		_open_sector(sid)
-		_after_change()
+		_refresh()
+		_build_hotspots()          # la chapa de costo/candado del sector se va
+		_fade_out_ruin(sid)        # la ruina se desvanece dejando ver la estructura sana
 
 func _do_upgrade(sid: String, upg_id: String, cur_lvl: int, cost: Dictionary) -> void:
 	if SaveManager.spend(cost):
@@ -352,10 +462,42 @@ func _do_respec(sid: String) -> void:
 	_open_sector(sid)
 	_after_change()
 
-## Tras construir/mejorar: refresca HUD y las chapas de estado (costo/candado) del mapa.
+## Tras mejorar (no reconstruir): refresca HUD y las chapas de estado del mapa.
 func _after_change() -> void:
 	_refresh()
 	_build_hotspots()
+
+## Al reconstruir: la ruina se desvanece (0.4 s) con su sonido; si el sector tiene
+## luz propia (Cocina/Altarcito), aparece recien ahora.
+func _fade_out_ruin(sid: String) -> void:
+	var node: Dictionary = _ruin_nodes.get(sid, {})
+	var ruin = node.get("ruin", null)
+	if ruin == null or not is_instance_valid(ruin):
+		_reveal_light(sid)
+		return
+	Audio.play_event("shop_buy")
+	var tw := create_tween()
+	tw.tween_property(ruin, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(func():
+		if is_instance_valid(ruin):
+			ruin.queue_free()
+		_reveal_light(sid))
+	node.erase("ruin")
+	_ruin_nodes[sid] = node
+
+func _reveal_light(sid: String) -> void:
+	var data: Dictionary = _load_json(HOTSPOTS_PATH)
+	for h in data.get("hotspots", []):
+		if str(h.get("id", "")) == sid and h.has("ruin_light"):
+			var light := _make_light(h)
+			if light != null:
+				light.modulate.a = 0.0
+				ruins_layer.add_child(light)
+				create_tween().tween_property(light, "modulate:a", 0.8, 0.5)
+				var node: Dictionary = _ruin_nodes.get(sid, {})
+				node["light"] = light
+				_ruin_nodes[sid] = node
+			return
 
 # ---------- Overlay generico (con fundido) ----------
 
@@ -427,6 +569,16 @@ func _cost_text(cost: Dictionary) -> String:
 	for k in cost:
 		parts.append("%d %s" % [int(cost[k]), RES_NAME.get(k, k)])
 	return ", ".join(parts)
+
+func _vec(a) -> Vector2:
+	if a is Array and a.size() >= 2:
+		return Vector2(float(a[0]), float(a[1]))
+	return Vector2.ZERO
+
+func _color(a) -> Color:
+	if a is Array and a.size() >= 3:
+		return Color(float(a[0]), float(a[1]), float(a[2]))
+	return Color.WHITE
 
 func _load_json(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):

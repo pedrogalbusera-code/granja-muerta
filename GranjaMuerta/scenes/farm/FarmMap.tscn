@@ -18,6 +18,11 @@ texture = ExtResource("2_map")
 expand_mode = 1
 stretch_mode = 6
 
+[node name="Ruins" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
 [node name="Hotspots" type="Control" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
