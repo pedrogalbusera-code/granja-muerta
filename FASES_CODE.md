@@ -1092,3 +1092,58 @@ Reemplazada la silueta dibujada por código por los SPRITES REALES de los 13 per
 - **Arnés**: `GM_SAVETEST` OK (persistencia + recuperación-corrupción), `GM_INTEGRITY` limpio (los 6 `no_icon` son placeholders pre-existentes, ninguno de personaje), `GM_WEAPONTEST` sin errores de script. Boot y arena renderizan sin errores con el arte nuevo.
 
 **Import**: las 52 texturas se importaron con la misma config que los enemigos (compress 0, sin mipmaps). El look pixelado sale del SubViewport HD-2D, no de filtro por textura.
+
+---
+
+## 🎯 FASE 26 — EL LIVING COMO MENÚ PRINCIPAL (Fase A: la sala y los hotspots)
+
+> SESIÓN NUEVA — leé FASES_CODE.md (al final) y `MENU_Y_NAVEGACION.md` completo. UNA SOLA MISIÓN: convertir la ilustración del living en el hub navegable del juego. git commit "pre-living".
+
+**0. LA IMAGEN**: está en `referencias/living_base.png` (o el nombre que tenga la ilustración del living: interior de casa de campo, chimenea encendida al centro, biblioteca a la izquierda, pared de cuadros, sillón, ventana a la derecha con el granero afuera, radio sobre el mueble, mesa con mate y termo). **NO la edites ni regeneres** — Pedro la aprobó tal cual.
+
+**1. BORRAR LA MARCA DE AGUA**: abajo a la derecha hay un logo del generador de IA. Borralo por script clonando la textura adyacente (piso/madera). Verificá con un zoom que no queda parche visible. Si no queda limpio, avisá y lo tapamos con un elemento de UI en esa esquina.
+
+**2. EL LIVING ES EL FONDO DEL MENÚ**: la ilustración ocupa toda la pantalla (escalada a la resolución, respetando proporción, con crop suave si hace falta). Reemplaza la pantalla de casa actual.
+
+**3. LOS 4 HOTSPOTS** (zonas clicables sobre la imagen, definidas por rectángulos en un JSON de datos para poder ajustarlos sin tocar código):
+
+| Zona de la imagen | Lleva a | Etiqueta al pasar el mouse |
+|---|---|---|
+| **La ventana** (derecha, se ve el granero) | Mapa de la granja / sectores | "LA GRANJA" |
+| **La puerta del borde derecho** (la del picaporte) | Salir a jugar (personaje → dificultad) | "SALIR A PELEAR" |
+| **La biblioteca** (izquierda) | Colección / códice | "COLECCIÓN" |
+| **La radio** (sobre el mueble, derecha) | Opciones | "OPCIONES" |
+
+**4. FEEDBACK VISUAL DE LOS HOTSPOTS** (importante — las zonas no están señalizadas en el dibujo): al pasar el mouse por encima, la zona se ilumina con un resplandor cálido suave (o un contorno de tinta) y aparece su etiqueta en tipografía Rye, grande y legible. Al hacer click, un pequeño pulso + sonido. Que sea imposible no darse cuenta de que son interactivos. Si te parece necesario, agregá un ícono chiquito y discreto en cada zona (una flecha, una lupa) — mostrámelo en captura y Pedro decide.
+
+**5. HUD DEL LIVING**: arriba, los recursos (Materiales, Semillas, Reliquias y, si existen, Chapa/Hueso/Ceniza) en Cabin Condensed sobre un fondo semitransparente. Abajo a la izquierda: "Próximo desbloqueo: [nombre] — XX%" con barrita.
+
+**6. NAVEGACIÓN**: ESC vuelve atrás desde cualquier pantalla; desde el living, ESC pregunta si querés salir del juego. Transiciones de 0.2-0.3 s (fundido). Las pantallas a las que llevan los hotspots pueden seguir siendo las actuales por ahora — esta fase es el living y su navegación, no rediseñar lo que hay del otro lado.
+
+**7. NO INCLUIR EN ESTA FASE** (van en la Fase B): el perro, los retratos en los cuadros, ni ningún elemento dinámico según progreso. La biblioteca queda fija con sus libros — es solo un botón para entrar a la colección.
+
+**8. Al terminar**: capturas del living con cada hotspot resaltado + arnés + SAVETEST.
+
+## REPORTE FASE 26 (el living como menú principal) — IMPLEMENTADO
+
+La pantalla de casa (botones) se reemplazó por la ilustración del living como HUB navegable. Toda la meta-progresión previa (personaje/dificultad, sectores, colección) ahora cuelga de 4 hotspots sobre el dibujo.
+
+**0-1. Imagen + marca de agua.** Fuente: `referencias/living base.jpeg` (1024×572). La estrellita del generador IA (esquina inferior derecha, ~img x915-950 y465-500, sobre el montículo de piso) se borró por script clonando la textura de abajo (dy=+56) con blend de bordes afeaturado — verificado con zoom, sin parche visible. Export a `assets/ui/living_bg.png` (**no** se editó la ilustración; solo se tapó el logo).
+
+**2. Fondo del menú.** `House.tscn`: `Bg` = TextureRect con `living_bg.png` a pantalla completa, `KEEP_ASPECT_COVERED` (recorte suave ~4px horizontales; los aspectos 1.79 vs 1.78 casi coinciden). Reemplaza el `ColorRect`/`Polygon2D` dibujados.
+
+**3. Hotspots (JSON).** `data/living_hotspots.json`: 4 rects en coords de pantalla (1280×720) con `label`, `action` y color de `glow` — ajustables sin tocar código. ventana→`sectores` (LA GRANJA), puerta del picaporte→`pelear` (SALIR A PELEAR), biblioteca→`coleccion` (COLECCIÓN), radio→`opciones` (OPCIONES).
+
+**4. Feedback visual.** Cada hotspot es un `Button` transparente (da foco de teclado/joystick + hover gratis) con un `Panel` de resplandor (StyleBoxFlat: relleno cálido translúcido + borde + sombra del color del glow) y un `Label` en **Rye** con contorno de tinta. Al hover/foco el glow y la etiqueta suben de alpha (lerp en `_process`, sin tweens sueltos). Al click: `Audio.play_event("combinar")` + pulso de escala del glow. Imposible no notar que son interactivos.
+
+**5. HUD.** Recursos arriba-derecha (Cabin Condensed) sobre panel semitransparente. Abajo-izquierda "Próximo desbloqueo: [personaje] — XX%" con `ProgressBar` (primer personaje bloqueado; % por challenge o sector construido).
+
+**6. Navegación.** `_unhandled_key_input` con `ui_cancel` (ESC): si hay overlay abierto lo cierra; en el living, abre confirmación "¿Salir del juego?". Fundido de entrada 0.25s (`Fade` ColorRect) y a negro al lanzar la run; overlays con fade de 0.2s. Los hotspots abren las pantallas EXISTENTES (sectores/colección) — no se rediseñó lo del otro lado.
+
+**Overlays nuevos**: SALIR A PELEAR (retrato del personaje con su sprite de Fase 25 + pasiva + arma + HP + categorías, grilla de personajes con bloqueados en gris, fila de dificultad con candados, botón EMPEZAR → `_on_play`) y OPCIONES (Audio: Master/SFX/Música/Ambiente por `AudioServer` bus; Video: pantalla completa; persistidos en `SaveManager.data["settings"]` y reaplicados al bootear).
+
+**7. Fuera de alcance (Fase B)**: perro, retratos en los cuadros, biblioteca dinámica según progreso — no incluidos.
+
+**Compat tests**: los hooks GM_* siguen funcionando. Nuevo guard `house_local_shot` para que las capturas que se quedan en el living (GM_HOUSESHOT/GM_LIVINGSHOT/GM_CODEX/GM_SECTORSHOT) no naveguen a la arena aunque `capture.ps1` haya seteado `GM_SHOT`. Nuevo `GM_LIVINGSHOT` captura el living limpio + cada hotspot resaltado + ambos overlays. `GM_CHAR` fuerza el personaje.
+
+**8. Verificación.** Capturas: `capturas_fase26/living_{limpio,0,1,2,3}.png` (living + 4 hotspots resaltados) y `living_ovl_{pelear,opciones}.png`. Arnés: `GM_SAVETEST` OK, `GM_DMGTEST` OK (confirma el boot House→arena con la casa nueva), boot limpio.
