@@ -12,3 +12,8 @@ __pycache__/
 
 # carpeta temporal de locks
 _to_delete_locks/
+
+# build local para llevar
+BUILD_PARA_LLEVAR/
+*.tar.gz
+_to_delete/
