@@ -42,7 +42,9 @@ Ordenadas en 4 grupos. Las marcadas ★ son las tuyas; el resto viene de Brotato
 | Stat | Qué hace | Origen |
 |---|---|---|
 | ★ ENFERMEDAD | Te saca 1 HP/seg; cada punto acumulado aumenta el drenaje. La otorgan items muy poderosos como costo (ej.: el porro, la comida chatarra). Se contrarresta con Curación por segundo | tuya (similar a Curse de VS invertido) |
-| Peligro | Sube cantidad y velocidad de spawn de enemigos, pero también XP y drops. Para jugadores avanzados | VS (Curse) / Halls of Torment |
+| ★ QUILOMBO | Trae MÁS zombies (nunca zombies que peguen más fuerte) a cambio de más XP, oro y élites. Lo subís vos a propósito: promesa en el Altarcito, items que lo dan como costo, o la campana de la tienda. Tope +20, piso -5. **Diseño completo en `QUILOMBO.md`** | tuya (ex "Peligro"; base VS Curse / Halls of Torment) |
+
+> ⚠️ Se llamaba "Peligro" y después "Dificultad", pero **Dificultad chocaba con las Dificultades 1-6** del juego. Nombre definitivo: **QUILOMBO**.
 
 ## Notas de balance (para el prompt)
 

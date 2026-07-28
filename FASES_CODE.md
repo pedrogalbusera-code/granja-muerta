@@ -1147,3 +1147,221 @@ La pantalla de casa (botones) se reemplazó por la ilustración del living como 
 **Compat tests**: los hooks GM_* siguen funcionando. Nuevo guard `house_local_shot` para que las capturas que se quedan en el living (GM_HOUSESHOT/GM_LIVINGSHOT/GM_CODEX/GM_SECTORSHOT) no naveguen a la arena aunque `capture.ps1` haya seteado `GM_SHOT`. Nuevo `GM_LIVINGSHOT` captura el living limpio + cada hotspot resaltado + ambos overlays. `GM_CHAR` fuerza el personaje.
 
 **8. Verificación.** Capturas: `capturas_fase26/living_{limpio,0,1,2,3}.png` (living + 4 hotspots resaltados) y `living_ovl_{pelear,opciones}.png`. Arnés: `GM_SAVETEST` OK, `GM_DMGTEST` OK (confirma el boot House→arena con la casa nueva), boot limpio.
+
+---
+
+# 📋 COLA DE CODE — ACTUALIZADA 21/07
+
+**Estado**: el juego está completo, balanceado (dif 1 confirmada por Pedro) y con el living funcionando como menú. Lo que queda es contenido visual y pulido.
+
+**En orden sugerido:**
+
+1. **FASE 27 — El mapa de la granja (Fase C del menú)** ← esperar a que Pedro suba `referencias/mapa_granja.png`
+   > SESIÓN NUEVA — leé FASES_CODE.md (al final) y `MENU_Y_NAVEGACION.md` (pantalla [5]) + `GRANJA_SECTORES.md`. UNA SOLA MISIÓN: la pantalla del mapa de la granja, a la que lleva la ventana del living. La ilustración está en `referencias/mapa_granja.png` (vista del campo con las estructuras separadas). Borrale la marca de agua del generador si tiene, ponela como fondo, y montá **8 hotspots** (uno por sector: Defensas, Taller, Cocina, Huerta, Ropero, Altarcito, Biblioteca, Sótano) con el mismo sistema de la Fase 26 (rects en JSON, glow + etiqueta al hover, sonido al click). Cada uno abre la pantalla del sector con sus mejoras (la que ya existe). Los sectores no reconstruidos se muestran grisados con su costo; los bloqueados con candado y su requisito. ESC vuelve al living. Capturas de los 8 hotspots + arnés.
+
+2. **FASE 28 — Fase B del living: elementos dinámicos** ← esperar `referencias/perro.png` y `referencias/retratos_personajes.png`
+   > SESIÓN NUEVA — leé FASES_CODE.md (al final). UNA SOLA MISIÓN: los elementos del living que aparecen según el progreso, como capas encima de la ilustración (no editar la imagen base). 1) **El perro**: recortá `referencias/perro.png` y mostralo echado cerca del fuego SOLO si la mejora "Perro guardián" de Defensas está comprada. 2) **Los retratos**: recortá los 13 de `referencias/retratos_personajes.png` y colocá cada uno en un marco vacío de la pared, visible SOLO si ese personaje está desbloqueado. Posiciones de perro y de cada marco en un JSON ajustable. La biblioteca queda fija (decisión de Pedro). Captura con 0 personajes y con varios desbloqueados + arnés.
+
+3. **FASE 29 — Pantalla de título** (no necesita arte nuevo: usa el concept del mapa de la arena que ya existe)
+   > SESIÓN NUEVA — leé `MENU_Y_NAVEGACION.md` pantalla [1]. Pantalla de título con "GRANJA MUERTA" en Smokum sobre el concept de la granja al atardecer, humo de chimenea animado y opciones JUGAR / OPCIONES / SALIR en Rye. Es lo primero que se ve al abrir el juego.
+
+4. **FASE 30 — Pantalla de fin de run** (`MENU_Y_NAVEGACION.md` pantalla [8]): título en Rye (¡VICTORIA! / MORISTE), resumen de la run, recompensas entrando animadas de a una con su sonido, botones VOLVER A LA CASA y REINTENTAR.
+
+**Pendientes viejos que siguen en pie** (revisar antes de darlos por muertos): 22.C (fragilidad — probablemente cubierta por la Fase 23), 21.D (sonidos que faltaban — cubierta por 24.B), 20.A/20.B/20.C (stat Dificultad, materiales de late-game y tipos de recompensa de la granja: SIGUEN PENDIENTES y son contenido real).
+
+**Diseño pendiente con Claude (no con Code)**: los 15 items rotos desbloqueables por logros, y el modo infinito.
+
+**AGREGADO A LA FASE 27 — mapeo de sectores y estado "no reconstruido"** (Pedro ya subió `referencias/mapa_granja.png`, aprobada):
+
+Mapeo de hotspots sobre la ilustración (vista del campo al atardecer, casa iluminada al centro):
+| Elemento del dibujo | Sector |
+|---|---|
+| Cerco de madera del patio central | **Defensas** |
+| Cobertizo abierto con herramientas (arriba a la derecha) | **Taller** |
+| Construcción con chimenea humeante y fuego encendido (derecha) | **Cocina** |
+| Huerta con verduras en hileras (abajo a la derecha) | **Huerta** |
+| Cobertizo chico con ropa colgada (esquina inferior derecha) | **Ropero** |
+| Altarcito con velas y cintas rojas (abajo a la izquierda) | **Altarcito** |
+| Puertas de sótano en el suelo (a la izquierda de la casa) | **Sótano** |
+| Granero grande (izquierda) | **Biblioteca** |
+| La casa iluminada del centro | volver al Living (no es sector) |
+
+**ESTADO "NO RECONSTRUIDO" — CON ARTE DE RUINAS (corrige la instrucción anterior)**
+
+⚠️ Esto **reemplaza** lo que decía antes sobre "oscurecer por código". Pedro está generando arte de ruinas real.
+
+La ilustración `mapa_granja.png` representa la granja **COMPLETA y reconstruida**. Cada sector que el jugador todavía NO reconstruyó se **tapa con su ilustración en ruinas**, que va como sprite encima del mapa:
+
+✅ **LAS 8 YA ESTÁN EN `referencias/`** (27/07). Ojo con los nombres reales: tienen **espacios** y extensiones mezcladas (.jpg/.jpeg), y una dice "ruinas" en plural. Usá estos exactos:
+
+| Archivo real en `referencias/` | Sector que tapa |
+|---|---|
+| `ruina granero.jpg` | Biblioteca |
+| `ruina cerco.jpg` | Defensas |
+| `ruina taller.jpg` | Taller |
+| `ruina cocina.jpg` | Cocina |
+| `ruina huerta.jpg` | Huerta |
+| `ruinas ropero.jpg` | Ropero |
+| `ruina altarcito.jpg` | Altarcito |
+| `ruina sotano.jpeg` | Sótano |
+
+⚠️ Son **JPG**, así que el fondo crema NO es de un solo color plano: tiene ruido de compresión. El flood-fill tiene que ir **con tolerancia** (no igualdad exacta) y hay que limpiar el halo de artefactos alrededor del contorno negro.
+
+**Cómo implementarlo:**
+
+1. **Recorte de fondo**: cada imagen viene con fondo crema liso. Pasala por el pipeline que ya existe (`tools/prepare_assets.py`: flood-fill desde los bordes + `_remove_bg_pockets` para los huecos internos —estas ruinas tienen MUCHOS huecos entre las tablas, el interior tiene que quedar transparente— + descontaminación de color en el borde). Guardá el resultado en `assets/ui/ruinas/`. **Ojo con la marca de agua**: estas imágenes traen una estrellita del generador IA abajo a la derecha, sobre el fondo crema. El flood-fill puede dejarla flotando como un sprite suelto — descartá todo componente conectado que no toque al objeto principal (quedate solo con el blob más grande) antes de exportar.
+2. **Posición y escala en JSON**: agregá a `data/living_hotspots.json` (o un `farm_map.json` nuevo) un bloque por sector con `ruin_texture`, `ruin_pos`, `ruin_scale` y `ruin_z`. Tiene que ser ajustable sin tocar código, porque el calce fino lo vamos a corregir mirando capturas.
+3. **Regla de calce**: la ruina debe **cubrir por completo** la estructura sana del fondo. Si queda chica y se asoma la original, agrandá la escala hasta taparla — es preferible que la ruina sea un poco más grande a que se vea el borde de la construida.
+4. **Sin arte todavía**: si un `ruina_*.png` no existe en la carpeta, caé al plan B para ESE sector — recorte de la zona del mapa oscurecido y desaturado (`modulate` gris azulado), con las luces apagadas. Nunca crashees por falta de archivo.
+5. **Al reconstruir**: la ruina se desvanece (fade 0.4s) dejando ver la estructura sana del mapa base, con su sonido. Si el sector tiene luz propia (fuego de la Cocina, velas del Altarcito, ventanas de la casa), esa luz solo se ve una vez reconstruido — podés lograrlo con un sprite de glow aditivo suave encima, opcional.
+6. **Costo flotante**: encima de cada sector en ruinas, el costo de reconstrucción en Cabin Condensed sobre un panel oscuro translúcido; los bloqueados, con candado y el requisito.
+
+**Verificación obligatoria**: capturas del mapa con TODOS los sectores en ruinas, con TODOS reconstruidos, y con una mezcla (4 y 4). Si alguna ruina no calza bien, no la arregles a ojo en código: reportá en el resumen qué sector desalinea y qué valores probaste.
+
+---
+
+**AGREGADO A LA FASE 28 — los retratos van DENTRO de los marcos existentes**
+
+Los marcos de madera de la pared del living **ya están pintados en `living_bg.png` y están vacíos** (hay ~13, de tamaños y orientaciones distintas). NO se dibujan marcos nuevos ni se edita la imagen base.
+
+1. **Mapear los marcos**: creá `data/living_marcos.json` con un rect por marco = el **rectángulo INTERIOR** (el hueco oscuro, sin la madera), en coords de pantalla 1280×720. Sacalos midiendo sobre `living_bg.png`. Numeralos de arriba-izquierda a abajo-derecha y asigná qué personaje va en cada uno (orden fijo, definilo vos y dejalo en el JSON para poder cambiarlo).
+✅ **ARTE LISTO** (27/07): `referencias/retrato personajes.jpg` (la hoja), `referencias/retrato turro.jpg` (el reemplazo suelto) y `referencias/perro.jpg`. Nombres con espacios y en JPG — mismo cuidado con el flood-fill por tolerancia.
+
+2. **Recorte de la hoja**: `referencias/retrato personajes.jpg` trae bustos **cuadrados, sin marco**, sobre fondo crema, en 3 filas (4 / 6 / 4 = **14 recortes**). Recortalos con el pipeline de siempre (flood-fill + descontaminación) y guardalos como `assets/ui/retratos/retrato_<id>.png`. Descartá cualquier componente suelto (marca de agua del generador).
+   **Orden de lectura** (izq→der, arriba→abajo): granjero, hijo, policía, vaca · mujer, científico, vagabundo, militar, hippie, **hippie DUPLICADO (descartar el 2º)** · abuelo, carnicero, bruja, **turro OBSOLETO (descartar)**.
+   **El turro va aparte**: usá `referencias/retrato_turro.png` (imagen suelta, un solo busto) e ignorá el último de la hoja. Si `retrato_turro.png` todavía no existe, dejá ese marco vacío y avisá — no uses el de la hoja.
+3. **Colocación**: cada retrato se escala en modo **COVER** sobre el rect interior de su marco (recorta lo que sobra, nunca deforma) y se **clipea al rect** para que no tape la madera. Como los bustos son cuadrados y la cara está centrada, recortar por los costados no molesta.
+4. **Ambientación**: aplicá un `modulate` cálido y oscuro (aprox. `Color(0.82, 0.74, 0.62)`) para que no salten como stickers sobre un living en penumbra. Ajustable en el JSON.
+5. **Visibilidad**: un retrato se ve SOLO si su personaje está desbloqueado. Los marcos sin desbloquear quedan vacíos tal como están en la ilustración — eso ES la barra de progreso visual, no les pongas silueta ni "?".
+6. **Si sobran marcos** respecto de los personajes, los de más quedan vacíos siempre. Si faltan marcos, reportalo — no achiques ni superpongas.
+7. **Hover opcional**: si un marco tiene retrato, al pasar el mouse mostrá el nombre del personaje en Vollkorn SC con el mismo estilo de etiqueta de la Fase 26.
+
+**Verificación**: captura con 0 personajes desbloqueados, con 5 y con los 13. En la de 13 no puede quedar ningún retrato pisando la madera del marco ni asomándose fuera.
+
+---
+
+# 🆕 FASE 27.B — CERRAR EL ARTE FALTANTE (fase corta, va después de la 27)
+
+> SESIÓN NUEVA — leé el final de `FASES_CODE.md`. UNA SOLA MISIÓN, corta: integrar las últimas 3 piezas de arte que faltaban, para que NINGUNA entidad del juego quede sin ícono.
+>
+> 1. **`referencias/cerveza.jpg`** → ícono del item "cerveza" (VICIOS). Es una imagen suelta, un solo objeto.
+> 2. **`referencias/armas personaje 2.jpg`** → hoja con 2 armas: **cuernos** (arma inicial de la Vaca) y **fusil de asalto** (arma inicial del Militar). Recortá las dos y asignalas a esas armas.
+>
+> Son JPG con fondo crema: el flood-fill tiene que ir con tolerancia, no por igualdad exacta de color, y hay que limpiar el halo de compresión alrededor del contorno negro. Descartá la marca de agua del generador (componente conectado suelto).
+>
+> **Verificación obligatoria**: corré el test que recorre TODAS las entidades (armas, artefactos, vestimenta, items) y reportá cuáles siguen sin textura. La lista tiene que quedar en **cero**, o si queda alguna, decime exactamente cuál y por qué. Captura de la tienda mostrando la cerveza, y captura de la Vaca y el Militar con su arma equipada.
+
+---
+---
+
+# 🔴 COLA REORGANIZADA — 27/07 (ESTAS VERSIONES MANDAN)
+
+**Todo lo escrito más arriba sobre las Fases 27 y 28 queda como material de consulta. Lo que se manda a Code es lo de acá abajo: UNA misión por sesión, cortas, sin mezclar navegación con arte.**
+
+Arte disponible en `referencias/` (⚠️ nombres **con espacios**, formato **JPG**):
+`mapa granja.jpg` · `ruina granero.jpg` · `ruina cerco.jpg` · `ruina taller.jpg` · `ruina cocina.jpg` · `ruina huerta.jpg` · `ruinas ropero.jpg` · `ruina altarcito.jpg` · `ruina sotano.jpeg` · `retrato personajes.jpg` · `retrato turro.jpg` · `perro.jpg` · `cerveza.jpg` · `armas personaje 2.jpg`
+
+**Regla de recorte para TODAS**: son JPG, el fondo crema tiene ruido de compresión. Flood-fill desde los bordes **con tolerancia** (no igualdad exacta de color), remoción de huecos internos, descontaminación del halo alrededor del contorno negro, y descarte de todo componente conectado suelto (la estrellita del generador IA).
+
+---
+
+## ▶️ FASE 27 — EL MAPA DE LA GRANJA (solo navegación, sin ruinas)
+
+> SESIÓN NUEVA — leé el final de `FASES_CODE.md` (sección "COLA REORGANIZADA"), `MENU_Y_NAVEGACION.md` pantalla [5] y `GRANJA_SECTORES.md`.
+>
+> UNA SOLA MISIÓN: la pantalla del **mapa de la granja**, a la que se llega desde la ventana del living. Nada de ruinas en esta fase: eso es la 27.B. Acá solo el fondo y la navegación.
+>
+> 1. **Fondo**: `referencias/mapa granja.jpg`. Borrá la marca de agua del generador (estrellita, esquina inferior derecha) clonando la textura de al lado, como hiciste con el living. Exportá a `assets/ui/farm_map.png` y ponelo a pantalla completa con `KEEP_ASPECT_COVERED`.
+> 2. **8 hotspots**, con el mismo sistema de la Fase 26 (rects en JSON de coords 1280×720, `Button` transparente + `Panel` de glow + `Label` en Rye con contorno, hover/foco por lerp, sonido al click). Archivo `data/farm_hotspots.json`, ajustable sin tocar código.
+>
+> | Elemento del dibujo | Sector |
+> |---|---|
+> | Cerco de madera del patio central | Defensas |
+> | Cobertizo abierto con herramientas (arriba a la derecha) | Taller |
+> | Construcción con chimenea humeante (derecha) | Cocina |
+> | Huerta con verduras en hileras (abajo a la derecha) | Huerta |
+> | Cobertizo chico con ropa colgada (esquina inferior derecha) | Ropero |
+> | Altarcito con velas y cintas rojas (abajo a la izquierda) | Altarcito |
+> | Puertas de sótano en el suelo (a la izquierda de la casa) | Sótano |
+> | Granero grande (izquierda) | Biblioteca |
+> | La casa iluminada del centro | volver al Living (no es sector) |
+>
+> 3. Cada hotspot abre la **pantalla de sector que YA existe**, con sus mejoras. No rediseñes nada del otro lado.
+> 4. Los sectores **bloqueados** (piden Reliquias o dificultad alta) se muestran con candado y su requisito al hacer hover. Los no reconstruidos, con su **costo flotando encima** (Cabin Condensed sobre panel oscuro translúcido).
+> 5. **ESC vuelve al living.** Fundido de 0.25 s al entrar y al salir. Navegable con teclado y joystick, no solo mouse.
+> 6. **HUD de recursos** arriba a la derecha, igual que en el living.
+>
+> **Verificación**: captura del mapa limpio y una por cada hotspot resaltado (9 en total), más el arnés `GM_SAVETEST` y boot limpio. Si algún rect no calza con el dibujo, no lo tapes: reportá cuál y qué valores probaste.
+
+---
+
+## ▶️ FASE 27.B — LAS RUINAS SOBRE EL MAPA (solo arte, va después de la 27)
+
+> SESIÓN NUEVA — leé el final de `FASES_CODE.md` (sección "COLA REORGANIZADA"). La Fase 27 ya dejó el mapa funcionando con sus 8 hotspots.
+>
+> UNA SOLA MISIÓN: que los sectores **no reconstruidos** se vean en ruinas.
+>
+> La ilustración del mapa muestra la granja **COMPLETA**. Cada sector que el jugador todavía no reconstruyó se **tapa con su ilustración en ruinas**, que va como sprite encima del fondo. La imagen base NO se edita.
+>
+> | Archivo en `referencias/` | Sector que tapa |
+> |---|---|
+> | `ruina cerco.jpg` | Defensas |
+> | `ruina taller.jpg` | Taller |
+> | `ruina cocina.jpg` | Cocina |
+> | `ruina huerta.jpg` | Huerta |
+> | `ruinas ropero.jpg` | Ropero |
+> | `ruina altarcito.jpg` | Altarcito |
+> | `ruina sotano.jpeg` | Sótano |
+> | `ruina granero.jpg` | Biblioteca |
+>
+> 1. **Recorte**: aplicá la regla de recorte de la cabecera de esta sección. Estas ruinas tienen **muchos huecos entre las tablas**: el interior tiene que quedar transparente, no relleno crema. Guardá en `assets/ui/ruinas/`.
+> 2. **Posición y escala en JSON**: `ruin_texture`, `ruin_pos`, `ruin_scale`, `ruin_z` por sector, en el mismo `data/farm_hotspots.json`. Ajustable sin tocar código, porque el calce fino lo corregimos mirando capturas.
+> 3. **Regla de calce**: la ruina debe **cubrir por completo** la estructura sana del fondo. Si queda chica y se asoma la original, agrandá la escala. Es preferible que sobre a que se vea el borde de la construida.
+> 4. **Al reconstruir**: la ruina se desvanece (fade 0.4 s) dejando ver la estructura sana, con su sonido. Si el sector tiene luz propia (fuego de la Cocina, velas del Altarcito), esa luz solo aparece una vez reconstruido — sprite de glow aditivo suave encima, opcional.
+> 5. **Sin archivo**: si falta un `ruina *.jpg`, caé para ESE sector al plan B — recorte de la zona oscurecido y desaturado (`modulate` gris azulado). Nunca crashees por falta de archivo.
+>
+> **Verificación**: capturas con TODOS los sectores en ruinas, con TODOS reconstruidos, y con una mezcla (4 y 4). Si alguna ruina no calza, reportá cuál y qué valores probaste — no la fuerces a ojo.
+
+---
+
+## ▶️ FASE 27.C — CERRAR EL ARTE DE ITEMS (fase corta, independiente)
+
+> SESIÓN NUEVA — leé el final de `FASES_CODE.md` (sección "COLA REORGANIZADA").
+>
+> UNA SOLA MISIÓN, corta: integrar las últimas 3 piezas de arte, para que NINGUNA entidad del juego quede sin ícono.
+>
+> 1. **`referencias/cerveza.jpg`** → ícono del item **cerveza** (VICIOS). Imagen suelta, un solo objeto.
+> 2. **`referencias/armas personaje 2.jpg`** → hoja con 2 armas: **cuernos** (arma inicial de la Vaca) y **fusil de asalto** (arma inicial del Militar). Recortá las dos y asignalas.
+>
+> Aplicá la regla de recorte de la cabecera de esta sección.
+>
+> **Verificación obligatoria**: corré el test que recorre TODAS las entidades (armas, artefactos, vestimenta, items) y reportá cuáles siguen sin textura. La lista tiene que quedar en **cero**; si queda alguna, decime exactamente cuál y por qué. Captura de la tienda mostrando la cerveza, y captura de la Vaca y del Militar con su arma equipada.
+
+---
+
+## ▶️ FASE 28 — EL LIVING VIVO: RETRATOS Y PERRO
+
+> SESIÓN NUEVA — leé el final de `FASES_CODE.md` (sección "COLA REORGANIZADA").
+>
+> UNA SOLA MISIÓN: los elementos del living que aparecen según el progreso, como **capas encima** de la ilustración. La imagen base `living_bg.png` NO se edita nunca.
+>
+> ### A) Los retratos
+> Los marcos de madera de la pared **ya están pintados y vacíos** (hay ~13, de tamaños y orientaciones distintas). No se dibujan marcos nuevos.
+>
+> 1. **Mapear los marcos**: creá `data/living_marcos.json` con un rect por marco = el **rectángulo INTERIOR** (el hueco oscuro, sin la madera), en coords 1280×720, midiendo sobre `living_bg.png`. Numeralos de arriba-izquierda a abajo-derecha y asigná qué personaje va en cada uno (orden fijo, editable en el JSON).
+> 2. **Recorte de la hoja**: `referencias/retrato personajes.jpg` trae bustos cuadrados **sin marco** sobre fondo crema, en 3 filas (4 / 6 / 4 = **14 recortes**).
+>    **Orden de lectura** (izq→der, arriba→abajo): granjero, hijo, policía, vaca · mujer, científico, vagabundo, militar, hippie, **hippie DUPLICADO (descartar el 2º)** · abuelo, carnicero, bruja, **turro OBSOLETO (descartar)**.
+>    **El turro va aparte**: usá `referencias/retrato turro.jpg` (imagen suelta) e ignorá el último de la hoja.
+>    Guardá como `assets/ui/retratos/retrato_<id>.png`.
+> 3. **Colocación**: cada retrato se escala en modo **COVER** sobre el rect interior de su marco (recorta lo que sobra, **nunca deforma**) y se **clipea al rect** para no tapar la madera. Los bustos son cuadrados y la cara está centrada, así que recortar por los costados no molesta.
+> 4. **Ambientación**: `modulate` cálido y oscuro (aprox. `Color(0.82, 0.74, 0.62)`) para que no salten como calcomanías sobre un living en penumbra. Ajustable en el JSON.
+> 5. **Visibilidad**: un retrato se ve SOLO si su personaje está desbloqueado. Los marcos sin desbloquear quedan **vacíos** tal como están en la ilustración — eso ES la barra de progreso visual: no les pongas silueta ni "?".
+> 6. Si **sobran marcos**, los de más quedan vacíos siempre. Si **faltan**, reportalo: no achiques ni superpongas.
+> 7. **Hover opcional**: si un marco tiene retrato, mostrá el nombre del personaje en Vollkorn SC con el estilo de etiqueta de la Fase 26.
+>
+> ### B) El perro
+> Recortá `referencias/perro.jpg` y mostralo echado cerca del fuego, **solo si la mejora "Perro guardián" de Defensas está comprada**. Posición y escala en el mismo JSON. Un bamboleo muy leve de respiración (escala vertical ±1%, 3 s de ciclo) alcanza para que no parezca una calcomanía.
+>
+> La biblioteca queda **fija** (decisión de Pedro): no la hagas incremental.
+>
+> **Verificación**: capturas del living con 0 personajes desbloqueados, con 5 y con los 13, más una con el perro activo. En la de 13 no puede quedar ningún retrato pisando la madera del marco ni asomándose fuera.

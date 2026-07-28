@@ -1,7 +1,9 @@
 # LA GRANJA — LOS 9 SECTORES Y TODAS SUS RECOMPENSAS
 
 Lista completa para revisión de Lau. Tipos de recompensa: **STAT** (bonus permanente) · **ITEM** (empezás la run con algo) · **POOL** (desbloquea contenido en la tienda para siempre) · **PERSONAJE** · **REGLA** (cambia una mecánica).
-Recursos: Materiales (rondas) · Semillas (élites) · Reliquias (jefes) · **Chapa / Hueso / Ceniza** (solo dif 5-6, para niveles MAX).
+Recursos: Materiales (rondas) · Semillas (élites) · Reliquias (jefes) · **Chapa / Hueso / Ceniza** (solo dif 5-6, para niveles MAX — **fuentes, costos y reglas en `MATERIALES.md`**).
+
+> **Costos MAX definidos (27/07)**: Búnker 4🔩 · Fragua 5🔩 · Trastienda 6🔩 · Horno de barro 4🦴 · Ropero completo 5🦴 · Tierra fértil 6🦴 · Santuario 4🔥 · Archivo completo 5🔥. Se ganan así: **Chapa** = ronda sin recibir un golpe · **Hueso** = cada 400 kills en una run · **Ceniza** = matar un jefe en dificultad 6.
 
 ---
 
@@ -19,7 +21,7 @@ Selección de personaje y dificultad, panel de desafíos en progreso, y **la bib
 |---|---|---|---|
 | Cerco reforzado | 5 | STAT | +2 armadura por nivel |
 | Postigos nuevos | 5 | STAT | +5 HP máx por nivel |
-| Piso sin clavos | 3 | STAT | +1% esquiva por nivel |
+| **Alambre de púa** ⭐ | 3 | **REGLA** | El borde de la arena lastima: 3 de daño/seg y -20% velocidad a los enemigos que lo tocan (por nivel: +2 daño y +10% de frenado). *Reemplaza a "Piso sin clavos"* |
 | Perro guardián | 1 (Reliquia) | ITEM | Empezás cada run con el Perro ovejero |
 | **MAX · Búnker** | 1 (Chapa) | REGLA | Empezás cada run con una estructura [E] gratis a elección |
 
@@ -28,7 +30,7 @@ Selección de personaje y dificultad, panel de desafíos en progreso, y **la bib
 |---|---|---|---|
 | Banco de trabajo | 5 | STAT | +2% daño global por nivel |
 | Afilador | 3 | STAT | +2% velocidad de ataque por nivel |
-| Piezas de repuesto | 3 | STAT | +10% HP de tus estructuras [E] por nivel |
+| **El Yunque** ⭐ | 3 | **REGLA** | En la tienda podés **fusionar 2 armas idénticas en una del rango siguiente**, gratis. Nivel 1: una fusión por run · Nivel 2: dos · Nivel 3: sin límite. *Reemplaza a "Piezas de repuesto"* |
 | Molde maestro | 1 (Reliquia) | REGLA | Tu arma inicial empieza en rango Plata en vez de Cobre |
 | **MAX · Fragua** | 1 (Chapa) | REGLA | Las armas pueden salir en rango Rubí en la tienda desde la ronda 15 |
 
@@ -38,7 +40,7 @@ Selección de personaje y dificultad, panel de desafíos en progreso, y **la bib
 | (reconstruirla) | — | PERSONAJE | Desbloquea a la Mujer del granjero |
 | Despensa llena | 4 | STAT | +0.5 curación/seg por nivel |
 | Recetas de la abuela | 1 | ITEM | Empezás cada run con una comida consumible (cura 30%) |
-| Conservas | 2 | STAT | Los drops de comida curan +25% por nivel |
+| **La fiambrera** ⭐ | 2 | **REGLA** | Ganás un slot para **guardar una comida entre rondas** y usarla cuando quieras (tecla dedicada). Nivel 2: dos slots. *Reemplaza a "Conservas"* |
 | **MAX · Horno de barro** | 1 (Hueso) | REGLA | Las comidas curan a full y dan +1 escalón temporal de una categoría |
 
 ## 5. LA HUERTA · 75 Materiales
@@ -49,9 +51,10 @@ Selección de personaje y dificultad, panel de desafíos en progreso, y **la bib
 | Feria del pueblo | 1 (Reliquia) | REGLA | La tienda muestra 1 slot extra solo en la ronda 1 |
 | **MAX · Tierra fértil** | 1 (Hueso) | REGLA | +1 slot de item equipable permanente |
 
-## 6. EL ROPERO DE LA ABUELA · 85 Materiales
+## 6. EL ROPERO DE LA ABUELA · 85 Materiales — desbloquea al VAGABUNDO ⭐
 | Mejora | Niveles | Tipo | Qué da |
 |---|---|---|---|
+| (reconstruirlo) | — | PERSONAJE | **Desbloquea al Vagabundo** |
 | Naftalina | 4 | STAT | +3% probabilidad de drop de vestimenta de élites por nivel |
 | Costurero | 1 (Reliquia) | REGLA | Las piezas de vestimenta dropean un rango más arriba |
 | Percha propia | 1 (Reliquia) | ITEM | Empezás la run con la pieza de CABEZA de tu personaje puesta |
@@ -61,6 +64,7 @@ Selección de personaje y dificultad, panel de desafíos en progreso, y **la bib
 | Mejora | Niveles | Tipo | Qué da |
 |---|---|---|---|
 | (reconstruirlo) | — | PERSONAJE | Desbloquea a la Bruja del pueblo |
+| **La promesa** ⭐ | 5 | **REGLA** | Habilita el dial de **QUILOMBO** antes de cada run. Máximo prometible por nivel: +2 / +4 / +6 / +8 · MAX: +12. Ver `QUILOMBO.md` |
 | Velita encendida | 5 | STAT | +2% suerte por nivel |
 | Promesa cumplida | 2 | STAT | +5% probabilidad de ver items épicos por nivel |
 | Milagro | 1 (Reliquia) | REGLA | 1 vez por run, el primer legendario de la tienda cuesta mitad |
@@ -103,7 +107,44 @@ Reconstruir/mejorar sectores desbloquea CONTENIDO NUEVO en la tienda, para siemp
 
 Nota de diseño: el juego empieza con un pool más chico y se va abriendo — así las primeras runs no abruman con 114 artefactos y cada reconstrucción se siente como contenido nuevo.
 
-## HUECOS PENDIENTES (para tu revisión)
+## ✅ AUDITORÍA 20.C — RESUELTA (27/07)
 
-1. **El Ropero no desbloquea personaje** y es el único sector "grande" sin uno. ¿Le ponemos alguno del roster?
-2. **Sectores muy cargados de STAT**: Defensas (3 de 5) y Cocina. Se pueden convertir algunos a item/regla.
+Los dos huecos anotados quedaron cerrados, y apareció un tercero que no estaba en la lista.
+
+### 1. El Ropero ahora desbloquea al VAGABUNDO
+Es el único sector grande que no daba personaje. El Vagabundo es el que mejor encaja: **vive de la ropa que encuentra**, y el Ropero es justamente el sector que gobierna los drops de vestimenta. Cuando lo desbloqueás, ya tenés el contenido que lo hace funcionar circulando en la tienda.
+*Alternativa si no te cierra: el Hippie (poncho y vincha tejida).* El Vagabundo pierde su desafío de desbloqueo, que pasa a ser reconstruir el sector.
+
+### 2. Tres mejoras de puro STAT convertidas en REGLA
+Un +1% de esquiva por nivel no se siente. Estas tres cambian **cómo jugás**:
+
+| Sector | Antes | Ahora |
+|---|---|---|
+| Defensas | Piso sin clavos (+1% esquiva) | **Alambre de púa** — el borde de la arena lastima y frena. Convierte el perímetro en un arma y premia el knockback |
+| Cocina | Conservas (+25% cura de comida) | **La fiambrera** — guardás una comida entre rondas y la usás cuando querés. Un slot de decisión, no un número |
+| Taller | Piezas de repuesto (+10% HP de estructuras) | **El Yunque** — fusionás 2 armas iguales en una de rango superior. La mejora más profunda de la granja |
+
+Se respeta la regla de Pedro: **el HP y la armadura no se tocan** (Postigos +5 HP y Cerco +2 armadura siguen igual). Los stats aburridos que se sacaron son los porcentajes chiquitos y los condicionales.
+
+### 3. ⭐ Hueco nuevo: EL TALLER estaba tan cargado de STAT como Defensas
+No estaba anotado, pero tenía 3 de 5 mejoras de stat plano (Banco, Afilador, Piezas). Con el Yunque quedó en 2 de 5, igual que el resto.
+
+### 4. El Altarcito ahora aloja el dial de QUILOMBO
+"La promesa" es la mejora que habilita la stat de riesgo/recompensa, y sube el techo prometible de +2 a +12. Es lo que le da al Altarcito una razón de existir más allá de la suerte.
+
+---
+
+## BALANCE DE TIPOS DESPUÉS DE LA AUDITORÍA
+
+| Sector | STAT | ITEM | REGLA | PERSONAJE | POOL |
+|---|---|---|---|---|---|
+| Defensas | 2 | 1 | 2 | — | — |
+| Taller | 2 | — | 3 | — | 2 |
+| Cocina | 1 | 1 | 2 | ✔ | 1 |
+| Huerta | 2 | — | 2 | — | — |
+| Ropero | 1 | 1 | 2 | ✔ | 1 |
+| Altarcito | 2 | — | 3 | ✔ | 1 |
+| Biblioteca | 1 | — | 3 | ✔ | 1 |
+| Sótano | — | — | 6 | ✔ | 1 |
+
+Ningún sector queda con más de 2 mejoras de stat plano, y todos tienen al menos 2 reglas. El Sótano sigue siendo el raro (solo reglas), pero eso ES su identidad: es el sector de las apuestas.
